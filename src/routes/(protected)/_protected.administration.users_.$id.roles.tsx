@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ErrorFallback } from '@/components/app-shell/error-fallback';
 import { Block } from '@/components/app-shell/skeleton-block';
-import { ErrorAlert, serverMessage } from '@/components/display/dialog-parts';
+import { ErrorAlert } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import {
   minimalFacilitiesOptions,
@@ -57,9 +57,12 @@ import { useRoleDraft } from '@/features/users/lib/use-role-draft';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText } from '@/lib/api-error';
 import { isNotFound } from '@/lib/http';
 import { queryKeys } from '@/lib/key-factory';
+import { reportApiError } from '@/lib/report-error';
 import { fullName } from '@/lib/text';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { invalidateUserQueries } from '@/lib/user-queries';
 import type { RoleAssignment } from '@/lib/user-types';
 
@@ -71,8 +74,8 @@ const RoleDialogs = lazy(() =>
 
 export const Route = createFileRoute('/(protected)/_protected/administration/users_/$id/roles')({
   validateSearch: rolesSearchSchema,
-  staticData: { crumbKey: 'users.roles' },
-  loader: async ({ context: { queryClient }, params }) => {
+  staticData: { rights: [RIGHTS.usersManage], crumbKey: 'users.roles' },
+  loader: async ({ route, context: { queryClient }, params }) => {
     queryClient.prefetchQuery(rolesOptions());
     queryClient.prefetchQuery(programsOptions());
     // Slow, so they start now and fill in the rows when they arrive.
@@ -82,7 +85,7 @@ export const Route = createFileRoute('/(protected)/_protected/administration/use
     loadRoleDialogs().catch(() => undefined);
     // The page waits for the right it needs and for the user, which must exist; both at once.
     const [, details] = await Promise.all([
-      requireRight(queryClient, RIGHTS.usersManage),
+      requireRouteRights(queryClient, route),
       queryClient.ensureQueryData(userDetailsOptions(params.id)),
     ]);
     return details;
@@ -127,6 +130,7 @@ function RolesEditor({ details }: { details: UserDetails }) {
   );
 
   const save = useSessionMutation({
+    onError: reportApiError,
     mutationFn: (sent: RoleAssignment[]) => updateUserRoles(user.id, sent),
     onSuccess: (saved, sent) => {
       queryClient.setQueryData(userDetailsOptions(user.id).queryKey, (previous) =>
@@ -197,7 +201,12 @@ function RolesEditor({ details }: { details: UserDetails }) {
             </WorkspaceDescription>
           </WorkspaceHeading>
           <WorkspaceActions>
-            <Button onClick={() => openDialog({ dialog: 'import' })} size="lg" variant="outline">
+            <Button
+              data-tour={TOUR_ANCHORS.editorImport}
+              onClick={() => openDialog({ dialog: 'import' })}
+              size="lg"
+              variant="outline"
+            >
               <CopyPlusIcon data-icon="inline-start" />
               {t('users.roles.import')}
             </Button>
@@ -207,7 +216,7 @@ function RolesEditor({ details }: { details: UserDetails }) {
           <div className="flex flex-col gap-4 lg:gap-6">
             {save.isError && (
               <ErrorAlert
-                description={serverMessage(save.error) ?? t('users.roles.save-error')}
+                description={apiErrorText(save.error, 'error.description', t, { write: true })}
                 title={t('users.roles.save-error-title')}
               />
             )}
@@ -263,6 +272,7 @@ function RolesEditor({ details }: { details: UserDetails }) {
           {t('users.roles.cancel')}
         </Button>
         <Button
+          data-tour={draft.changes === 0 || save.isPending ? undefined : TOUR_ANCHORS.editorActions}
           disabled={draft.changes === 0 || save.isPending}
           onClick={() => save.mutate(draft.draft)}
           size="lg"

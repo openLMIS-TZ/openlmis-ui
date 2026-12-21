@@ -1,38 +1,52 @@
 import { revalidateLogic, useStore } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2Icon, MailIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Block } from '@/components/app-shell/skeleton-block';
 import { EmailStatus } from '@/components/auth/email-status';
-import { ErrorAlert, serverMessage } from '@/components/display/dialog-parts';
+import { ErrorAlert } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
+import { FieldLabelText } from '@/components/form/field-frame';
 import { useAppForm } from '@/components/form/form';
-import { FieldLabelText } from '@/components/form/form-fields';
 import { SettingsItem, SettingsList, SettingsRowFrame } from '@/components/form/settings-list';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WorkspaceFooterPortal } from '@/components/workspace/workspace-tabs';
-import { resendVerification, saveProfile } from '@/features/profile/api/api';
-import { pendingEmailOptions, profileOptions } from '@/features/profile/api/queries';
 import {
-  applySaved,
+  resendVerification,
+  saveProfileContact,
+  saveProfileNames,
+} from '@/features/profile/api/api';
+import { contactDetailsOptions, pendingEmailOptions } from '@/features/profile/api/queries';
+import {
   type ProfileFormValues,
   profileChanges,
   profileFormSchema,
+  savedContactDetails,
+  toContactDetails,
   toProfileFormValues,
 } from '@/features/profile/lib/profile-form';
 import type { Profile } from '@/features/profile/lib/types';
-import { homeFacilityOptions } from '@/features/reference-data/api/queries';
+import {
+  homeFacilityOptions,
+  refreshServerUserRecord,
+} from '@/features/reference-data/api/queries';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, fieldErrorFor } from '@/lib/api-error';
+import { userRecordKey } from '@/lib/key-factory';
+import { reportApiError } from '@/lib/report-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
+import { EMAIL_FIELD_ERRORS } from '@/lib/user-contact-errors';
+import type { UserContactDetails, UserRecord } from '@/lib/user-types';
 
 const FORM_ID = 'profile-form';
 
 type BasicInformationProps = {
   profile: Profile;
-  /** After a save, even one that failed part way, e.g. to refresh screens that show the name. */
   onSaved: () => void;
 };
 
@@ -40,35 +54,113 @@ export function BasicInformation({ profile, onSaved }: BasicInformationProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { user, contact } = profile;
+  const [startingValues, setStartingValues] = useState(() => toProfileFormValues(profile));
   const emailVerified = contact?.emailDetails?.emailVerified ?? false;
   const savedEmail = contact?.emailDetails?.email ?? '';
+  const [showSaveError, setShowSaveError] = useState(false);
   const save = useSessionMutation({
-    mutationFn: (values: ProfileFormValues) => saveProfile(profile, values),
-    onSuccess: (_, values) => {
+    onError: (error, submitted) => {
+      reportApiError(error);
+      const fieldError = fieldErrorFor(error, EMAIL_FIELD_ERRORS);
+      const applies = fieldError && form.getFieldValue('email') === submitted.email;
+      setShowSaveError(!applies);
+      if (applies) {
+        form.setFieldMeta('email', (meta) => ({
+          ...meta,
+          isTouched: true,
+          errorMap: { ...meta.errorMap, onServer: fieldError.key },
+        }));
+      }
+    },
+    mutationFn: async (values: ProfileFormValues) => {
+      const changes = profileChanges(startingValues, values);
+      let confirmedNames: Pick<UserRecord, 'firstName' | 'lastName'> | undefined;
+      let submittedContact: UserContactDetails | undefined;
+      let failure: { error: unknown } | undefined;
+
+      try {
+        if (changes.names) {
+          confirmedNames = await saveProfileNames(user.id, changes.names);
+          if (!save.isCurrent()) return;
+        }
+        if (changes.contact) {
+          submittedContact = toContactDetails(profile, values);
+          await saveProfileContact(user.id, submittedContact);
+        }
+      } catch (error) {
+        failure = { error };
+      }
+      if (!save.isCurrent()) return;
+
+      const recordKey = userRecordKey(user.id);
+      let nextUser = queryClient.getQueryData<UserRecord>(recordKey) ?? user;
+      if (confirmedNames) {
+        const refreshed = await refreshServerUserRecord(queryClient, user.id).catch(
+          () => undefined,
+        );
+        if (!save.isCurrent()) return;
+        if (refreshed) {
+          nextUser = refreshed;
+        } else {
+          const names = confirmedNames;
+          nextUser = queryClient.setQueryData<UserRecord>(
+            recordKey,
+            (old) => old && { ...old, ...names },
+          ) ?? { ...nextUser, ...names };
+          void queryClient.invalidateQueries({
+            queryKey: recordKey,
+            exact: true,
+            refetchType: 'none',
+          });
+        }
+      }
+
+      let nextContact = contact;
+      if (submittedContact) {
+        const options = contactDetailsOptions(user.id);
+        await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
+        if (!save.isCurrent()) return;
+        const refreshed = await queryClient
+          .fetchQuery({ ...options, staleTime: 0 })
+          .catch(() => undefined);
+        if (!save.isCurrent()) return;
+
+        if (refreshed !== undefined) {
+          nextContact = refreshed;
+        } else if (!failure) {
+          nextContact = savedContactDetails(contact, submittedContact);
+          queryClient.setQueryData(options.queryKey, nextContact);
+        }
+        void queryClient.invalidateQueries({ queryKey: pendingEmailOptions(user.id).queryKey });
+      }
+
+      const nextValues = toProfileFormValues({ user: nextUser, contact: nextContact });
+      if (failure) {
+        if (submittedContact) {
+          setStartingValues({
+            ...nextValues,
+            firstName: changes.names?.firstName ?? startingValues.firstName,
+            lastName: changes.names?.lastName ?? startingValues.lastName,
+          });
+        }
+        throw failure.error;
+      }
+      setStartingValues(nextValues);
+      form.reset(nextValues);
+      return changes.email;
+    },
+    onSuccess: (emailChanged, values) => {
       toast.success(t('profile.saved-title'), {
-        description: profileChanges(profile, values).email
+        description: emailChanged
           ? t('profile.saved-pending-email', { email: values.email.trim() })
           : t('profile.saved'),
       });
     },
-    // Either way: a save that failed part way may already have stored the names.
-    onSettled: async (_, error, values) => {
-      const saved = await queryClient
-        .fetchQuery({ ...profileOptions(user.id), staleTime: 0 })
-        .catch(() => undefined);
-      if (!save.isCurrent()) return;
-      void queryClient.invalidateQueries({ queryKey: pendingEmailOptions(user.id).queryKey });
-      onSaved();
-      if (error) return;
-      // The form starts again from what the server now holds; if it cannot be read, from what it took.
-      const next = saved ?? applySaved(profile, values);
-      if (!saved) queryClient.setQueryData(profileOptions(user.id).queryKey, next);
-      form.reset(toProfileFormValues(next));
-    },
+    onSettled: onSaved,
   });
 
   const form = useAppForm({
-    defaultValues: toProfileFormValues(profile),
+    defaultValues: startingValues,
     // Quiet until the first submit, then each field re-checks as it is corrected.
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     validators: { onDynamic: profileFormSchema },
@@ -76,8 +168,8 @@ export function BasicInformation({ profile, onSaved }: BasicInformationProps) {
   });
   // Only whether anything changed, so typing re-renders this page, not every part of it.
   const changed = useStore(form.store, (state) => {
-    const changes = profileChanges(profile, state.values);
-    return changes.user || changes.contact;
+    const changes = profileChanges(startingValues, state.values);
+    return Boolean(changes.names) || changes.contact;
   });
   const guard = useDiscardGuard(changed);
 
@@ -88,14 +180,22 @@ export function BasicInformation({ profile, onSaved }: BasicInformationProps) {
           disabled={!changed || save.isPending}
           onClick={() => {
             save.reset();
-            form.reset(toProfileFormValues(profile));
+            const savedValues = toProfileFormValues(profile);
+            setStartingValues(savedValues);
+            form.reset(savedValues);
           }}
           size="lg"
           variant="outline"
         >
           {t('profile.cancel')}
         </Button>
-        <Button disabled={!changed || save.isPending} form={FORM_ID} size="lg" type="submit">
+        <Button
+          data-tour={!changed || save.isPending ? undefined : TOUR_ANCHORS.accountSave}
+          disabled={!changed || save.isPending}
+          form={FORM_ID}
+          size="lg"
+          type="submit"
+        >
           {save.isPending && <Loader2Icon className="animate-spin" data-icon="inline-start" />}
           {t('profile.save')}
         </Button>
@@ -109,87 +209,102 @@ export function BasicInformation({ profile, onSaved }: BasicInformationProps) {
           if (changed) void form.handleSubmit();
         }}
       >
-        {save.isError && (
+        {save.isError && showSaveError && (
           <ErrorAlert
-            description={serverMessage(save.error) ?? t('users.form.save-error')}
+            description={apiErrorText(save.error, 'error.description', t)}
             title={t('profile.save-error-title')}
           />
         )}
         <PendingEmail userId={user.id} />
-        <SettingsList>
-          <SettingsItem label={t('users.username')}>{user.username}</SettingsItem>
-          <SettingsItem label={t('users.form.job-title')}>{user.jobTitle || <None />}</SettingsItem>
-          <SettingsItem label={t('users.form.home-facility')}>
-            {user.homeFacilityId ? <FacilityName id={user.homeFacilityId} /> : <None />}
-          </SettingsItem>
-          <form.AppField name="firstName">
-            {(field) => (
-              <field.TextField
-                autoComplete="given-name"
-                label={t('users.form.first-name')}
-                layout="row"
-                required
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="lastName">
-            {(field) => (
-              <field.TextField
-                autoComplete="family-name"
-                label={t('users.form.last-name')}
-                layout="row"
-                required
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="email">
-            {(field) => {
-              const typed = field.state.value.trim();
-              // The saved address shows whether it is verified; a new one, that it waits for its link.
-              const isSaved = typed !== '' && typed === savedEmail;
-              return (
+        <div data-tour={TOUR_ANCHORS.profileDetails}>
+          <SettingsList>
+            <SettingsItem label={t('users.username')}>{user.username}</SettingsItem>
+            <SettingsItem label={t('users.form.job-title')}>
+              {user.jobTitle || <None />}
+            </SettingsItem>
+            <SettingsItem label={t('users.form.home-facility')}>
+              {user.homeFacilityId ? <FacilityName id={user.homeFacilityId} /> : <None />}
+            </SettingsItem>
+            <form.AppField name="firstName">
+              {(field) => (
                 <field.TextField
-                  autoComplete="email"
-                  badge={isSaved && <EmailStatus verified={emailVerified} />}
-                  description={typed && !isSaved && t('profile.email.change-hint')}
-                  dir="ltr"
-                  label={t('users.email')}
+                  autoComplete="given-name"
+                  label={t('users.form.first-name')}
                   layout="row"
-                  type="email"
+                  required
                 />
-              );
-            }}
-          </form.AppField>
-          <form.AppField name="phoneNumber">
-            {(field) => (
-              <field.TextField
-                autoComplete="tel"
-                dir="ltr"
-                label={t('users.form.phone-number')}
-                layout="row"
-                type="tel"
-              />
-            )}
-          </form.AppField>
-          <form.Subscribe selector={(state) => state.values.email.trim() !== ''}>
-            {(hasEmail) => (
-              <form.AppField name="allowNotify">
-                {(field) => (
-                  <field.SwitchField
-                    description={t(
-                      emailVerified && hasEmail
-                        ? 'profile.allow-notify.description'
-                        : 'profile.allow-notify.needs-verified',
-                    )}
-                    disabled={!emailVerified || !hasEmail}
-                    label={t('users.form.allow-notify')}
+              )}
+            </form.AppField>
+            <form.AppField name="lastName">
+              {(field) => (
+                <field.TextField
+                  autoComplete="family-name"
+                  label={t('users.form.last-name')}
+                  layout="row"
+                  required
+                />
+              )}
+            </form.AppField>
+            <form.AppField
+              name="email"
+              listeners={{
+                onChange: ({ fieldApi }) => {
+                  if (!fieldApi.state.meta.errorMap.onServer) return;
+                  fieldApi.setMeta((meta) => ({
+                    ...meta,
+                    errorMap: { ...meta.errorMap, onServer: undefined },
+                  }));
+                },
+              }}
+            >
+              {(field) => {
+                const typed = field.state.value.trim();
+                // The saved address shows whether it is verified; a new one, that it waits for its link.
+                const isSaved = typed !== '' && typed === savedEmail;
+                return (
+                  <field.TextField
+                    autoComplete="email"
+                    badge={isSaved && <EmailStatus verified={emailVerified} />}
+                    description={typed && !isSaved && t('profile.email.change-hint')}
+                    dir="ltr"
+                    label={t('users.email')}
                     layout="row"
+                    type="email"
                   />
-                )}
-              </form.AppField>
-            )}
-          </form.Subscribe>
-        </SettingsList>
+                );
+              }}
+            </form.AppField>
+            <form.AppField name="phoneNumber">
+              {(field) => (
+                <field.TextField
+                  autoComplete="tel"
+                  dir="ltr"
+                  label={t('users.form.phone-number')}
+                  layout="row"
+                  type="tel"
+                />
+              )}
+            </form.AppField>
+            <form.Subscribe selector={(state) => state.values.email.trim() !== ''}>
+              {(hasEmail) => (
+                <form.AppField name="allowNotify">
+                  {(field) => (
+                    <field.SwitchField
+                      description={t(
+                        emailVerified && hasEmail
+                          ? 'profile.allow-notify.description'
+                          : 'profile.allow-notify.needs-verified',
+                      )}
+                      disabled={!emailVerified || !hasEmail}
+                      label={t('users.form.allow-notify')}
+                      layout="row"
+                    />
+                  )}
+                </form.AppField>
+              )}
+            </form.Subscribe>
+          </SettingsList>
+        </div>
       </form>
       <DiscardChangesDialog description={t('profile.discard-description')} {...guard.dialog} />
     </>
@@ -253,7 +368,7 @@ function FacilityName({ id }: { id: string }) {
 
   if (isPending) {
     return (
-      <span className="flex h-5 items-center">
+      <span aria-busy className="flex h-5 items-center">
         <span className="h-3.5 w-40">
           <Skeleton fill />
         </span>
@@ -267,7 +382,7 @@ function FacilityName({ id }: { id: string }) {
 /** A changed email waits for its link to be opened; until then the old one stays in use. */
 function PendingEmail({ userId }: { userId: string }) {
   const { t } = useTranslation();
-  const { data: email } = useQuery(pendingEmailOptions(userId));
+  const { data: email, isPending } = useQuery(pendingEmailOptions(userId));
   const resend = useSessionMutation({
     mutationFn: () => resendVerification(userId),
     onSuccess: () => {
@@ -276,12 +391,14 @@ function PendingEmail({ userId }: { userId: string }) {
       });
     },
     onError: (error) => {
-      toast.error(t('profile.email.resend-error-title'), {
-        description: serverMessage(error) ?? t('users.form.save-error'),
-      });
+      reportApiError(error);
+      const description = apiErrorText(error, 'error.description', t, { write: true });
+      if (description !== null) toast.error(t('profile.email.resend-error-title'), { description });
     },
   });
 
+  // Marks the check as loading, so a guide waits for the alert that may push the form down.
+  if (isPending) return <div aria-busy hidden />;
   if (!email) return null;
 
   return (

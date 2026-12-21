@@ -261,12 +261,13 @@ export type ProcessingPeriod = {
   durationInMonths: number;
 };
 
-export type CurrencySettings = {
-  currencyCode: string;
-  currencySymbol: string;
-  currencySymbolSide: 'left' | 'right';
-  currencyDecimalPlaces: number;
-  groupingSize: number;
-  groupingSeparator: string;
-  decimalSeparator: string;
+export type { CurrencySettings } from '@/lib/locale-settings-api';
+
+export type ReportCategory = { id: string; name: string };
+
+export type BuqCatalogRecord = {
+  id: string;
+  name: string;
+  description: string | null;
+  editable: boolean;
 };

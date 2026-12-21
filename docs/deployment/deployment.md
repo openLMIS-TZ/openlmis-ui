@@ -87,6 +87,21 @@ When either container variable is unset or empty, the container uses the standar
 `VITE_KIT_UNPACK_REASON_ID` and `VITE_UNPACKED_FROM_KIT_REASON_ID` in `.env`. The app has no built-in
 reason ids: missing or incorrect reasons prevent kit unpacking and show the setting to fix.
 
+`DATA_IMPORT_MAX_BYTES` is the largest archive, in bytes, that Data Import lets users send. When
+it is unset, empty or not a whole number above zero, the limit is 1024000 bytes, which matches the
+server's defaults. This value only mirrors the server and must not exceed any of the server's own
+limits. Raise them together:
+
+- referencedata `ZIPMAXSIZE`, in bytes (its `zipMaxSize`, 1024000 by default);
+- referencedata `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE` and `SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE`
+  (`1MB` and `10MB` by default);
+- the gateway's `CLIENT_MAX_BODY_SIZE` (`1m` by default), a little above the archive size, since
+  the upload adds a few hundred bytes of form data.
+
+The server settings take sizes such as `5MB`; this one and `ZIPMAXSIZE` take plain bytes. If only
+the gateway is raised, archives above Spring's limit fail with a server error that the page cannot
+tell apart from a partly saved import.
+
 Approve a kit's contents for the facility types that unpack it. Otherwise, unpacking can add
 stock that does not appear on Stock On Hand for those facilities.
 
@@ -104,13 +119,33 @@ before it shows anything:
 
 Nothing about branding needs a rebuild or a redeploy.
 
+## Making the new UI the default
+
+The old UI normally stays at `/`. To open the new UI there and keep the old one at `/legacy`:
+
+1. Use a new UI image that knows the old links.
+2. Add the nginx config from `deployment/test_env/legacy-ui` in `openlmis-deployment` to the old
+   UI's container.
+3. Set `LEGACY_UI_URL=/legacy` on the new UI's container. Back To Legacy then opens the old UI.
+
+Old links, such as those in system emails, open the matching page in the new UI, or Home.
+
+Tell users:
+
+- You may see the old UI for the first visit or two.
+- Bookmark `/v2/` if you work offline.
+- Work saved offline in the old UI is still there. Open `/legacy` to send it.
+
+To go back, undo steps 2 and 3.
+
 ## Password reset
 
 Forgot Password works with any auth service: the new UI sends the request, and the auth service
 emails a link. Where that link opens depends on the auth service:
 
 - The released versions always link to the legacy UI's reset page, `/#!/resetPassword/<token>`,
-  so the user finishes there. Nothing needs setting.
+  so the user finishes there. Nothing needs setting. Where the new UI is the default, the link
+  opens the new UI's reset page.
 - An auth service with `PASSWORD_RESET_URL` (on its `migration` branch) can link to the new UI's
   page instead, with `PASSWORD_RESET_URL=https://<host>/v2/reset-password/`.
 
@@ -121,7 +156,9 @@ Optional features are turned on or off in two places:
 - **The container's environment**, with the same variables as the legacy UI:
   `BATCH_APPROVE_SCREEN`, `GS1_SCANNING` and `SHOW_REQUISITION_LESS_ORDER` (`true` or `false`),
   `QUANTITY_UNIT_OPTION` (`PACKS`, `DOSES` or `BOTH`) and `DEFAULT_QUANTITY_UNIT` (`PACKS` or
-  `DOSES`). The entrypoint writes them into `config.json`; an unset variable means the default.
+  `DOSES`). `ONBOARDING` (`true` or `false`, on by default) is new to this UI and shows the Show
+  Guide button on screens that have a guided tour. The entrypoint writes them into `config.json`;
+  an unset variable means the default.
 - **`SYSTEM_SETTINGS`** (`true` or `false`, off by default) offers the Settings page. Turn it on only
   where the reference data service stores the new UI's settings; the released versions do not. It
   is read from the environment alone, so it never appears among the flags below.
@@ -138,6 +175,23 @@ Set the same value on the UI and reference data containers, and keep the legacy 
 during dual boot. The UI cannot detect a mismatch. This flag comes only from deployment
 configuration and is hidden from Settings > Feature Flags. For local development, set it
 under `featureFlags` in `public/config.json`.
+
+## Dashboards
+
+View Reports opens dashboard reports inside the new UI. Access follows the Reports View right
+and the dashboards available to the signed-in user.
+
+- Embedded Superset dashboards need `SUPERSET_URL`, the same public Superset address the legacy UI
+  uses, such as `https://superset.example.org`. It must be on another origin than the UI. Superset
+  must allow the UI's origin to frame it and list it in the dashboard's allowed domains, which a
+  working legacy setup on the same host already does.
+- Superset link dashboards without an embedded id use the older reporting stack with the
+  OpenLMIS sign-in add-on. Their URLs must use the origin configured in `SUPERSET_URL`, or
+  `LEGACY_SUPERSET_URL` if the older stack runs separately. The UI
+  checks that the Superset session belongs to the current OpenLMIS user before opening the
+  dashboard. Superset must allow the UI's origin for credentialed CORS, including `GET /api/v1/me/`,
+  and allow the UI to frame the dashboard. The OAuth client must accept the Superset redirect address.
+- Other links, such as Power BI, open in a frame with an Open In New Tab link.
 
 ## Working offline
 

@@ -10,6 +10,7 @@ import {
   DataTableColumnHeader,
   DataTableEmpty,
   type DataTableFeatures,
+  DataTableHeaderLabel,
   DataTableSkeleton,
   dataTableFeatures,
 } from '@/components/data-table/data-table';
@@ -63,8 +64,8 @@ function createColumns(t: TFunction, listSearch: ProductsSearch) {
     }),
     columnHelper.display({
       id: 'actions',
-      header: () => <span className="sr-only">{t('products.actions')}</span>,
-      meta: { className: 'w-16' },
+      header: () => <DataTableHeaderLabel>{t('products.actions')}</DataTableHeaderLabel>,
+      meta: { className: 'w-24' },
       cell: ({ row }) => <ProductActions listSearch={listSearch} product={row.original} />,
     }),
   ]);

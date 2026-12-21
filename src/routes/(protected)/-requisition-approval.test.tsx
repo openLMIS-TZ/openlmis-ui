@@ -9,7 +9,10 @@ import {
 } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
+import { getI18n } from 'react-i18next';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { OfflineNavigationProvider } from '@/components/app-shell/offline-navigation';
 import { fetchPermissionStrings } from '@/features/auth/api/api';
 import { ForbiddenError } from '@/features/auth/lib/access';
 import { useLoginData } from '@/features/auth/store/login-data';
@@ -23,8 +26,11 @@ import { Route } from '@/routes/(protected)/_protected.requisitions.approve';
 
 vi.mock('@/lib/feature-flags', () => ({ useFlag: vi.fn(() => false) }));
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
-vi.mock('@/features/reference-data/api/api', () => ({
+vi.mock('@/lib/locale-settings-api', () => ({
   fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
+
+vi.mock('@/features/reference-data/api/api', () => ({
   storedTimeZone: vi.fn(() => null),
   fetchUserRecord: vi.fn(async () => ({
     id: 'u',
@@ -48,10 +54,12 @@ vi.mock('@/features/requisitions/lib/offline-copies', async (original) => ({
   readCopies: vi.fn(async () => []),
 }));
 
-function renderRoute(path: string) {
-  const queryClient = new QueryClient({
+function renderRoute(
+  path: string,
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity, networkMode: 'always' } },
-  });
+  }),
+) {
   const root = createRootRouteWithContext<{ queryClient: QueryClient }>()();
   const group = createRoute({ getParentRoute: () => root, id: '(protected)' });
   const layout = createRoute({ getParentRoute: () => group, id: '_protected' });
@@ -61,6 +69,7 @@ function renderRoute(path: string) {
     validateSearch: Route.options.validateSearch as never,
     loaderDeps: Route.options.loaderDeps as never,
     loader: Route.options.loader as never,
+    staticData: Route.options.staticData,
     component: Route.options.component as never,
     pendingComponent: Route.options.pendingComponent as never,
   });
@@ -73,7 +82,9 @@ function renderRoute(path: string) {
   } as never) as AnyRouter;
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <OfflineNavigationProvider>
+        <RouterProvider router={router} />
+      </OfflineNavigationProvider>
     </QueryClientProvider>,
     { onCaughtError: () => {} },
   );
@@ -128,9 +139,9 @@ it('refuses approval access before fetching rows or lookups', async () => {
   vi.mocked(fetchPermissionStrings).mockResolvedValue(['REQUISITION_VIEW|f|p']);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const loader = Route.options.loader as (context: unknown) => Promise<unknown>;
-  await expect(loader({ context: { queryClient }, deps: { search: {} } })).rejects.toBeInstanceOf(
-    ForbiddenError,
-  );
+  await expect(
+    loader({ route: Route, context: { queryClient }, deps: { search: {} } }),
+  ).rejects.toBeInstanceOf(ForbiddenError);
   expect(fetchApprovalList).not.toHaveBeenCalled();
   queryClient.clear();
 });
@@ -278,10 +289,6 @@ it('keeps fetched approval rows on disconnect until an offline filter change', a
   await screen.findByText('Online Only');
   await act(() => onlineManager.setOnline(false));
   expect(screen.getByText('Online Only')).toBeVisible();
-  const actions = screen.getAllByRole('button', { name: 'requisitions.view.action-name' });
-  expect(actions[0]).toHaveAttribute('aria-disabled', 'true');
-  expect(actions[0]).toHaveAttribute('aria-description', 'offline.unavailable-title');
-  expect(actions[1]).not.toHaveAttribute('aria-disabled', 'true');
   expect(local).not.toHaveBeenCalled();
   expect(await screen.findByText('requisitions.offline.online-results')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: /^Filters/ }));
@@ -292,6 +299,126 @@ it('keeps fetched approval rows on disconnect until an offline filter change', a
   await waitFor(() => expect(screen.queryByText('Online Only')).not.toBeInTheDocument());
   expect(screen.getByText('Saved Copy')).toBeVisible();
   expect(local).toHaveBeenCalled();
+  queryClient.clear();
+});
+
+it('names each row action group by its facility and emergency', async () => {
+  getI18n().addResource('en', 'translation', 'card-actions.actions-for', 'Actions For {{name}}');
+  const rows = [
+    ['a', 'Comfort', false],
+    ['b', 'Balaka', false],
+    ['c', 'Comfort', true],
+  ].map(([id, name, emergency]) => ({
+    id: String(id),
+    emergency: Boolean(emergency),
+    status: 'AUTHORIZED' as const,
+    program: { id: '11111111-1111-4111-8111-111111111111', name: 'Family Planning' },
+    facility: { id: String(name), code: String(name), name: String(name) },
+    processingPeriod: { id: 'jan', name: 'Jan2017' },
+  }));
+  vi.mocked(readCopies).mockResolvedValue(
+    rows.map((row) => ({ id: row.id, fetchedAt: 1, batch: { record: row } }) as never),
+  );
+  vi.mocked(fetchApprovalList).mockResolvedValue({
+    content: rows,
+    number: 0,
+    size: 10,
+    totalElements: 3,
+    totalPages: 1,
+  });
+  const { queryClient } = renderRoute('/requisitions/approve');
+  await screen.findAllByText('Jan2017');
+  await act(() => onlineManager.setOnline(false));
+  const groups = await screen.findAllByRole('group', { name: /^Actions For/ });
+  expect(new Set(groups.map((group) => group.getAttribute('aria-label'))).size).toBe(3);
+  expect(screen.getAllByRole('button', { name: 'requisitions.batch.action-label' })).toHaveLength(
+    3,
+  );
+  getI18n().addResource(
+    'en',
+    'translation',
+    'card-actions.actions-for',
+    'card-actions.actions-for',
+  );
+  queryClient.clear();
+});
+
+it('reopens the last online list offline and explains rows without a saved copy', async () => {
+  await act(() => onlineManager.setOnline(true));
+  const rows = ['Online Only', 'Saved Copy'].map((name, index) => ({
+    id: `r${index}`,
+    emergency: false,
+    status: 'AUTHORIZED' as const,
+    program: { id: '11111111-1111-4111-8111-111111111111', name: 'Family Planning' },
+    facility: { id: 'f', name: 'Comfort' },
+    processingPeriod: { id: name, name },
+  }));
+  vi.mocked(readCopies).mockResolvedValue([
+    { id: 'r1', fetchedAt: 1700000000000, single: { record: rows[1] } } as never,
+  ]);
+  vi.mocked(fetchApprovalList).mockResolvedValue({
+    content: rows,
+    number: 0,
+    size: 10,
+    totalElements: 2,
+    totalPages: 1,
+  });
+  const local = vi.spyOn(offlineSearch, 'localApprovals');
+  const { queryClient } = renderRoute('/requisitions/approve');
+  await screen.findByText('Online Only');
+  cleanup();
+  await act(() => onlineManager.setOnline(false));
+  const { router } = renderRoute('/requisitions/approve', queryClient);
+  expect(await screen.findByText('Online Only')).toBeVisible();
+  expect(await screen.findByText('requisitions.offline.online-results')).toBeVisible();
+  expect(local).not.toHaveBeenCalled();
+  const [unsaved, saved] = screen.getAllByRole('button', {
+    name: 'requisitions.view.action-name',
+  });
+  expect(saved).toHaveAttribute('href', '/requisitions/view/r1');
+  await userEvent.click(unsaved);
+  expect(await screen.findByRole('alertdialog')).toHaveTextContent('offline.navigation-title');
+  expect(router.state.location.pathname).toBe('/requisitions/approve');
+  cleanup();
+  queryClient.removeQueries({ queryKey: ['requisitions', 'approval'] });
+  renderRoute('/requisitions/approve', queryClient);
+  expect(await screen.findByText('requisitions.approve.offline-empty-title')).toBeVisible();
+  expect(fetchApprovalList).toHaveBeenCalledTimes(1);
+  queryClient.clear();
+});
+
+it('keeps the online approval list when the server becomes unreachable', async () => {
+  await act(() => onlineManager.setOnline(true));
+  vi.mocked(fetchApprovalList)
+    .mockResolvedValueOnce({
+      content: [
+        {
+          id: 'r0',
+          emergency: false,
+          status: 'AUTHORIZED',
+          program: { id: '11111111-1111-4111-8111-111111111111', name: 'Family Planning' },
+          facility: { id: 'f', name: 'Comfort' },
+          processingPeriod: { id: 'p0', name: 'Online Only' },
+        },
+      ],
+      number: 0,
+      size: 10,
+      totalElements: 1,
+      totalPages: 1,
+    })
+    .mockRejectedValue(new AxiosError('Network Error', AxiosError.ERR_NETWORK));
+  const { queryClient } = renderRoute('/requisitions/approve');
+  await screen.findByText('Online Only');
+  cleanup();
+  renderRoute('/requisitions/approve', queryClient);
+  await waitFor(() => expect(vi.mocked(fetchApprovalList).mock.calls.length).toBeGreaterThan(1));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(screen.getByText('Online Only')).toBeVisible();
+  cleanup();
+  await act(() => onlineManager.setOnline(false));
+  renderRoute('/requisitions/approve', queryClient);
+  expect(await screen.findByText('Online Only')).toBeVisible();
+  expect(await screen.findByText('requisitions.offline.online-results')).toBeVisible();
   queryClient.clear();
 });
 

@@ -10,7 +10,7 @@ import {
 } from '@/features/reference-data/lib/rejection-reasons';
 import type {
   ApprovedProduct,
-  CurrencySettings,
+  BuqCatalogRecord,
   Facility,
   FacilityOperator,
   FacilityType,
@@ -28,6 +28,7 @@ import type {
   Reason,
   RejectionReason,
   RejectionReasonCategory,
+  ReportCategory,
   RequisitionGroup,
   Role,
   SupervisoryNode,
@@ -36,6 +37,7 @@ import type {
   ValidReasonsFilter,
 } from '@/features/reference-data/lib/types';
 import { client } from '@/integrations/axios';
+import { completePageContent } from '@/lib/complete-page-content';
 import { BY_IDS_BATCH, fetchByIds, fetchIdBatches } from '@/lib/fetch-by-ids';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
 import type { Page } from '@/lib/types';
@@ -461,19 +463,7 @@ export async function fetchProgramLookup(id: string) {
   return data;
 }
 
-export async function fetchCurrencySettings(config?: AxiosRequestConfig) {
-  const { data } = await client.get<CurrencySettings & { timeZoneId?: string | null }>(
-    '/localeSettings',
-    {
-      ...config,
-      baseURL: '/',
-      anonymous: true,
-      connectionStatus: false,
-      timeout: 10_000,
-    },
-  );
-  return data;
-}
+export { fetchCurrencySettings } from '@/lib/locale-settings-api';
 
 export function fetchApprovedProductsByIdentities(identities: readonly OrderableIdentity[]) {
   return fetchByIdentities<ApprovedProduct>('/facilityTypeApprovedProducts/search', identities);
@@ -515,4 +505,33 @@ export async function fetchSupplyLines(filter: { programId: string; supervisoryN
     params: filter,
   });
   return data.content;
+}
+
+export async function fetchAllReportCategories(signal?: AbortSignal) {
+  const { data } = await client.get<Page<ReportCategory>>('/reports/reportCategories', {
+    signal,
+    params: { size: 0 },
+  });
+  return completePageContent(data);
+}
+
+export async function fetchRemarks(signal: AbortSignal) {
+  const { data } = await client.get<BuqCatalogRecord[]>('/remark', { signal });
+  return data;
+}
+
+export async function fetchSourcesOfFunds(signal: AbortSignal) {
+  const scope = getSessionScope();
+  const records: BuqCatalogRecord[] = [];
+  for (let page = 0; ; page += 1) {
+    assertSessionScope(scope);
+    const { data } = await client.get<Page<BuqCatalogRecord>>('/sourcesOfFunds', {
+      params: { page, size: 100 },
+      signal,
+      sessionScope: scope,
+    });
+    assertSessionScope(scope);
+    records.push(...data.content);
+    if (page + 1 >= data.totalPages) return records;
+  }
 }

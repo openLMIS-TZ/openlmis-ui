@@ -26,6 +26,7 @@ import { column, line, product, record } from '@/features/requisitions/lib/fixtu
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 import { client } from '@/integrations/axios';
 import { getLocalDb } from '@/integrations/local-db';
+import { fetchCurrencySettings } from '@/lib/locale-settings-api';
 import { openReport } from '@/lib/open-report';
 import { Route } from '@/routes/(protected)/_protected.requisitions.view_.$requisitionId';
 import { expectRouteWarning } from '@/test-utils/expect-route-warning';
@@ -76,6 +77,19 @@ vi.mock('@/lib/open-report', () => ({
 }));
 
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
+vi.mock('@/lib/locale-settings-api', () => ({
+  fetchCurrencySettings: vi.fn(async () => ({
+    timeZoneId: 'UTC',
+    currencyCode: 'USD',
+    currencySymbol: '$',
+    currencySymbolSide: 'left',
+    currencyDecimalPlaces: 2,
+    groupingSize: 3,
+    groupingSeparator: ',',
+    decimalSeparator: '.',
+  })),
+}));
+
 vi.mock('@/features/reference-data/api/api', () => ({
   storedTimeZone: vi.fn(() => null),
   fetchRejectionReasonCategories: vi.fn(async () => [
@@ -105,16 +119,6 @@ vi.mock('@/features/reference-data/api/api', () => ({
   })),
   fetchProcessingPeriod: vi.fn(async () => ({ id: 'period', name: 'March', durationInMonths: 1 })),
   fetchProgramLookup: vi.fn(async () => ({ id: 'program', name: 'Family Planning' })),
-  fetchCurrencySettings: vi.fn(async () => ({
-    timeZoneId: 'UTC',
-    currencyCode: 'USD',
-    currencySymbol: '$',
-    currencySymbolSide: 'left',
-    currencyDecimalPlaces: 2,
-    groupingSize: 3,
-    groupingSeparator: ',',
-    decimalSeparator: '.',
-  })),
   fetchOrderablesByIdentities: vi.fn(async () => [product()]),
   fetchApprovedProductsByIdentities: vi.fn(async () => []),
   fetchSupervisoryNodesByIds: vi.fn(async () => []),
@@ -136,9 +140,7 @@ vi.mock('@/features/requisitions/components/requisition-skeletons', async (impor
   ...(await importOriginal<
     typeof import('@/features/requisitions/components/requisition-skeletons')
   >()),
-  RequisitionTabsPending: ({ hideSkipped }: { hideSkipped?: boolean }) => (
-    <div role="status" aria-label={hideSkipped ? 'pending-skipped-filter' : 'pending-products'} />
-  ),
+  RequisitionTabsPending: () => <div role="status" aria-label="pending-products" />,
 }));
 
 function renderRoute(
@@ -286,18 +288,6 @@ it('shows total requisition cost on the default Patients tab', async () => {
   const { queryClient } = renderRoute('/requisitions/view/r');
   await screen.findByRole('tab', { name: 'requisitions.requisition.patients', selected: true });
   expect(await screen.findByText('requisitions.requisition.total-cost')).toBeInTheDocument();
-  queryClient.clear();
-});
-
-it('keeps the skipped filter out of the pending default Patients tab', async () => {
-  useLoginData.setState({ referenceDataUserId: 'u' });
-  vi.mocked(fetchPermissionStrings).mockResolvedValue(['REQUISITION_VIEW|f|program']);
-  vi.mocked(fetchRequisition).mockResolvedValue(patientRecord());
-  vi.mocked(fetchOrderablesByIdentities).mockImplementationOnce(() => new Promise(() => {}));
-  const { queryClient } = renderRoute('/requisitions/view/r');
-  await screen.findByRole('status', { name: 'pending-products' });
-  expect(screen.getByRole('status', { name: 'pending-products' })).toBeInTheDocument();
-  expect(screen.queryByRole('status', { name: 'pending-skipped-filter' })).not.toBeInTheDocument();
   queryClient.clear();
 });
 
@@ -1137,6 +1127,30 @@ it.each([true, false])(
     queryClient.clear();
   },
 );
+
+it('reserves the pending footer when reopening an editable device requisition offline', async () => {
+  useLoginData
+    .getState()
+    .setLoginData({ referenceDataUserId: 'u', username: 'u', accessToken: 'token' });
+  const access = await import('@/features/requisitions/lib/offline-access');
+  vi.spyOn(access, 'prepareRequisitionAccess').mockReturnValue(new Promise(() => {}));
+  const { deviceQueryKey, queryKeys, userRightsKey } = await import('@/lib/key-factory');
+  const { parsePermissions } = await import('@/lib/permissions');
+  onlineManager.setOnline(false);
+  const { queryClient } = renderRoute('/requisitions/view/r', undefined, (cache) => {
+    cache.setQueryData(deviceQueryKey(queryKeys.requisitions.detail('r')), editingRecord());
+    cache.setQueryData(
+      userRightsKey('u'),
+      parsePermissions(['REQUISITION_VIEW|f|program', 'REQUISITION_CREATE|f|program']),
+    );
+  });
+  try {
+    await screen.findByRole('status', { name: 'pending-products' });
+    expect(document.querySelector('[data-slot="workspace-footer"]')).toBeInTheDocument();
+  } finally {
+    queryClient.clear();
+  }
+});
 
 it.each(['submit', 'authorize'] as const)('uses the GET base for %s after Sync', async (kind) => {
   const { base, queryClient } = await openEditor(false, false, kind === 'authorize');
@@ -2179,13 +2193,16 @@ it.each(['capture', 'clear'] as const)(
     if (failure === 'capture') saveCopy.mockRejectedValueOnce(new Error('Storage unavailable'));
     await confirmAction();
     await screen.findByText('Opening List');
+    await waitFor(() => expect(saveCopy).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      if (failure === 'capture')
+        expect(toast.error).toHaveBeenCalledWith('requisitions.offline.failed-title', {
+          description: 'requisitions.offline.refresh-failed-description',
+        });
+    });
     expect(toast.error).not.toHaveBeenCalledWith('requisitions.edit.error-title', {
       description: 'requisitions.edit.clear-error',
     });
-    if (failure === 'capture')
-      expect(toast.error).toHaveBeenCalledWith('requisitions.offline.failed-title', {
-        description: 'requisitions.offline.refresh-failed-description',
-      });
     queryClient.clear();
   },
 );
@@ -2312,14 +2329,14 @@ it('starts known period, program and currency reads while the fresh requisition 
   );
   const period = vi.mocked(api.fetchProcessingPeriod).mock.calls.length;
   const program = vi.mocked(api.fetchProgramLookup).mock.calls.length;
-  const currency = vi.mocked(api.fetchCurrencySettings).mock.calls.length;
+  const currency = vi.mocked(fetchCurrencySettings).mock.calls.length;
   const { queryClient } = renderRoute('/requisitions/view/r', undefined, (cache) => {
     cache.setQueryData(queryKeys.requisitions.list({}), { content: [patientRecord()] });
   });
   await waitFor(() => {
     expect(api.fetchProcessingPeriod).toHaveBeenCalledTimes(period + 1);
     expect(api.fetchProgramLookup).toHaveBeenCalledTimes(program + 1);
-    expect(api.fetchCurrencySettings).toHaveBeenCalledTimes(currency + 1);
+    expect(fetchCurrencySettings).toHaveBeenCalledTimes(currency + 1);
     expect(finish).toBeDefined();
   });
   await act(async () => finish(patientRecord()));
@@ -2384,13 +2401,65 @@ it('uses neutral discard wording when device drafts are unavailable', async () =
   queryClient.clear();
 });
 
+it.each([false, true])(
+  'opens the clicked page when Sync is refreshing (device drafts: %s)',
+  async (deviceAvailable) => {
+    const drafts = await import('@/features/requisitions/hooks/use-requisition-draft');
+    const useDraft = drafts.useRequisitionDraft;
+    vi.spyOn(drafts, 'useRequisitionDraft').mockImplementation((...args) => ({
+      ...useDraft(...args),
+      deviceAvailable,
+    }));
+    const { base, router, queryClient } = await openEditor();
+    const saved = {
+      ...base,
+      eTag: '"fresh"',
+      modifiedDate: 'fresh',
+      requisitionLineItems: [
+        { ...base.requisitionLineItems[0], beginningBalance: 42 },
+        base.requisitionLineItems[1],
+      ],
+    };
+    const refreshed = Promise.withResolvers<typeof saved>();
+    vi.mocked(fetchRequisition).mockReturnValueOnce(refreshed.promise).mockResolvedValue(saved);
+    const put = Promise.withResolvers<unknown>();
+    vi.spyOn(client, 'put').mockReturnValueOnce(put.promise as never);
+    fireEvent.change(screen.getByRole('textbox', { name: 'beginningBalance: Product (P1)' }), {
+      target: { value: '42' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'requisitions.edit.actions.sync' }));
+    const navigateToList = () => {
+      act(() => void router.navigate({ to: '/requisitions/view' }));
+    };
+    if (!deviceAvailable) navigateToList();
+
+    put.resolve({ data: saved, headers: { etag: '"saved"' } });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'requisitions.edit.actions.sync' })).toBeEnabled(),
+    );
+    expect(router.state.location.pathname).not.toBe('/requisitions/view');
+    try {
+      if (deviceAvailable) {
+        navigateToList();
+        await waitFor(() => expect(router.state.location.pathname).toBe('/requisitions/view'));
+      }
+    } finally {
+      await act(() => refreshed.resolve(saved));
+    }
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/requisitions/view'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    queryClient.clear();
+  },
+);
+
 it('uses the GET ETag after a failed Approve before retrying its PUT', async () => {
   const { base, queryClient } = await openApprover();
   const put = vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: { etag: '"old"' } });
   vi.mocked(fetchRequisition).mockResolvedValue({ ...base, eTag: '"fresh"' });
   vi.spyOn(client, 'post').mockRejectedValueOnce(httpError(400)).mockResolvedValue({ data: {} });
   await confirmApproval();
-  await screen.findByText('requisitions.edit.error-description');
+  await screen.findByText('error.description');
   const dialog = screen.getByRole('alertdialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'dialog.close' }));
   await confirmApproval();
@@ -2524,7 +2593,7 @@ it.each([true, false])(
     else post.mockRejectedValue(httpError(400));
     await confirmApproval();
     if (success) await screen.findByText('Approval List');
-    else await screen.findByText('requisitions.edit.error-description');
+    else await screen.findByText('error.description');
     expect(post).toHaveBeenCalledOnce();
     queryClient.clear();
   },
@@ -2662,7 +2731,8 @@ it.each(['submit', 'authorize', 'delete'] as const)(
         }),
       );
     } else await confirmAction(kind);
-    await screen.findByText('Action refused by server');
+    await screen.findByText('error.description');
+    expect(screen.queryByText('Action refused by server')).not.toBeInTheDocument();
     expect(put).toHaveBeenCalledTimes(kind === 'delete' ? 0 : 1);
     expect(success).not.toHaveBeenCalled();
     queryClient.clear();
@@ -2742,7 +2812,7 @@ it.each(['submitted', 'node'] as const)(
     });
     const put = vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
     fireEvent.click(screen.getByRole('button', { name: 'requisitions.edit.actions.sync' }));
-    await screen.findByText('requisitions.edit.error-description');
+    await screen.findByText('error.description');
     expect(put).not.toHaveBeenCalled();
     queryClient.clear();
   },
@@ -2771,7 +2841,7 @@ it('rechecks eligibility after the user resolves a field conflict on a submitted
   const dialog = await screen.findByRole('dialog');
   await user.click(within(dialog).getByRole('radio', { name: 'requisitions.merge.yours-value' }));
   await user.click(within(dialog).getByRole('button', { name: 'requisitions.merge.recover' }));
-  await screen.findByText('requisitions.edit.error-description');
+  await screen.findByText('error.description');
   expect(put).toHaveBeenCalledOnce();
   queryClient.clear();
 });

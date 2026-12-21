@@ -17,19 +17,26 @@ import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.
 import { Route as protectedProtectedHomeRouteImport } from './routes/(protected)/_protected.home'
 import { Route as protectedProtectedOfflineEventsRouteImport } from './routes/(protected)/_protected.offline-events'
 import { Route as protectedProtectedProfileRouteImport } from './routes/(protected)/_protected.profile'
+import { Route as protectedProtectedReportsRouteImport } from './routes/(protected)/_protected.reports'
 import { Route as protectedProtectedSettingsRouteImport } from './routes/(protected)/_protected.settings'
+import { Route as protectedProtectedAdministrationDataExportRouteImport } from './routes/(protected)/_protected.administration.data-export'
+import { Route as protectedProtectedAdministrationDataImportRouteImport } from './routes/(protected)/_protected.administration.data-import'
 import { Route as protectedProtectedAdministrationEquipmentCatalogRouteImport } from './routes/(protected)/_protected.administration.equipment-catalog'
 import { Route as protectedProtectedAdministrationFacilitiesRouteImport } from './routes/(protected)/_protected.administration.facilities'
 import { Route as protectedProtectedAdministrationFacilityTypesRouteImport } from './routes/(protected)/_protected.administration.facility-types'
 import { Route as protectedProtectedAdministrationGeographicZonesRouteImport } from './routes/(protected)/_protected.administration.geographic-zones'
 import { Route as protectedProtectedAdministrationIdealStockAmountsRouteImport } from './routes/(protected)/_protected.administration.ideal-stock-amounts'
 import { Route as protectedProtectedAdministrationLotsRouteImport } from './routes/(protected)/_protected.administration.lots'
+import { Route as protectedProtectedAdministrationManageBuqRouteImport } from './routes/(protected)/_protected.administration.manage-buq'
+import { Route as protectedProtectedAdministrationOneNetworkIntegrationRouteImport } from './routes/(protected)/_protected.administration.one-network-integration'
 import { Route as protectedProtectedAdministrationProcessingSchedulesRouteImport } from './routes/(protected)/_protected.administration.processing-schedules'
 import { Route as protectedProtectedAdministrationProductsRouteImport } from './routes/(protected)/_protected.administration.products'
 import { Route as protectedProtectedAdministrationProgramsRouteImport } from './routes/(protected)/_protected.administration.programs'
 import { Route as protectedProtectedAdministrationReasonsRouteImport } from './routes/(protected)/_protected.administration.reasons'
 import { Route as protectedProtectedAdministrationRejectionReasonCategoriesRouteImport } from './routes/(protected)/_protected.administration.rejection-reason-categories'
 import { Route as protectedProtectedAdministrationRejectionReasonsRouteImport } from './routes/(protected)/_protected.administration.rejection-reasons'
+import { Route as protectedProtectedAdministrationReportCategoriesRouteImport } from './routes/(protected)/_protected.administration.report-categories'
+import { Route as protectedProtectedAdministrationReportsRouteImport } from './routes/(protected)/_protected.administration.reports'
 import { Route as protectedProtectedAdministrationRequisitionGroupsRouteImport } from './routes/(protected)/_protected.administration.requisition-groups'
 import { Route as protectedProtectedAdministrationRequisitionTemplatesRouteImport } from './routes/(protected)/_protected.administration.requisition-templates'
 import { Route as protectedProtectedAdministrationRolesRouteImport } from './routes/(protected)/_protected.administration.roles'
@@ -37,10 +44,18 @@ import { Route as protectedProtectedAdministrationServiceAccountsRouteImport } f
 import { Route as protectedProtectedAdministrationSupervisoryNodesRouteImport } from './routes/(protected)/_protected.administration.supervisory-nodes'
 import { Route as protectedProtectedAdministrationSupplyLinesRouteImport } from './routes/(protected)/_protected.administration.supply-lines'
 import { Route as protectedProtectedAdministrationSupplyPartnersRouteImport } from './routes/(protected)/_protected.administration.supply-partners'
+import { Route as protectedProtectedAdministrationSystemNotificationsRouteImport } from './routes/(protected)/_protected.administration.system-notifications'
 import { Route as protectedProtectedAdministrationUsersRouteImport } from './routes/(protected)/_protected.administration.users'
 import { Route as protectedProtectedAdministrationValidDestinationsRouteImport } from './routes/(protected)/_protected.administration.valid-destinations'
 import { Route as protectedProtectedAdministrationValidSourcesRouteImport } from './routes/(protected)/_protected.administration.valid-sources'
+import { Route as protectedProtectedBuqApproveRouteImport } from './routes/(protected)/_protected.buq.approve'
+import { Route as protectedProtectedBuqCreateRouteImport } from './routes/(protected)/_protected.buq.create'
+import { Route as protectedProtectedBuqNationalApprovalRouteImport } from './routes/(protected)/_protected.buq.national-approval'
+import { Route as protectedProtectedBuqPrepareRouteImport } from './routes/(protected)/_protected.buq.prepare'
 import { Route as protectedProtectedCceInventoryRouteImport } from './routes/(protected)/_protected.cce.inventory'
+import { Route as protectedProtectedOrdersFulfillmentRouteImport } from './routes/(protected)/_protected.orders.fulfillment'
+import { Route as protectedProtectedOrdersProofOfDeliveryRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery'
+import { Route as protectedProtectedOrdersViewRouteImport } from './routes/(protected)/_protected.orders.view'
 import { Route as protectedProtectedProfileIndexRouteImport } from './routes/(protected)/_protected.profile.index'
 import { Route as protectedProtectedProfileNotificationsRouteImport } from './routes/(protected)/_protected.profile.notifications'
 import { Route as protectedProtectedProfileRolesRouteImport } from './routes/(protected)/_protected.profile.roles'
@@ -71,6 +86,12 @@ import { Route as protectedProtectedAdministrationRequisitionGroupsNewRouteImpor
 import { Route as protectedProtectedAdministrationRequisitionTemplatesIdRouteImport } from './routes/(protected)/_protected.administration.requisition-templates_.$id'
 import { Route as protectedProtectedAdministrationSupervisoryNodesIdRouteImport } from './routes/(protected)/_protected.administration.supervisory-nodes_.$id'
 import { Route as protectedProtectedAdministrationSupplyPartnersIdRouteImport } from './routes/(protected)/_protected.administration.supply-partners_.$id'
+import { Route as protectedProtectedBuqApproveIdRouteImport } from './routes/(protected)/_protected.buq.approve_.$id'
+import { Route as protectedProtectedBuqCreateIdRouteImport } from './routes/(protected)/_protected.buq.create_.$id'
+import { Route as protectedProtectedBuqNationalApprovalIdRouteImport } from './routes/(protected)/_protected.buq.national-approval_.$id'
+import { Route as protectedProtectedOrdersFulfillmentOrderIdRouteImport } from './routes/(protected)/_protected.orders.fulfillment_.$orderId'
+import { Route as protectedProtectedOrdersProofOfDeliveryPodIdRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery_.$podId'
+import { Route as protectedProtectedReportsDashboardsDashboardIdRouteImport } from './routes/(protected)/_protected.reports_.dashboards.$dashboardId'
 import { Route as protectedProtectedRequisitionsApproveBatchRouteImport } from './routes/(protected)/_protected.requisitions.approve_.batch'
 import { Route as protectedProtectedRequisitionsCreateOrdersOrderIdsRouteImport } from './routes/(protected)/_protected.requisitions.create-orders_.$orderIds'
 import { Route as protectedProtectedRequisitionsViewRequisitionIdRouteImport } from './routes/(protected)/_protected.requisitions.view_.$requisitionId'
@@ -88,6 +109,7 @@ import { Route as protectedProtectedAdministrationProductsIdKitUnpackListRouteIm
 import { Route as protectedProtectedAdministrationProductsIdProgramsRouteImport } from './routes/(protected)/_protected.administration.products_.$id.programs'
 import { Route as protectedProtectedAdministrationRequisitionGroupsIdEditRouteImport } from './routes/(protected)/_protected.administration.requisition-groups_.$id_.edit'
 import { Route as protectedProtectedAdministrationUsersIdRolesRouteImport } from './routes/(protected)/_protected.administration.users_.$id.roles'
+import { Route as protectedProtectedReportsModuleReportIdGenerateRouteImport } from './routes/(protected)/_protected.reports_.$module.$reportId.generate'
 import { Route as protectedProtectedStockManagementTransactionHistoryEventIdReverseRouteImport } from './routes/(protected)/_protected.stock-management.transaction-history_.$eventId_.reverse'
 
 const IndexRoute = IndexRouteImport.update({
@@ -131,10 +153,28 @@ const protectedProtectedProfileRoute =
     path: '/profile',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedReportsRoute =
+  protectedProtectedReportsRouteImport.update({
+    id: '/reports',
+    path: '/reports',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedSettingsRoute =
   protectedProtectedSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationDataExportRoute =
+  protectedProtectedAdministrationDataExportRouteImport.update({
+    id: '/administration/data-export',
+    path: '/administration/data-export',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationDataImportRoute =
+  protectedProtectedAdministrationDataImportRouteImport.update({
+    id: '/administration/data-import',
+    path: '/administration/data-import',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedAdministrationEquipmentCatalogRoute =
@@ -173,6 +213,18 @@ const protectedProtectedAdministrationLotsRoute =
     path: '/administration/lots',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedAdministrationManageBuqRoute =
+  protectedProtectedAdministrationManageBuqRouteImport.update({
+    id: '/administration/manage-buq',
+    path: '/administration/manage-buq',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationOneNetworkIntegrationRoute =
+  protectedProtectedAdministrationOneNetworkIntegrationRouteImport.update({
+    id: '/administration/one-network-integration',
+    path: '/administration/one-network-integration',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedAdministrationProcessingSchedulesRoute =
   protectedProtectedAdministrationProcessingSchedulesRouteImport.update({
     id: '/administration/processing-schedules',
@@ -207,6 +259,18 @@ const protectedProtectedAdministrationRejectionReasonsRoute =
   protectedProtectedAdministrationRejectionReasonsRouteImport.update({
     id: '/administration/rejection-reasons',
     path: '/administration/rejection-reasons',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationReportCategoriesRoute =
+  protectedProtectedAdministrationReportCategoriesRouteImport.update({
+    id: '/administration/report-categories',
+    path: '/administration/report-categories',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationReportsRoute =
+  protectedProtectedAdministrationReportsRouteImport.update({
+    id: '/administration/reports',
+    path: '/administration/reports',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedAdministrationRequisitionGroupsRoute =
@@ -251,6 +315,12 @@ const protectedProtectedAdministrationSupplyPartnersRoute =
     path: '/administration/supply-partners',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedAdministrationSystemNotificationsRoute =
+  protectedProtectedAdministrationSystemNotificationsRouteImport.update({
+    id: '/administration/system-notifications',
+    path: '/administration/system-notifications',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedAdministrationUsersRoute =
   protectedProtectedAdministrationUsersRouteImport.update({
     id: '/administration/users',
@@ -269,10 +339,52 @@ const protectedProtectedAdministrationValidSourcesRoute =
     path: '/administration/valid-sources',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedBuqApproveRoute =
+  protectedProtectedBuqApproveRouteImport.update({
+    id: '/buq/approve',
+    path: '/buq/approve',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqCreateRoute =
+  protectedProtectedBuqCreateRouteImport.update({
+    id: '/buq/create',
+    path: '/buq/create',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqNationalApprovalRoute =
+  protectedProtectedBuqNationalApprovalRouteImport.update({
+    id: '/buq/national-approval',
+    path: '/buq/national-approval',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqPrepareRoute =
+  protectedProtectedBuqPrepareRouteImport.update({
+    id: '/buq/prepare',
+    path: '/buq/prepare',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedCceInventoryRoute =
   protectedProtectedCceInventoryRouteImport.update({
     id: '/cce/inventory',
     path: '/cce/inventory',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersFulfillmentRoute =
+  protectedProtectedOrdersFulfillmentRouteImport.update({
+    id: '/orders/fulfillment',
+    path: '/orders/fulfillment',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersProofOfDeliveryRoute =
+  protectedProtectedOrdersProofOfDeliveryRouteImport.update({
+    id: '/orders/proof-of-delivery',
+    path: '/orders/proof-of-delivery',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersViewRoute =
+  protectedProtectedOrdersViewRouteImport.update({
+    id: '/orders/view',
+    path: '/orders/view',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedProfileIndexRoute =
@@ -457,6 +569,42 @@ const protectedProtectedAdministrationSupplyPartnersIdRoute =
     path: '/administration/supply-partners/$id',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedBuqApproveIdRoute =
+  protectedProtectedBuqApproveIdRouteImport.update({
+    id: '/buq/approve_/$id',
+    path: '/buq/approve/$id',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqCreateIdRoute =
+  protectedProtectedBuqCreateIdRouteImport.update({
+    id: '/buq/create_/$id',
+    path: '/buq/create/$id',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqNationalApprovalIdRoute =
+  protectedProtectedBuqNationalApprovalIdRouteImport.update({
+    id: '/buq/national-approval_/$id',
+    path: '/buq/national-approval/$id',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersFulfillmentOrderIdRoute =
+  protectedProtectedOrdersFulfillmentOrderIdRouteImport.update({
+    id: '/orders/fulfillment_/$orderId',
+    path: '/orders/fulfillment/$orderId',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersProofOfDeliveryPodIdRoute =
+  protectedProtectedOrdersProofOfDeliveryPodIdRouteImport.update({
+    id: '/orders/proof-of-delivery_/$podId',
+    path: '/orders/proof-of-delivery/$podId',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedReportsDashboardsDashboardIdRoute =
+  protectedProtectedReportsDashboardsDashboardIdRouteImport.update({
+    id: '/reports_/dashboards/$dashboardId',
+    path: '/reports/dashboards/$dashboardId',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedRequisitionsApproveBatchRoute =
   protectedProtectedRequisitionsApproveBatchRouteImport.update({
     id: '/requisitions/approve_/batch',
@@ -561,6 +709,12 @@ const protectedProtectedAdministrationUsersIdRolesRoute =
     path: '/administration/users/$id/roles',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedReportsModuleReportIdGenerateRoute =
+  protectedProtectedReportsModuleReportIdGenerateRouteImport.update({
+    id: '/reports_/$module/$reportId/generate',
+    path: '/reports/$module/$reportId/generate',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute =
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRouteImport.update(
     {
@@ -578,19 +732,26 @@ export interface FileRoutesByFullPath {
   '/home': typeof protectedProtectedHomeRoute
   '/offline-events': typeof protectedProtectedOfflineEventsRoute
   '/profile': typeof protectedProtectedProfileRouteWithChildren
+  '/reports': typeof protectedProtectedReportsRoute
   '/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
+  '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
   '/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
   '/administration/ideal-stock-amounts': typeof protectedProtectedAdministrationIdealStockAmountsRoute
   '/administration/lots': typeof protectedProtectedAdministrationLotsRoute
+  '/administration/manage-buq': typeof protectedProtectedAdministrationManageBuqRoute
+  '/administration/one-network-integration': typeof protectedProtectedAdministrationOneNetworkIntegrationRoute
   '/administration/processing-schedules': typeof protectedProtectedAdministrationProcessingSchedulesRoute
   '/administration/products': typeof protectedProtectedAdministrationProductsRoute
   '/administration/programs': typeof protectedProtectedAdministrationProgramsRoute
   '/administration/reasons': typeof protectedProtectedAdministrationReasonsRoute
   '/administration/rejection-reason-categories': typeof protectedProtectedAdministrationRejectionReasonCategoriesRoute
   '/administration/rejection-reasons': typeof protectedProtectedAdministrationRejectionReasonsRoute
+  '/administration/report-categories': typeof protectedProtectedAdministrationReportCategoriesRoute
+  '/administration/reports': typeof protectedProtectedAdministrationReportsRoute
   '/administration/requisition-groups': typeof protectedProtectedAdministrationRequisitionGroupsRoute
   '/administration/requisition-templates': typeof protectedProtectedAdministrationRequisitionTemplatesRoute
   '/administration/roles': typeof protectedProtectedAdministrationRolesRoute
@@ -598,10 +759,18 @@ export interface FileRoutesByFullPath {
   '/administration/supervisory-nodes': typeof protectedProtectedAdministrationSupervisoryNodesRoute
   '/administration/supply-lines': typeof protectedProtectedAdministrationSupplyLinesRoute
   '/administration/supply-partners': typeof protectedProtectedAdministrationSupplyPartnersRoute
+  '/administration/system-notifications': typeof protectedProtectedAdministrationSystemNotificationsRoute
   '/administration/users': typeof protectedProtectedAdministrationUsersRoute
   '/administration/valid-destinations': typeof protectedProtectedAdministrationValidDestinationsRoute
   '/administration/valid-sources': typeof protectedProtectedAdministrationValidSourcesRoute
+  '/buq/approve': typeof protectedProtectedBuqApproveRoute
+  '/buq/create': typeof protectedProtectedBuqCreateRoute
+  '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
+  '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
+  '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
+  '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
@@ -632,6 +801,12 @@ export interface FileRoutesByFullPath {
   '/administration/requisition-templates/$id': typeof protectedProtectedAdministrationRequisitionTemplatesIdRoute
   '/administration/supervisory-nodes/$id': typeof protectedProtectedAdministrationSupervisoryNodesIdRoute
   '/administration/supply-partners/$id': typeof protectedProtectedAdministrationSupplyPartnersIdRoute
+  '/buq/approve/$id': typeof protectedProtectedBuqApproveIdRoute
+  '/buq/create/$id': typeof protectedProtectedBuqCreateIdRoute
+  '/buq/national-approval/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/orders/fulfillment/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
+  '/orders/proof-of-delivery/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
+  '/reports/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
   '/requisitions/approve/batch': typeof protectedProtectedRequisitionsApproveBatchRoute
   '/requisitions/create-orders/$orderIds': typeof protectedProtectedRequisitionsCreateOrdersOrderIdsRoute
   '/requisitions/view/$requisitionId': typeof protectedProtectedRequisitionsViewRequisitionIdRoute
@@ -648,6 +823,7 @@ export interface FileRoutesByFullPath {
   '/administration/products/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -658,18 +834,25 @@ export interface FileRoutesByTo {
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/home': typeof protectedProtectedHomeRoute
   '/offline-events': typeof protectedProtectedOfflineEventsRoute
+  '/reports': typeof protectedProtectedReportsRoute
+  '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
+  '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
   '/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
   '/administration/ideal-stock-amounts': typeof protectedProtectedAdministrationIdealStockAmountsRoute
   '/administration/lots': typeof protectedProtectedAdministrationLotsRoute
+  '/administration/manage-buq': typeof protectedProtectedAdministrationManageBuqRoute
+  '/administration/one-network-integration': typeof protectedProtectedAdministrationOneNetworkIntegrationRoute
   '/administration/processing-schedules': typeof protectedProtectedAdministrationProcessingSchedulesRoute
   '/administration/products': typeof protectedProtectedAdministrationProductsRoute
   '/administration/programs': typeof protectedProtectedAdministrationProgramsRoute
   '/administration/reasons': typeof protectedProtectedAdministrationReasonsRoute
   '/administration/rejection-reason-categories': typeof protectedProtectedAdministrationRejectionReasonCategoriesRoute
   '/administration/rejection-reasons': typeof protectedProtectedAdministrationRejectionReasonsRoute
+  '/administration/report-categories': typeof protectedProtectedAdministrationReportCategoriesRoute
+  '/administration/reports': typeof protectedProtectedAdministrationReportsRoute
   '/administration/requisition-groups': typeof protectedProtectedAdministrationRequisitionGroupsRoute
   '/administration/requisition-templates': typeof protectedProtectedAdministrationRequisitionTemplatesRoute
   '/administration/roles': typeof protectedProtectedAdministrationRolesRoute
@@ -677,10 +860,18 @@ export interface FileRoutesByTo {
   '/administration/supervisory-nodes': typeof protectedProtectedAdministrationSupervisoryNodesRoute
   '/administration/supply-lines': typeof protectedProtectedAdministrationSupplyLinesRoute
   '/administration/supply-partners': typeof protectedProtectedAdministrationSupplyPartnersRoute
+  '/administration/system-notifications': typeof protectedProtectedAdministrationSystemNotificationsRoute
   '/administration/users': typeof protectedProtectedAdministrationUsersRoute
   '/administration/valid-destinations': typeof protectedProtectedAdministrationValidDestinationsRoute
   '/administration/valid-sources': typeof protectedProtectedAdministrationValidSourcesRoute
+  '/buq/approve': typeof protectedProtectedBuqApproveRoute
+  '/buq/create': typeof protectedProtectedBuqCreateRoute
+  '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
+  '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
+  '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
+  '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
@@ -710,6 +901,12 @@ export interface FileRoutesByTo {
   '/administration/requisition-templates/$id': typeof protectedProtectedAdministrationRequisitionTemplatesIdRoute
   '/administration/supervisory-nodes/$id': typeof protectedProtectedAdministrationSupervisoryNodesIdRoute
   '/administration/supply-partners/$id': typeof protectedProtectedAdministrationSupplyPartnersIdRoute
+  '/buq/approve/$id': typeof protectedProtectedBuqApproveIdRoute
+  '/buq/create/$id': typeof protectedProtectedBuqCreateIdRoute
+  '/buq/national-approval/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/orders/fulfillment/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
+  '/orders/proof-of-delivery/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
+  '/reports/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
   '/requisitions/approve/batch': typeof protectedProtectedRequisitionsApproveBatchRoute
   '/requisitions/create-orders/$orderIds': typeof protectedProtectedRequisitionsCreateOrdersOrderIdsRoute
   '/requisitions/view/$requisitionId': typeof protectedProtectedRequisitionsViewRequisitionIdRoute
@@ -726,6 +923,7 @@ export interface FileRoutesByTo {
   '/administration/products/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -739,19 +937,26 @@ export interface FileRoutesById {
   '/(protected)/_protected/home': typeof protectedProtectedHomeRoute
   '/(protected)/_protected/offline-events': typeof protectedProtectedOfflineEventsRoute
   '/(protected)/_protected/profile': typeof protectedProtectedProfileRouteWithChildren
+  '/(protected)/_protected/reports': typeof protectedProtectedReportsRoute
   '/(protected)/_protected/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/(protected)/_protected/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
+  '/(protected)/_protected/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/(protected)/_protected/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
   '/(protected)/_protected/administration/facilities': typeof protectedProtectedAdministrationFacilitiesRoute
   '/(protected)/_protected/administration/facility-types': typeof protectedProtectedAdministrationFacilityTypesRoute
   '/(protected)/_protected/administration/geographic-zones': typeof protectedProtectedAdministrationGeographicZonesRoute
   '/(protected)/_protected/administration/ideal-stock-amounts': typeof protectedProtectedAdministrationIdealStockAmountsRoute
   '/(protected)/_protected/administration/lots': typeof protectedProtectedAdministrationLotsRoute
+  '/(protected)/_protected/administration/manage-buq': typeof protectedProtectedAdministrationManageBuqRoute
+  '/(protected)/_protected/administration/one-network-integration': typeof protectedProtectedAdministrationOneNetworkIntegrationRoute
   '/(protected)/_protected/administration/processing-schedules': typeof protectedProtectedAdministrationProcessingSchedulesRoute
   '/(protected)/_protected/administration/products': typeof protectedProtectedAdministrationProductsRoute
   '/(protected)/_protected/administration/programs': typeof protectedProtectedAdministrationProgramsRoute
   '/(protected)/_protected/administration/reasons': typeof protectedProtectedAdministrationReasonsRoute
   '/(protected)/_protected/administration/rejection-reason-categories': typeof protectedProtectedAdministrationRejectionReasonCategoriesRoute
   '/(protected)/_protected/administration/rejection-reasons': typeof protectedProtectedAdministrationRejectionReasonsRoute
+  '/(protected)/_protected/administration/report-categories': typeof protectedProtectedAdministrationReportCategoriesRoute
+  '/(protected)/_protected/administration/reports': typeof protectedProtectedAdministrationReportsRoute
   '/(protected)/_protected/administration/requisition-groups': typeof protectedProtectedAdministrationRequisitionGroupsRoute
   '/(protected)/_protected/administration/requisition-templates': typeof protectedProtectedAdministrationRequisitionTemplatesRoute
   '/(protected)/_protected/administration/roles': typeof protectedProtectedAdministrationRolesRoute
@@ -759,10 +964,18 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/supervisory-nodes': typeof protectedProtectedAdministrationSupervisoryNodesRoute
   '/(protected)/_protected/administration/supply-lines': typeof protectedProtectedAdministrationSupplyLinesRoute
   '/(protected)/_protected/administration/supply-partners': typeof protectedProtectedAdministrationSupplyPartnersRoute
+  '/(protected)/_protected/administration/system-notifications': typeof protectedProtectedAdministrationSystemNotificationsRoute
   '/(protected)/_protected/administration/users': typeof protectedProtectedAdministrationUsersRoute
   '/(protected)/_protected/administration/valid-destinations': typeof protectedProtectedAdministrationValidDestinationsRoute
   '/(protected)/_protected/administration/valid-sources': typeof protectedProtectedAdministrationValidSourcesRoute
+  '/(protected)/_protected/buq/approve': typeof protectedProtectedBuqApproveRoute
+  '/(protected)/_protected/buq/create': typeof protectedProtectedBuqCreateRoute
+  '/(protected)/_protected/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
+  '/(protected)/_protected/buq/prepare': typeof protectedProtectedBuqPrepareRoute
   '/(protected)/_protected/cce/inventory': typeof protectedProtectedCceInventoryRoute
+  '/(protected)/_protected/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
+  '/(protected)/_protected/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/(protected)/_protected/orders/view': typeof protectedProtectedOrdersViewRoute
   '/(protected)/_protected/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/(protected)/_protected/profile/roles': typeof protectedProtectedProfileRolesRoute
   '/(protected)/_protected/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
@@ -793,6 +1006,12 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/requisition-templates_/$id': typeof protectedProtectedAdministrationRequisitionTemplatesIdRoute
   '/(protected)/_protected/administration/supervisory-nodes_/$id': typeof protectedProtectedAdministrationSupervisoryNodesIdRoute
   '/(protected)/_protected/administration/supply-partners_/$id': typeof protectedProtectedAdministrationSupplyPartnersIdRoute
+  '/(protected)/_protected/buq/approve_/$id': typeof protectedProtectedBuqApproveIdRoute
+  '/(protected)/_protected/buq/create_/$id': typeof protectedProtectedBuqCreateIdRoute
+  '/(protected)/_protected/buq/national-approval_/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/(protected)/_protected/orders/fulfillment_/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
+  '/(protected)/_protected/orders/proof-of-delivery_/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
+  '/(protected)/_protected/reports_/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
   '/(protected)/_protected/requisitions/approve_/batch': typeof protectedProtectedRequisitionsApproveBatchRoute
   '/(protected)/_protected/requisitions/create-orders_/$orderIds': typeof protectedProtectedRequisitionsCreateOrdersOrderIdsRoute
   '/(protected)/_protected/requisitions/view_/$requisitionId': typeof protectedProtectedRequisitionsViewRequisitionIdRoute
@@ -809,6 +1028,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/products_/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/(protected)/_protected/administration/requisition-groups_/$id_/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/(protected)/_protected/administration/users_/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/(protected)/_protected/reports_/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/(protected)/_protected/administration/products_/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
 }
@@ -822,19 +1042,26 @@ export interface FileRouteTypes {
     | '/home'
     | '/offline-events'
     | '/profile'
+    | '/reports'
     | '/settings'
+    | '/administration/data-export'
+    | '/administration/data-import'
     | '/administration/equipment-catalog'
     | '/administration/facilities'
     | '/administration/facility-types'
     | '/administration/geographic-zones'
     | '/administration/ideal-stock-amounts'
     | '/administration/lots'
+    | '/administration/manage-buq'
+    | '/administration/one-network-integration'
     | '/administration/processing-schedules'
     | '/administration/products'
     | '/administration/programs'
     | '/administration/reasons'
     | '/administration/rejection-reason-categories'
     | '/administration/rejection-reasons'
+    | '/administration/report-categories'
+    | '/administration/reports'
     | '/administration/requisition-groups'
     | '/administration/requisition-templates'
     | '/administration/roles'
@@ -842,10 +1069,18 @@ export interface FileRouteTypes {
     | '/administration/supervisory-nodes'
     | '/administration/supply-lines'
     | '/administration/supply-partners'
+    | '/administration/system-notifications'
     | '/administration/users'
     | '/administration/valid-destinations'
     | '/administration/valid-sources'
+    | '/buq/approve'
+    | '/buq/create'
+    | '/buq/national-approval'
+    | '/buq/prepare'
     | '/cce/inventory'
+    | '/orders/fulfillment'
+    | '/orders/proof-of-delivery'
+    | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
     | '/requisitions/approve'
@@ -876,6 +1111,12 @@ export interface FileRouteTypes {
     | '/administration/requisition-templates/$id'
     | '/administration/supervisory-nodes/$id'
     | '/administration/supply-partners/$id'
+    | '/buq/approve/$id'
+    | '/buq/create/$id'
+    | '/buq/national-approval/$id'
+    | '/orders/fulfillment/$orderId'
+    | '/orders/proof-of-delivery/$podId'
+    | '/reports/dashboards/$dashboardId'
     | '/requisitions/approve/batch'
     | '/requisitions/create-orders/$orderIds'
     | '/requisitions/view/$requisitionId'
@@ -892,6 +1133,7 @@ export interface FileRouteTypes {
     | '/administration/products/$id/programs'
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
+    | '/reports/$module/$reportId/generate'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -902,18 +1144,25 @@ export interface FileRouteTypes {
     | '/reset-password/$token'
     | '/home'
     | '/offline-events'
+    | '/reports'
+    | '/administration/data-export'
+    | '/administration/data-import'
     | '/administration/equipment-catalog'
     | '/administration/facilities'
     | '/administration/facility-types'
     | '/administration/geographic-zones'
     | '/administration/ideal-stock-amounts'
     | '/administration/lots'
+    | '/administration/manage-buq'
+    | '/administration/one-network-integration'
     | '/administration/processing-schedules'
     | '/administration/products'
     | '/administration/programs'
     | '/administration/reasons'
     | '/administration/rejection-reason-categories'
     | '/administration/rejection-reasons'
+    | '/administration/report-categories'
+    | '/administration/reports'
     | '/administration/requisition-groups'
     | '/administration/requisition-templates'
     | '/administration/roles'
@@ -921,10 +1170,18 @@ export interface FileRouteTypes {
     | '/administration/supervisory-nodes'
     | '/administration/supply-lines'
     | '/administration/supply-partners'
+    | '/administration/system-notifications'
     | '/administration/users'
     | '/administration/valid-destinations'
     | '/administration/valid-sources'
+    | '/buq/approve'
+    | '/buq/create'
+    | '/buq/national-approval'
+    | '/buq/prepare'
     | '/cce/inventory'
+    | '/orders/fulfillment'
+    | '/orders/proof-of-delivery'
+    | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
     | '/requisitions/approve'
@@ -954,6 +1211,12 @@ export interface FileRouteTypes {
     | '/administration/requisition-templates/$id'
     | '/administration/supervisory-nodes/$id'
     | '/administration/supply-partners/$id'
+    | '/buq/approve/$id'
+    | '/buq/create/$id'
+    | '/buq/national-approval/$id'
+    | '/orders/fulfillment/$orderId'
+    | '/orders/proof-of-delivery/$podId'
+    | '/reports/dashboards/$dashboardId'
     | '/requisitions/approve/batch'
     | '/requisitions/create-orders/$orderIds'
     | '/requisitions/view/$requisitionId'
@@ -970,6 +1233,7 @@ export interface FileRouteTypes {
     | '/administration/products/$id/programs'
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
+    | '/reports/$module/$reportId/generate'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id'
   id:
@@ -982,19 +1246,26 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/home'
     | '/(protected)/_protected/offline-events'
     | '/(protected)/_protected/profile'
+    | '/(protected)/_protected/reports'
     | '/(protected)/_protected/settings'
+    | '/(protected)/_protected/administration/data-export'
+    | '/(protected)/_protected/administration/data-import'
     | '/(protected)/_protected/administration/equipment-catalog'
     | '/(protected)/_protected/administration/facilities'
     | '/(protected)/_protected/administration/facility-types'
     | '/(protected)/_protected/administration/geographic-zones'
     | '/(protected)/_protected/administration/ideal-stock-amounts'
     | '/(protected)/_protected/administration/lots'
+    | '/(protected)/_protected/administration/manage-buq'
+    | '/(protected)/_protected/administration/one-network-integration'
     | '/(protected)/_protected/administration/processing-schedules'
     | '/(protected)/_protected/administration/products'
     | '/(protected)/_protected/administration/programs'
     | '/(protected)/_protected/administration/reasons'
     | '/(protected)/_protected/administration/rejection-reason-categories'
     | '/(protected)/_protected/administration/rejection-reasons'
+    | '/(protected)/_protected/administration/report-categories'
+    | '/(protected)/_protected/administration/reports'
     | '/(protected)/_protected/administration/requisition-groups'
     | '/(protected)/_protected/administration/requisition-templates'
     | '/(protected)/_protected/administration/roles'
@@ -1002,10 +1273,18 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/supervisory-nodes'
     | '/(protected)/_protected/administration/supply-lines'
     | '/(protected)/_protected/administration/supply-partners'
+    | '/(protected)/_protected/administration/system-notifications'
     | '/(protected)/_protected/administration/users'
     | '/(protected)/_protected/administration/valid-destinations'
     | '/(protected)/_protected/administration/valid-sources'
+    | '/(protected)/_protected/buq/approve'
+    | '/(protected)/_protected/buq/create'
+    | '/(protected)/_protected/buq/national-approval'
+    | '/(protected)/_protected/buq/prepare'
     | '/(protected)/_protected/cce/inventory'
+    | '/(protected)/_protected/orders/fulfillment'
+    | '/(protected)/_protected/orders/proof-of-delivery'
+    | '/(protected)/_protected/orders/view'
     | '/(protected)/_protected/profile/notifications'
     | '/(protected)/_protected/profile/roles'
     | '/(protected)/_protected/requisitions/approve'
@@ -1036,6 +1315,12 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/requisition-templates_/$id'
     | '/(protected)/_protected/administration/supervisory-nodes_/$id'
     | '/(protected)/_protected/administration/supply-partners_/$id'
+    | '/(protected)/_protected/buq/approve_/$id'
+    | '/(protected)/_protected/buq/create_/$id'
+    | '/(protected)/_protected/buq/national-approval_/$id'
+    | '/(protected)/_protected/orders/fulfillment_/$orderId'
+    | '/(protected)/_protected/orders/proof-of-delivery_/$podId'
+    | '/(protected)/_protected/reports_/dashboards/$dashboardId'
     | '/(protected)/_protected/requisitions/approve_/batch'
     | '/(protected)/_protected/requisitions/create-orders_/$orderIds'
     | '/(protected)/_protected/requisitions/view_/$requisitionId'
@@ -1052,6 +1337,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/products_/$id/programs'
     | '/(protected)/_protected/administration/requisition-groups_/$id_/edit'
     | '/(protected)/_protected/administration/users_/$id/roles'
+    | '/(protected)/_protected/reports_/$module/$reportId/generate'
     | '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse'
     | '/(protected)/_protected/administration/products_/$id/'
   fileRoutesById: FileRoutesById
@@ -1090,7 +1376,7 @@ declare module '@tanstack/react-router' {
     '/(protected)/_protected': {
       id: '/(protected)/_protected'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof protectedProtectedRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -1122,11 +1408,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedProfileRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/reports': {
+      id: '/(protected)/_protected/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof protectedProtectedReportsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/settings': {
       id: '/(protected)/_protected/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof protectedProtectedSettingsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/data-export': {
+      id: '/(protected)/_protected/administration/data-export'
+      path: '/administration/data-export'
+      fullPath: '/administration/data-export'
+      preLoaderRoute: typeof protectedProtectedAdministrationDataExportRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/data-import': {
+      id: '/(protected)/_protected/administration/data-import'
+      path: '/administration/data-import'
+      fullPath: '/administration/data-import'
+      preLoaderRoute: typeof protectedProtectedAdministrationDataImportRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/administration/equipment-catalog': {
@@ -1171,6 +1478,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationLotsRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/administration/manage-buq': {
+      id: '/(protected)/_protected/administration/manage-buq'
+      path: '/administration/manage-buq'
+      fullPath: '/administration/manage-buq'
+      preLoaderRoute: typeof protectedProtectedAdministrationManageBuqRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/one-network-integration': {
+      id: '/(protected)/_protected/administration/one-network-integration'
+      path: '/administration/one-network-integration'
+      fullPath: '/administration/one-network-integration'
+      preLoaderRoute: typeof protectedProtectedAdministrationOneNetworkIntegrationRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/administration/processing-schedules': {
       id: '/(protected)/_protected/administration/processing-schedules'
       path: '/administration/processing-schedules'
@@ -1211,6 +1532,20 @@ declare module '@tanstack/react-router' {
       path: '/administration/rejection-reasons'
       fullPath: '/administration/rejection-reasons'
       preLoaderRoute: typeof protectedProtectedAdministrationRejectionReasonsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/report-categories': {
+      id: '/(protected)/_protected/administration/report-categories'
+      path: '/administration/report-categories'
+      fullPath: '/administration/report-categories'
+      preLoaderRoute: typeof protectedProtectedAdministrationReportCategoriesRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/reports': {
+      id: '/(protected)/_protected/administration/reports'
+      path: '/administration/reports'
+      fullPath: '/administration/reports'
+      preLoaderRoute: typeof protectedProtectedAdministrationReportsRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/administration/requisition-groups': {
@@ -1262,6 +1597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationSupplyPartnersRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/administration/system-notifications': {
+      id: '/(protected)/_protected/administration/system-notifications'
+      path: '/administration/system-notifications'
+      fullPath: '/administration/system-notifications'
+      preLoaderRoute: typeof protectedProtectedAdministrationSystemNotificationsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/administration/users': {
       id: '/(protected)/_protected/administration/users'
       path: '/administration/users'
@@ -1283,11 +1625,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationValidSourcesRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/buq/approve': {
+      id: '/(protected)/_protected/buq/approve'
+      path: '/buq/approve'
+      fullPath: '/buq/approve'
+      preLoaderRoute: typeof protectedProtectedBuqApproveRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/create': {
+      id: '/(protected)/_protected/buq/create'
+      path: '/buq/create'
+      fullPath: '/buq/create'
+      preLoaderRoute: typeof protectedProtectedBuqCreateRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/national-approval': {
+      id: '/(protected)/_protected/buq/national-approval'
+      path: '/buq/national-approval'
+      fullPath: '/buq/national-approval'
+      preLoaderRoute: typeof protectedProtectedBuqNationalApprovalRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/prepare': {
+      id: '/(protected)/_protected/buq/prepare'
+      path: '/buq/prepare'
+      fullPath: '/buq/prepare'
+      preLoaderRoute: typeof protectedProtectedBuqPrepareRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/cce/inventory': {
       id: '/(protected)/_protected/cce/inventory'
       path: '/cce/inventory'
       fullPath: '/cce/inventory'
       preLoaderRoute: typeof protectedProtectedCceInventoryRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/fulfillment': {
+      id: '/(protected)/_protected/orders/fulfillment'
+      path: '/orders/fulfillment'
+      fullPath: '/orders/fulfillment'
+      preLoaderRoute: typeof protectedProtectedOrdersFulfillmentRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/proof-of-delivery': {
+      id: '/(protected)/_protected/orders/proof-of-delivery'
+      path: '/orders/proof-of-delivery'
+      fullPath: '/orders/proof-of-delivery'
+      preLoaderRoute: typeof protectedProtectedOrdersProofOfDeliveryRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/view': {
+      id: '/(protected)/_protected/orders/view'
+      path: '/orders/view'
+      fullPath: '/orders/view'
+      preLoaderRoute: typeof protectedProtectedOrdersViewRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/profile/': {
@@ -1500,6 +1891,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationSupplyPartnersIdRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/buq/approve_/$id': {
+      id: '/(protected)/_protected/buq/approve_/$id'
+      path: '/buq/approve/$id'
+      fullPath: '/buq/approve/$id'
+      preLoaderRoute: typeof protectedProtectedBuqApproveIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/create_/$id': {
+      id: '/(protected)/_protected/buq/create_/$id'
+      path: '/buq/create/$id'
+      fullPath: '/buq/create/$id'
+      preLoaderRoute: typeof protectedProtectedBuqCreateIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/national-approval_/$id': {
+      id: '/(protected)/_protected/buq/national-approval_/$id'
+      path: '/buq/national-approval/$id'
+      fullPath: '/buq/national-approval/$id'
+      preLoaderRoute: typeof protectedProtectedBuqNationalApprovalIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/fulfillment_/$orderId': {
+      id: '/(protected)/_protected/orders/fulfillment_/$orderId'
+      path: '/orders/fulfillment/$orderId'
+      fullPath: '/orders/fulfillment/$orderId'
+      preLoaderRoute: typeof protectedProtectedOrdersFulfillmentOrderIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/proof-of-delivery_/$podId': {
+      id: '/(protected)/_protected/orders/proof-of-delivery_/$podId'
+      path: '/orders/proof-of-delivery/$podId'
+      fullPath: '/orders/proof-of-delivery/$podId'
+      preLoaderRoute: typeof protectedProtectedOrdersProofOfDeliveryPodIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/reports_/dashboards/$dashboardId': {
+      id: '/(protected)/_protected/reports_/dashboards/$dashboardId'
+      path: '/reports/dashboards/$dashboardId'
+      fullPath: '/reports/dashboards/$dashboardId'
+      preLoaderRoute: typeof protectedProtectedReportsDashboardsDashboardIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/requisitions/approve_/batch': {
       id: '/(protected)/_protected/requisitions/approve_/batch'
       path: '/requisitions/approve/batch'
@@ -1619,6 +2052,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationUsersIdRolesRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/reports_/$module/$reportId/generate': {
+      id: '/(protected)/_protected/reports_/$module/$reportId/generate'
+      path: '/reports/$module/$reportId/generate'
+      fullPath: '/reports/$module/$reportId/generate'
+      preLoaderRoute: typeof protectedProtectedReportsModuleReportIdGenerateRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse': {
       id: '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse'
       path: '/stock-management/transaction-history/$eventId/reverse'
@@ -1698,19 +2138,26 @@ interface protectedProtectedRouteChildren {
   protectedProtectedHomeRoute: typeof protectedProtectedHomeRoute
   protectedProtectedOfflineEventsRoute: typeof protectedProtectedOfflineEventsRoute
   protectedProtectedProfileRoute: typeof protectedProtectedProfileRouteWithChildren
+  protectedProtectedReportsRoute: typeof protectedProtectedReportsRoute
   protectedProtectedSettingsRoute: typeof protectedProtectedSettingsRouteWithChildren
+  protectedProtectedAdministrationDataExportRoute: typeof protectedProtectedAdministrationDataExportRoute
+  protectedProtectedAdministrationDataImportRoute: typeof protectedProtectedAdministrationDataImportRoute
   protectedProtectedAdministrationEquipmentCatalogRoute: typeof protectedProtectedAdministrationEquipmentCatalogRoute
   protectedProtectedAdministrationFacilitiesRoute: typeof protectedProtectedAdministrationFacilitiesRoute
   protectedProtectedAdministrationFacilityTypesRoute: typeof protectedProtectedAdministrationFacilityTypesRoute
   protectedProtectedAdministrationGeographicZonesRoute: typeof protectedProtectedAdministrationGeographicZonesRoute
   protectedProtectedAdministrationIdealStockAmountsRoute: typeof protectedProtectedAdministrationIdealStockAmountsRoute
   protectedProtectedAdministrationLotsRoute: typeof protectedProtectedAdministrationLotsRoute
+  protectedProtectedAdministrationManageBuqRoute: typeof protectedProtectedAdministrationManageBuqRoute
+  protectedProtectedAdministrationOneNetworkIntegrationRoute: typeof protectedProtectedAdministrationOneNetworkIntegrationRoute
   protectedProtectedAdministrationProcessingSchedulesRoute: typeof protectedProtectedAdministrationProcessingSchedulesRoute
   protectedProtectedAdministrationProductsRoute: typeof protectedProtectedAdministrationProductsRoute
   protectedProtectedAdministrationProgramsRoute: typeof protectedProtectedAdministrationProgramsRoute
   protectedProtectedAdministrationReasonsRoute: typeof protectedProtectedAdministrationReasonsRoute
   protectedProtectedAdministrationRejectionReasonCategoriesRoute: typeof protectedProtectedAdministrationRejectionReasonCategoriesRoute
   protectedProtectedAdministrationRejectionReasonsRoute: typeof protectedProtectedAdministrationRejectionReasonsRoute
+  protectedProtectedAdministrationReportCategoriesRoute: typeof protectedProtectedAdministrationReportCategoriesRoute
+  protectedProtectedAdministrationReportsRoute: typeof protectedProtectedAdministrationReportsRoute
   protectedProtectedAdministrationRequisitionGroupsRoute: typeof protectedProtectedAdministrationRequisitionGroupsRoute
   protectedProtectedAdministrationRequisitionTemplatesRoute: typeof protectedProtectedAdministrationRequisitionTemplatesRoute
   protectedProtectedAdministrationRolesRoute: typeof protectedProtectedAdministrationRolesRoute
@@ -1718,10 +2165,18 @@ interface protectedProtectedRouteChildren {
   protectedProtectedAdministrationSupervisoryNodesRoute: typeof protectedProtectedAdministrationSupervisoryNodesRoute
   protectedProtectedAdministrationSupplyLinesRoute: typeof protectedProtectedAdministrationSupplyLinesRoute
   protectedProtectedAdministrationSupplyPartnersRoute: typeof protectedProtectedAdministrationSupplyPartnersRoute
+  protectedProtectedAdministrationSystemNotificationsRoute: typeof protectedProtectedAdministrationSystemNotificationsRoute
   protectedProtectedAdministrationUsersRoute: typeof protectedProtectedAdministrationUsersRoute
   protectedProtectedAdministrationValidDestinationsRoute: typeof protectedProtectedAdministrationValidDestinationsRoute
   protectedProtectedAdministrationValidSourcesRoute: typeof protectedProtectedAdministrationValidSourcesRoute
+  protectedProtectedBuqApproveRoute: typeof protectedProtectedBuqApproveRoute
+  protectedProtectedBuqCreateRoute: typeof protectedProtectedBuqCreateRoute
+  protectedProtectedBuqNationalApprovalRoute: typeof protectedProtectedBuqNationalApprovalRoute
+  protectedProtectedBuqPrepareRoute: typeof protectedProtectedBuqPrepareRoute
   protectedProtectedCceInventoryRoute: typeof protectedProtectedCceInventoryRoute
+  protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
+  protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
+  protectedProtectedOrdersViewRoute: typeof protectedProtectedOrdersViewRoute
   protectedProtectedRequisitionsApproveRoute: typeof protectedProtectedRequisitionsApproveRoute
   protectedProtectedRequisitionsConvertRoute: typeof protectedProtectedRequisitionsConvertRoute
   protectedProtectedRequisitionsCreateOrdersRoute: typeof protectedProtectedRequisitionsCreateOrdersRoute
@@ -1746,6 +2201,12 @@ interface protectedProtectedRouteChildren {
   protectedProtectedAdministrationRequisitionTemplatesIdRoute: typeof protectedProtectedAdministrationRequisitionTemplatesIdRoute
   protectedProtectedAdministrationSupervisoryNodesIdRoute: typeof protectedProtectedAdministrationSupervisoryNodesIdRoute
   protectedProtectedAdministrationSupplyPartnersIdRoute: typeof protectedProtectedAdministrationSupplyPartnersIdRoute
+  protectedProtectedBuqApproveIdRoute: typeof protectedProtectedBuqApproveIdRoute
+  protectedProtectedBuqCreateIdRoute: typeof protectedProtectedBuqCreateIdRoute
+  protectedProtectedBuqNationalApprovalIdRoute: typeof protectedProtectedBuqNationalApprovalIdRoute
+  protectedProtectedOrdersFulfillmentOrderIdRoute: typeof protectedProtectedOrdersFulfillmentOrderIdRoute
+  protectedProtectedOrdersProofOfDeliveryPodIdRoute: typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
+  protectedProtectedReportsDashboardsDashboardIdRoute: typeof protectedProtectedReportsDashboardsDashboardIdRoute
   protectedProtectedRequisitionsApproveBatchRoute: typeof protectedProtectedRequisitionsApproveBatchRoute
   protectedProtectedRequisitionsCreateOrdersOrderIdsRoute: typeof protectedProtectedRequisitionsCreateOrdersOrderIdsRoute
   protectedProtectedRequisitionsViewRequisitionIdRoute: typeof protectedProtectedRequisitionsViewRequisitionIdRoute
@@ -1758,6 +2219,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedStockManagementUnpackProgramIdRoute: typeof protectedProtectedStockManagementUnpackProgramIdRoute
   protectedProtectedAdministrationRequisitionGroupsIdEditRoute: typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   protectedProtectedAdministrationUsersIdRolesRoute: typeof protectedProtectedAdministrationUsersIdRolesRoute
+  protectedProtectedReportsModuleReportIdGenerateRoute: typeof protectedProtectedReportsModuleReportIdGenerateRoute
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute: typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
 }
 
@@ -1765,7 +2227,12 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedHomeRoute: protectedProtectedHomeRoute,
   protectedProtectedOfflineEventsRoute: protectedProtectedOfflineEventsRoute,
   protectedProtectedProfileRoute: protectedProtectedProfileRouteWithChildren,
+  protectedProtectedReportsRoute: protectedProtectedReportsRoute,
   protectedProtectedSettingsRoute: protectedProtectedSettingsRouteWithChildren,
+  protectedProtectedAdministrationDataExportRoute:
+    protectedProtectedAdministrationDataExportRoute,
+  protectedProtectedAdministrationDataImportRoute:
+    protectedProtectedAdministrationDataImportRoute,
   protectedProtectedAdministrationEquipmentCatalogRoute:
     protectedProtectedAdministrationEquipmentCatalogRoute,
   protectedProtectedAdministrationFacilitiesRoute:
@@ -1778,6 +2245,10 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationIdealStockAmountsRoute,
   protectedProtectedAdministrationLotsRoute:
     protectedProtectedAdministrationLotsRoute,
+  protectedProtectedAdministrationManageBuqRoute:
+    protectedProtectedAdministrationManageBuqRoute,
+  protectedProtectedAdministrationOneNetworkIntegrationRoute:
+    protectedProtectedAdministrationOneNetworkIntegrationRoute,
   protectedProtectedAdministrationProcessingSchedulesRoute:
     protectedProtectedAdministrationProcessingSchedulesRoute,
   protectedProtectedAdministrationProductsRoute:
@@ -1790,6 +2261,10 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationRejectionReasonCategoriesRoute,
   protectedProtectedAdministrationRejectionReasonsRoute:
     protectedProtectedAdministrationRejectionReasonsRoute,
+  protectedProtectedAdministrationReportCategoriesRoute:
+    protectedProtectedAdministrationReportCategoriesRoute,
+  protectedProtectedAdministrationReportsRoute:
+    protectedProtectedAdministrationReportsRoute,
   protectedProtectedAdministrationRequisitionGroupsRoute:
     protectedProtectedAdministrationRequisitionGroupsRoute,
   protectedProtectedAdministrationRequisitionTemplatesRoute:
@@ -1804,13 +2279,25 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationSupplyLinesRoute,
   protectedProtectedAdministrationSupplyPartnersRoute:
     protectedProtectedAdministrationSupplyPartnersRoute,
+  protectedProtectedAdministrationSystemNotificationsRoute:
+    protectedProtectedAdministrationSystemNotificationsRoute,
   protectedProtectedAdministrationUsersRoute:
     protectedProtectedAdministrationUsersRoute,
   protectedProtectedAdministrationValidDestinationsRoute:
     protectedProtectedAdministrationValidDestinationsRoute,
   protectedProtectedAdministrationValidSourcesRoute:
     protectedProtectedAdministrationValidSourcesRoute,
+  protectedProtectedBuqApproveRoute: protectedProtectedBuqApproveRoute,
+  protectedProtectedBuqCreateRoute: protectedProtectedBuqCreateRoute,
+  protectedProtectedBuqNationalApprovalRoute:
+    protectedProtectedBuqNationalApprovalRoute,
+  protectedProtectedBuqPrepareRoute: protectedProtectedBuqPrepareRoute,
   protectedProtectedCceInventoryRoute: protectedProtectedCceInventoryRoute,
+  protectedProtectedOrdersFulfillmentRoute:
+    protectedProtectedOrdersFulfillmentRoute,
+  protectedProtectedOrdersProofOfDeliveryRoute:
+    protectedProtectedOrdersProofOfDeliveryRoute,
+  protectedProtectedOrdersViewRoute: protectedProtectedOrdersViewRoute,
   protectedProtectedRequisitionsApproveRoute:
     protectedProtectedRequisitionsApproveRoute,
   protectedProtectedRequisitionsConvertRoute:
@@ -1859,6 +2346,16 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationSupervisoryNodesIdRoute,
   protectedProtectedAdministrationSupplyPartnersIdRoute:
     protectedProtectedAdministrationSupplyPartnersIdRoute,
+  protectedProtectedBuqApproveIdRoute: protectedProtectedBuqApproveIdRoute,
+  protectedProtectedBuqCreateIdRoute: protectedProtectedBuqCreateIdRoute,
+  protectedProtectedBuqNationalApprovalIdRoute:
+    protectedProtectedBuqNationalApprovalIdRoute,
+  protectedProtectedOrdersFulfillmentOrderIdRoute:
+    protectedProtectedOrdersFulfillmentOrderIdRoute,
+  protectedProtectedOrdersProofOfDeliveryPodIdRoute:
+    protectedProtectedOrdersProofOfDeliveryPodIdRoute,
+  protectedProtectedReportsDashboardsDashboardIdRoute:
+    protectedProtectedReportsDashboardsDashboardIdRoute,
   protectedProtectedRequisitionsApproveBatchRoute:
     protectedProtectedRequisitionsApproveBatchRoute,
   protectedProtectedRequisitionsCreateOrdersOrderIdsRoute:
@@ -1883,6 +2380,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationRequisitionGroupsIdEditRoute,
   protectedProtectedAdministrationUsersIdRolesRoute:
     protectedProtectedAdministrationUsersIdRolesRoute,
+  protectedProtectedReportsModuleReportIdGenerateRoute:
+    protectedProtectedReportsModuleReportIdGenerateRoute,
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute:
     protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute,
 }

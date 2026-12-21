@@ -9,6 +9,7 @@ import {
   DataTableColumnHeader,
   DataTableEmpty,
   type DataTableFeatures,
+  DataTableHeaderLabel,
   DataTableSkeleton,
   dataTableFeatures,
 } from '@/components/data-table/data-table';
@@ -60,8 +61,8 @@ function createColumns(
     }),
     columnHelper.display({
       id: 'actions',
-      header: () => <span className="sr-only">{t('service-accounts.actions')}</span>,
-      meta: { className: 'w-16' },
+      header: () => <DataTableHeaderLabel>{t('service-accounts.actions')}</DataTableHeaderLabel>,
+      meta: { className: 'w-24' },
       cell: ({ row }) => <KeyActions onDelete={onDelete} token={row.original.token} />,
     }),
   ]);

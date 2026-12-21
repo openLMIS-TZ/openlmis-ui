@@ -28,7 +28,7 @@ import {
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
 import { permissionsOptions } from '@/features/auth/api/queries';
-import { requirePermissions } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
@@ -60,6 +60,7 @@ import {
 import { queryKeys } from '@/lib/key-factory';
 import { hasProgramGrant, type ProgramGrant, programGrants } from '@/lib/permissions';
 import type { SearchChange } from '@/lib/table-search';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const RIGHT = RIGHTS.stockCardsView;
 
@@ -70,11 +71,12 @@ const noop = () => {};
 export const Route = createFileRoute(
   '/(protected)/_protected/stock-management/transaction-history',
 )({
+  staticData: { rights: [RIGHT] },
   validateSearch: transactionHistorySearchSchema,
   loaderDeps: ({ search }) => ({ search }),
-  loader: async ({ context: { queryClient }, deps: { search } }) => {
+  loader: async ({ route, context: { queryClient }, deps: { search } }) => {
     const userId = useLoginData.getState().referenceDataUserId;
-    const permissions = await requirePermissions(queryClient, RIGHT);
+    const permissions = await requireRouteRights(queryClient, route);
     if (!userId || useLoginData.getState().referenceDataUserId !== userId) return;
     prefetchFacilityProgramOptions(queryClient, userId);
     queryClient.prefetchQuery(deploymentTimeZoneOptions());
@@ -290,12 +292,14 @@ function TransactionHistoryBody({
 
   return (
     <>
-      <FacilityProgramSelector
-        applied={applied}
-        onDraftChange={setDraft}
-        onSearch={onSearch}
-        options={options}
-      />
+      <div data-tour={TOUR_ANCHORS.transactionHistoryPicker}>
+        <FacilityProgramSelector
+          applied={applied}
+          onDraftChange={setDraft}
+          onSearch={onSearch}
+          options={options}
+        />
+      </div>
       <TransactionHistoryOutcome
         applied={applied}
         columnView={columnView}
@@ -436,51 +440,53 @@ function TransactionHistoryList({
         search={search}
         view={<ColumnsMenu columnView={columnView} />}
       />
-      {invalidDateRange(search) ? (
-        <OutcomeMessage
-          action={
-            <Button
-              onClick={() =>
-                onSearchChange({ startDate: undefined, endDate: undefined, page: undefined })
-              }
-              variant="outline"
-            >
-              {t('transaction-history.clear-dates')}
-            </Button>
-          }
-          description={t('transaction-history.date-range-description')}
-          icon={<CalendarX2Icon />}
-          title={t('transaction-history.date-range-title')}
-        />
-      ) : (
-        <QueryBoundary
-          errorComponent={({ error, reset }) => (
-            <ListError
-              description={t('transaction-history.error-description')}
-              error={error}
-              reset={reset}
-              title={t('transaction-history.error-title')}
-            />
-          )}
-          pendingFallback={
-            <TransactionHistoryResultsSkeleton
+      <div data-tour={TOUR_ANCHORS.transactionHistoryResults}>
+        {invalidDateRange(search) ? (
+          <OutcomeMessage
+            action={
+              <Button
+                onClick={() =>
+                  onSearchChange({ startDate: undefined, endDate: undefined, page: undefined })
+                }
+                variant="outline"
+              >
+                {t('transaction-history.clear-dates')}
+              </Button>
+            }
+            description={t('transaction-history.date-range-description')}
+            icon={<CalendarX2Icon />}
+            title={t('transaction-history.date-range-title')}
+          />
+        ) : (
+          <QueryBoundary
+            errorComponent={({ error, reset }) => (
+              <ListError
+                description={t('transaction-history.error-description')}
+                error={error}
+                reset={reset}
+                title={t('transaction-history.error-title')}
+              />
+            )}
+            pendingFallback={
+              <TransactionHistoryResultsSkeleton
+                cards={columnView.cards}
+                columns={columnView.visibility}
+                search={search}
+              />
+            }
+            resetKey={JSON.stringify(query)}
+          >
+            <TransactionHistoryResults
               cards={columnView.cards}
               columns={columnView.visibility}
+              facilityId={selection.facilityId}
+              onSearchChange={onSearchChange}
+              programId={selection.programId}
               search={search}
             />
-          }
-          resetKey={JSON.stringify(query)}
-        >
-          <TransactionHistoryResults
-            cards={columnView.cards}
-            columns={columnView.visibility}
-            facilityId={selection.facilityId}
-            onSearchChange={onSearchChange}
-            programId={selection.programId}
-            search={search}
-          />
-        </QueryBoundary>
-      )}
+          </QueryBoundary>
+        )}
+      </div>
     </div>
   );
 }

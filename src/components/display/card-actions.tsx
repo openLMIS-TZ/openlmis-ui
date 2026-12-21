@@ -10,6 +10,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useMenuOpensDialog } from '@/hooks/use-menu-opens-dialog';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 export type CardAction = {
   id: string;
@@ -17,12 +18,16 @@ export type CardAction = {
   label: string;
   name?: string;
   destructive?: boolean;
+  variant?: 'default' | 'secondary';
   disabled?: boolean;
   focusableWhenDisabled?: boolean;
+  opensDialog?: boolean;
   onSelect?: (trigger: HTMLButtonElement) => void;
   link?: ReactElement;
-  data?: { [key: `data-${string}`]: string | boolean };
+  data?: DataAttributes;
 };
+
+type DataAttributes = { [key: `data-${string}`]: string | boolean };
 
 const MAX_BUTTONS = 3;
 
@@ -65,7 +70,7 @@ function CardActionButton({ action }: { action: CardAction }) {
             onClick={action.onSelect && ((event) => action.onSelect?.(event.currentTarget))}
             render={action.link}
             size="icon-sm"
-            variant={action.destructive ? 'destructive' : 'outline'}
+            variant={action.destructive ? 'destructive' : (action.variant ?? 'outline')}
           />
         }
       >
@@ -76,13 +81,76 @@ function CardActionButton({ action }: { action: CardAction }) {
   );
 }
 
-export function RowActions({ label, actions }: { label: string; actions: CardAction[] }) {
-  if (useInCards()) return <CardActions actions={actions} label={label} />;
+export function RowActions({
+  label,
+  actions,
+  variant = 'icons',
+  disabled,
+  data,
+}: {
+  label: string;
+  actions: CardAction[];
+  variant?: 'icons' | 'menu';
+  disabled?: boolean;
+  data?: DataAttributes;
+}) {
+  const cards = useInCards();
   if (actions.length === 0) return null;
+  if ((variant === 'icons' && actions.length <= 2) || (variant === 'menu' && cards))
+    return (
+      <div className="flex justify-end" data-tour={TOUR_ANCHORS.listRowActions}>
+        <CardActions
+          actions={disabled ? actions.map((action) => ({ ...action, disabled })) : actions}
+          label={label}
+        />
+      </div>
+    );
   return (
-    <div className="flex justify-end">
-      <CardActionsMenu actions={actions} label={label} variant="ghost" />
+    <div className="flex justify-end" data-tour={TOUR_ANCHORS.listRowActions}>
+      <CardActionsMenu
+        actions={actions}
+        data={data}
+        disabled={disabled}
+        label={label}
+        variant="ghost"
+      />
     </div>
+  );
+}
+
+export function SecondaryRowActions({
+  label,
+  actions,
+  slots = actions.length,
+  disabled,
+  data,
+}: {
+  label: string;
+  actions: CardAction[];
+  slots?: number;
+  disabled?: boolean;
+  data?: DataAttributes;
+}) {
+  const ordered = [
+    ...actions.filter((action) => !action.destructive),
+    ...actions.filter((action) => action.destructive),
+  ];
+  const menu = ordered.length > slots;
+  const shown = menu ? 1 : ordered.length;
+  const empty = Array.from({ length: Math.max(slots - shown, 0) }, (_, index) => index);
+  return (
+    <>
+      {menu ? (
+        <CardActionsMenu actions={ordered} data={data} disabled={disabled} label={label} />
+      ) : (
+        ordered.map((action) => (
+          <CardActionButton action={disabled ? { ...action, disabled } : action} key={action.id} />
+        ))
+      )}
+      {empty.map((slot) => (
+        <div aria-hidden className="size-7 shrink-0" key={slot} />
+      ))}
+    </>
   );
 }
 
@@ -90,17 +158,30 @@ function CardActionsMenu({
   actions,
   label,
   variant = 'outline',
+  disabled,
+  data,
 }: {
   actions: CardAction[];
   label: string;
   variant?: 'outline' | 'ghost';
+  disabled?: boolean;
+  data?: DataAttributes;
 }) {
   const menu = useMenuOpensDialog();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <DropdownMenu onOpenChange={menu.onOpenChange}>
       <DropdownMenuTrigger
-        render={<Button aria-label={label} ref={trigger} size="icon-sm" variant={variant} />}
+        render={
+          <Button
+            {...data}
+            aria-label={label}
+            disabled={disabled}
+            ref={trigger}
+            size="icon-sm"
+            variant={variant}
+          />
+        }
       >
         <EllipsisIcon />
       </DropdownMenuTrigger>
@@ -112,7 +193,9 @@ function CardActionsMenu({
             key={action.id}
             onClick={
               action.onSelect &&
-              menu.opensDialog(() => trigger.current && action.onSelect?.(trigger.current))
+              (action.opensDialog === false
+                ? () => trigger.current && action.onSelect?.(trigger.current)
+                : menu.opensDialog(() => trigger.current && action.onSelect?.(trigger.current)))
             }
             render={action.link}
             variant={action.destructive ? 'destructive' : 'default'}

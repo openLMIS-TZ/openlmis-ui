@@ -7,8 +7,9 @@ import { ErrorAlert } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { transferErrorMessage } from '@/components/file-transfer/transfer-error';
 import type { CsvTransferApi, CsvTransferCopy } from '@/components/file-transfer/types';
+import { UploadErrorText } from '@/components/file-transfer/upload-error-text';
+import { FieldLabelText } from '@/components/form/field-frame';
 import { useAppForm } from '@/components/form/form';
-import { FieldLabelText } from '@/components/form/form-fields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -17,6 +18,9 @@ import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
 import { csvFileSchema } from '@/lib/csv-upload';
 import { downloadFile } from '@/lib/download-file';
+import { formatFileSize } from '@/lib/file-size';
+import { reportApiError } from '@/lib/report-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 type CsvTransferProps = {
   api: CsvTransferApi;
@@ -28,15 +32,21 @@ type CsvTransferProps = {
 export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps) {
   const { t, i18n } = useTranslation();
   const errorId = useId();
-  const errorMessage = (error: unknown, fallback: string) =>
-    transferErrorMessage(error, {
-      fallback,
-      emptyFile: t('file-transfer.file-empty'),
-      tooLarge: t('file-transfer.file-too-large'),
-      emptyFileKeys: api.emptyFileKeys,
-    });
+  const errorMessage = (error: unknown, fallback: string, write: boolean) =>
+    transferErrorMessage(
+      error,
+      {
+        fallback,
+        emptyFile: t('file-transfer.file-empty'),
+        tooLarge: t('file-transfer.file-too-large'),
+        emptyFileKeys: api.emptyFileKeys,
+      },
+      t,
+      write,
+    );
   const upload = useSessionMutation({
     mutationFn: api.uploadCsv,
+    onError: reportApiError,
     retry: false,
     networkMode: 'always',
     onSuccess: ({ amount }) => {
@@ -50,9 +60,9 @@ export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps
     mutationFn: api.exportCsv,
     onSuccess: (blob) => downloadFile(blob, api.exportFilename),
     onError: (error) => {
-      toast.error(t('file-transfer.export-error-title'), {
-        description: errorMessage(error, t('file-transfer.export-error')),
-      });
+      reportApiError(error);
+      const description = errorMessage(error, t('error.description'), false);
+      if (description !== null) toast.error(t('file-transfer.export-error-title'), { description });
     },
   });
   const form = useAppForm({
@@ -67,6 +77,7 @@ export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps
   const selected = useStore(form.store, (state) => Boolean(state.values.file));
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const pending = submitting || upload.isPending;
+  const uploadError = upload.isError ? errorMessage(upload.error, copy.uploadError, true) : null;
   const guard = useDiscardGuard(selected, { pending });
 
   return (
@@ -95,6 +106,7 @@ export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps
         </ExportSection>
         <Separator />
         <form
+          data-tour={TOUR_ANCHORS.csvUpload}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -112,7 +124,7 @@ export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps
                     {(field) => (
                       <field.FileField
                         accept=".csv"
-                        describedBy={upload.isError ? errorId : undefined}
+                        describedBy={uploadError !== null ? errorId : undefined}
                         disabled={pending}
                         emptyLabel={t('file-transfer.no-file')}
                         fileSize={
@@ -126,13 +138,13 @@ export function CsvTransfer({ api, copy, describeUploadError }: CsvTransferProps
                       />
                     )}
                   </form.AppField>
-                  {upload.isError && (
+                  {uploadError !== null && (
                     <div id={errorId}>
                       <ErrorAlert
                         description={
                           <UploadErrorText
                             explanation={describeUploadError?.(upload.error)}
-                            message={errorMessage(upload.error, copy.uploadError)}
+                            message={uploadError}
                           />
                         }
                         title={t('file-transfer.upload-error-title')}
@@ -213,24 +225,15 @@ export function CsvTransferSkeleton({
   );
 }
 
-function UploadErrorText({ explanation, message }: { explanation?: string; message: string }) {
-  const { t } = useTranslation();
-  // The server's English text keeps its own direction on RTL pages.
-  if (!explanation) return <span dir="auto">{message}</span>;
-  return (
-    <span className="flex flex-col gap-1">
-      <span>{explanation}</span>
-      <span className="text-muted-foreground text-xs">
-        {t('file-transfer.server-detail', { message })}
-      </span>
-    </span>
-  );
-}
-
 function ExportSection({ children }: { children: ReactNode }) {
   return (
     <CardContent>
-      <div className="flex flex-wrap items-center justify-between gap-3">{children}</div>
+      <div
+        className="flex flex-wrap items-center justify-between gap-3"
+        data-tour={TOUR_ANCHORS.csvExport}
+      >
+        {children}
+      </div>
     </CardContent>
   );
 }
@@ -250,19 +253,4 @@ function TransferHeading({ label, hint }: { label: string; hint: string }) {
       <p className="text-muted-foreground text-sm">{hint}</p>
     </div>
   );
-}
-
-function formatFileSize(bytes: number, language: string) {
-  const [divisor, unit]: [number, 'megabyte' | 'kilobyte' | 'byte'] =
-    bytes >= 1_000_000
-      ? [1_000_000, 'megabyte']
-      : bytes >= 1_000
-        ? [1_000, 'kilobyte']
-        : [1, 'byte'];
-  return new Intl.NumberFormat(language, {
-    style: 'unit',
-    unit,
-    unitDisplay: unit === 'byte' ? 'long' : 'short',
-    maximumFractionDigits: 1,
-  }).format(bytes / divisor);
 }

@@ -43,7 +43,10 @@ import {
   RequisitionsTableSkeleton,
 } from '@/features/requisitions/components/requisitions-table';
 import { RequisitionsToolbar } from '@/features/requisitions/components/requisitions-toolbar';
-import { useOfflineCopies } from '@/features/requisitions/hooks/use-offline-copies';
+import {
+  offlineCopiesOptions,
+  useOfflineCopies,
+} from '@/features/requisitions/hooks/use-offline-copies';
 import { prepareRequisitionAccess } from '@/features/requisitions/lib/offline-access';
 import { readCopies } from '@/features/requisitions/lib/offline-copies';
 import {
@@ -65,6 +68,7 @@ import { programGrants } from '@/lib/permissions';
 import { RIGHTS } from '@/lib/rights';
 import { isSecureOrigin } from '@/lib/secure-context';
 import { type SearchChange, searchSort } from '@/lib/table-search';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { requireRequisitionViewWithDevice } from '@/routes/-requisition-access';
 
 const NO_DIALOGS = {} satisfies Partial<RequisitionSearch>;
@@ -73,12 +77,14 @@ const combineGroups = (results: { data?: RequisitionGroup }[]) =>
   results.flatMap(({ data }) => data ?? []);
 
 export const Route = createFileRoute('/(protected)/_protected/requisitions/view')({
+  staticData: { rights: [RIGHTS.requisitionView] },
   validateSearch: (input) => {
     const search = requisitionSearchSchema.parse(input);
     return isSecureOrigin ? search : { ...search, offline: undefined };
   },
   loaderDeps: ({ search }) => ({ search }),
   loader: async ({ context: { queryClient }, deps: { search } }) => {
+    queryClient.prefetchQuery(offlineCopiesOptions());
     if (!isOnline() && (await readCopies()).length)
       return { userId: useLoginData.getState().referenceDataUserId };
     await prepareRequisitionAccess(queryClient);
@@ -514,18 +520,22 @@ function RequisitionsBody({
   }
   return (
     <>
-      <RequisitionSearchPicker
-        applied={search.facility}
-        onDraftChange={(facilityId) => {
-          setDraft(facilityId);
-          setDraftProgram(search.program);
-        }}
-        onSearch={onSearch}
-        options={options}
-      />
+      <div data-tour={TOUR_ANCHORS.requisitionsPicker}>
+        <RequisitionSearchPicker
+          applied={search.facility}
+          onDraftChange={(facilityId) => {
+            setDraft(facilityId);
+            setDraftProgram(search.program);
+          }}
+          onSearch={onSearch}
+          options={options}
+        />
+      </div>
       <div className="flex flex-col gap-4">
         {toolbar}
-        {outcome}
+        <div className="flex flex-col gap-4" data-tour={TOUR_ANCHORS.requisitionsResults}>
+          {outcome}
+        </div>
       </div>
     </>
   );

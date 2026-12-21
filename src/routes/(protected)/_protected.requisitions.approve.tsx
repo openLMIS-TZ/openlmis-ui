@@ -24,7 +24,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { useLoginData } from '@/features/auth/store/login-data';
 import {
   deploymentTimeZoneOptions,
@@ -32,14 +32,17 @@ import {
   rolesOptions,
   userRecordOptions,
 } from '@/features/reference-data/api/queries';
-import { approvalListOptions } from '@/features/requisitions/api/queries';
+import { approvalListOptions, hasOnlineApprovalList } from '@/features/requisitions/api/queries';
 import {
   APPROVAL_HIDEABLE_COLUMNS,
   ApprovalTable,
   ApprovalTableSkeleton,
 } from '@/features/requisitions/components/approval-table';
 import { ApprovalToolbar } from '@/features/requisitions/components/approval-toolbar';
-import { useOfflineCopies } from '@/features/requisitions/hooks/use-offline-copies';
+import {
+  offlineCopiesOptions,
+  useOfflineCopies,
+} from '@/features/requisitions/hooks/use-offline-copies';
 import {
   APPROVAL_SORT,
   type ApprovalSearch,
@@ -55,21 +58,24 @@ import { useCardView } from '@/hooks/use-card-view';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { useFlag } from '@/lib/feature-flags';
 import { LocalDataUnavailableError } from '@/lib/local-data';
-import { useOnline } from '@/lib/online';
+import { isOnline, useOnline } from '@/lib/online';
 import { RIGHTS } from '@/lib/rights';
 import { getSessionScope } from '@/lib/session-scope';
 import { searchSort } from '@/lib/table-search';
 
 const NOTHING_PICKED: ApprovalSelection = new Map();
 export const Route = createFileRoute('/(protected)/_protected/requisitions/approve')({
+  staticData: { rights: [RIGHTS.requisitionApprove] },
   validateSearch: approvalSearchSchema,
   loaderDeps: ({ search }) => ({ search }),
-  loader: async ({ context: { queryClient }, deps: { search } }) => {
+  loader: async ({ route, context: { queryClient }, deps: { search } }) => {
+    queryClient.prefetchQuery(offlineCopiesOptions());
     await prepareRequisitionAccess(queryClient);
-    await requireRight(queryClient, RIGHTS.requisitionApprove);
+    await requireRouteRights(queryClient, route);
     const userId = useLoginData.getState().referenceDataUserId;
     if (!userId) return;
-    queryClient.prefetchQuery(approvalListOptions(search));
+    if (isOnline() || !hasOnlineApprovalList(queryClient, search))
+      queryClient.prefetchQuery(approvalListOptions(search));
     queryClient.prefetchQuery(userRecordOptions(userId));
     queryClient.prefetchQuery(rolesOptions());
     queryClient.prefetchQuery(programsOptions());
@@ -226,7 +232,7 @@ function ApprovalLayout({ userId, pending = false }: { userId?: string; pending?
             {userId ? (
               <QueryBoundary
                 resetKey={userId}
-                pendingFallback={toolbar()}
+                pendingFallback={<div aria-busy>{toolbar()}</div>}
                 errorComponent={ApprovalError}
               >
                 <ApprovalPrograms userId={userId}>{toolbar}</ApprovalPrograms>

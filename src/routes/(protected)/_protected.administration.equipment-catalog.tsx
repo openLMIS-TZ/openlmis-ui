@@ -21,15 +21,20 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { CCE_CATALOG_API } from '@/features/cce-catalog/api/api';
 import { describeCatalogUploadError } from '@/features/cce-catalog/lib/upload-errors';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 export const Route = createFileRoute('/(protected)/_protected/administration/equipment-catalog')({
+  staticData: { rights: [RIGHTS.cceManage] },
   validateSearch: instructionsSearchSchema,
-  loader: ({ context: { queryClient } }) => requireRight(queryClient, RIGHTS.cceManage),
+  loader: async ({ route, context: { queryClient } }) => {
+    const { rights } = await requireRouteRights(queryClient, route);
+    return rights;
+  },
   pendingComponent: EquipmentCatalogPagePending,
   component: EquipmentCatalogPage,
 });
@@ -70,6 +75,7 @@ function EquipmentCatalogPage() {
       <Workspace width="narrow">
         <EquipmentCatalogHeader>
           <Button
+            data-tour={TOUR_ANCHORS.csvInstructions}
             onClick={() => void openDialog({ instructions: true })}
             ref={instructionsButton}
             size="lg"

@@ -30,10 +30,16 @@ vi.mock('@/lib/local-data', async (original) => ({
   ...(await original<typeof import('@/lib/local-data')>()),
   requireOnline: vi.fn(),
 }));
-vi.mock('@/lib/report-error', () => ({ reportCaughtError: vi.fn() }));
+vi.mock('@/lib/report-error', async (original) => ({
+  ...(await original<typeof import('@/lib/report-error')>()),
+  reportCaughtError: vi.fn(),
+}));
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
-vi.mock('@/features/reference-data/api/api', () => ({
+vi.mock('@/lib/locale-settings-api', () => ({
   fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
+
+vi.mock('@/features/reference-data/api/api', () => ({
   storedTimeZone: vi.fn(() => null),
   fetchUserRecord: vi.fn(async () => ({
     id: 'u',
@@ -65,6 +71,7 @@ function renderRoute(path: string) {
     validateSearch: Route.options.validateSearch as never,
     loaderDeps: Route.options.loaderDeps as never,
     loader: Route.options.loader as never,
+    staticData: Route.options.staticData,
     component: Route.options.component as never,
     pendingComponent: Route.options.pendingComponent as never,
   });
@@ -130,9 +137,9 @@ it('refuses conversion access before fetching rows or lookups', async () => {
   vi.mocked(fetchPermissionStrings).mockResolvedValue(['REQUISITION_VIEW|f|p']);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const loader = Route.options.loader as (context: unknown) => Promise<unknown>;
-  await expect(loader({ context: { queryClient }, deps: { search: {} } })).rejects.toBeInstanceOf(
-    ForbiddenError,
-  );
+  await expect(
+    loader({ route: Route, context: { queryClient }, deps: { search: {} } }),
+  ).rejects.toBeInstanceOf(ForbiddenError);
   expect(fetchConvertList).not.toHaveBeenCalled();
   queryClient.clear();
 });
@@ -183,6 +190,8 @@ it.each([true, false])(
     });
     const { queryClient } = renderRoute('/requisitions/convert');
     queryClient.setQueryData([...queryKeys.home.all, 'test-count'], 1);
+    queryClient.setQueryData(queryKeys.orders.list({}), {});
+    queryClient.setQueryData([...queryKeys.orders.all, 'requesting-facilities', ['supplier']], []);
     await selectRow();
     await action(createOrder);
     await confirm();
@@ -194,6 +203,11 @@ it.each([true, false])(
     );
     await screen.findAllByText('April');
     expect(await copies.get('March')).toBeUndefined();
+    expect(queryClient.getQueryState(queryKeys.orders.list({}))?.isInvalidated).toBe(true);
+    expect(
+      queryClient.getQueryState([...queryKeys.orders.all, 'requesting-facilities', ['supplier']])
+        ?.isInvalidated,
+    ).toBe(true);
     await waitFor(() =>
       expect(screen.getByRole('region', { name: 'requisitions.convert.title' })).toHaveFocus(),
     );
@@ -468,7 +482,7 @@ it('keeps a refused release status explicitly unknown', async () => {
   expect(
     screen.getByRole('heading', { name: 'requisitions.convert.release-unknown' }),
   ).toBeInTheDocument();
-  expect(screen.queryByText('requisitions.convert.failed-description')).not.toBeInTheDocument();
+  expect(screen.queryByText('error.description')).not.toBeInTheDocument();
   queryClient.clear();
 });
 it('clears validation when ticks no longer include a missing depot', async () => {
@@ -672,7 +686,7 @@ it('clears a definite refused selection and restores list focus after closing it
   vi.mocked(releaseRequisitions).mockRejectedValueOnce(
     new AxiosError('Refused', undefined, undefined, undefined, {
       status: 400,
-      data: { message: 'Refused March' },
+      data: { messageKey: 'requisition.error.release.refused', message: 'Refused March' },
     } as never),
   );
   const { queryClient } = renderRoute('/requisitions/convert');

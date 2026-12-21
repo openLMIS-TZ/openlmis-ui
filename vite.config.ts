@@ -13,6 +13,17 @@ const vendorChunks: Record<string, string[]> = {
   'tanstack-vendor': ['@tanstack/react-router', '@tanstack/react-query'],
 };
 
+// Keep the eager form controls and their shared dependencies together after the source split.
+const formFieldModules = [
+  /\/src\/components\/form\/(?:choice-fields|date-field|field-frame|file-fields|form-fields|quantity-field|text-fields)\.tsx$/,
+  /\/src\/components\/form\/(?:form-context|form-messages|tags)\.tsx?$/,
+  /\/src\/components\/ui\/switch\.tsx$/,
+  /\/node_modules\/@tanstack\/(?:pacer-lite|devtools-event-client|form-core|react-form)\//,
+  /\/node_modules\/@tanstack\/store\/dist\/store\.js$/,
+  /\/node_modules\/@base-ui\/react\/switch\//,
+  /\/node_modules\/lucide-react\/dist\/esm\/icons\/(?:calendar|eye-off|file|paperclip|upload)\.mjs$/,
+];
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
@@ -91,6 +102,7 @@ export default defineConfig(({ mode }) => {
     test: {
       exclude: [...configDefaults.exclude, '**/.screenshots/**', 'tests/offline/**'],
       environment: 'happy-dom',
+      environmentOptions: { happyDOM: { settings: { disableIframePageLoading: true } } },
       globals: true,
       setupFiles: ['./src/test-utils/setup.ts'],
       css: false,
@@ -103,12 +115,24 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            for (const [chunk, pkgs] of Object.entries(vendorChunks)) {
-              if (pkgs.some((pkg) => id.includes(`/node_modules/${pkg}/`))) {
-                return chunk;
-              }
-            }
+          codeSplitting: {
+            groups: [
+              {
+                name: 'forms',
+                test: (id) => formFieldModules.some((pattern) => pattern.test(id)),
+                includeDependenciesRecursively: false,
+              },
+              {
+                name(id) {
+                  for (const [chunk, pkgs] of Object.entries(vendorChunks)) {
+                    if (pkgs.some((pkg) => id.includes(`/node_modules/${pkg}/`))) {
+                      return chunk;
+                    }
+                  }
+                  return null;
+                },
+              },
+            ],
           },
         },
       },

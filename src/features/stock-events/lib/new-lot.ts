@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { LotSummary } from '@/features/reference-data/lib/types';
 import { isNewLot } from '@/features/stock-events/lib/event-form';
 import type { EventLot, NewLot } from '@/features/stock-events/lib/types';
+import { dateValue } from '@/lib/date-value';
 import { conflictingDeviceLot, lotCodeSchema, sameLotCode } from '@/lib/lot-code';
 
 type DraftLine = { key: string; lot: EventLot | null };
@@ -22,9 +23,9 @@ const lotFields = (today: string) =>
       tooLong: 'stock-events.lot-code-too-long',
       invalid: 'stock-events.lot-code-invalid',
     }),
-    expirationDate: z
-      .string()
-      .refine((date) => !date || date >= today, errorKey('stock-events.lot-expiry-past')),
+    expirationDate: dateValue({ optional: true }).pipe(
+      z.string().refine((date) => !date || date >= today, errorKey('stock-events.lot-expiry-past')),
+    ),
   });
 
 export type NewLotValues = z.infer<ReturnType<typeof lotFields>>;
@@ -48,15 +49,13 @@ function draftLotWithOtherExpiry(
 const existingLot = (lots: readonly LotSummary[], lotCode: string) =>
   lots.some((lot) => sameLotCode(lot.lotCode, lotCode));
 
-export function newLotSchema({
-  tradeItemId,
-  lots,
-  lines,
-  today,
-  deviceLots = [],
-}: LotContext & { tradeItemId: string }) {
+function stockLotSchema(
+  { tradeItemId, lots, lines, today, deviceLots = [] }: LotContext & { tradeItemId: string },
+  editing?: { lot: NewLot; lineKey: string },
+) {
   return lotFields(today).superRefine((values, context) => {
-    if (existingLot(lots, values.lotCode)) {
+    const changedCode = values.lotCode !== editing?.lot.lotCode;
+    if (changedCode && existingLot(lots, values.lotCode)) {
       context.addIssue({
         code: 'custom',
         path: ['lotCode'],
@@ -80,54 +79,24 @@ export function newLotSchema({
       });
       return;
     }
-    if (draftLotWithOtherExpiry(lines, tradeItemId, values))
+    if (changedCode && draftLotWithOtherExpiry(lines, tradeItemId, values, editing?.lineKey)) {
       context.addIssue({
         code: 'custom',
-        path: ['lotCode'],
-        message: 'stock-events.lot-code-exists',
+        path: [editing ? 'expirationDate' : 'lotCode'],
+        message: editing ? 'stock-events.lot-expiry-conflict' : 'stock-events.lot-code-exists',
       });
+    }
   });
+}
+
+export function newLotSchema(context: LotContext & { tradeItemId: string }) {
+  return stockLotSchema(context);
 }
 
 export function editLotSchema({
   lot,
   lineKey,
-  lots,
-  lines,
-  today,
-  deviceLots = [],
+  ...context
 }: LotContext & { lot: NewLot; lineKey: string }) {
-  return lotFields(today).superRefine((values, context) => {
-    if (values.lotCode !== lot.lotCode && existingLot(lots, values.lotCode)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['lotCode'],
-        message: 'stock-events.lot-code-exists',
-      });
-      return;
-    }
-    const conflict = conflictingDeviceLot(
-      deviceLots,
-      lot.tradeItemId,
-      values.lotCode,
-      values.expirationDate,
-    );
-    if (conflict) {
-      context.addIssue({
-        code: 'custom',
-        path: ['lotCode'],
-        message: conflict.expirationDate
-          ? 'stock-events.lot-code-queued'
-          : 'stock-events.lot-code-queued-no-expiry',
-      });
-      return;
-    }
-    if (values.lotCode === lot.lotCode) return;
-    if (draftLotWithOtherExpiry(lines, lot.tradeItemId, values, lineKey))
-      context.addIssue({
-        code: 'custom',
-        path: ['expirationDate'],
-        message: 'stock-events.lot-expiry-conflict',
-      });
-  });
+  return stockLotSchema({ ...context, tradeItemId: lot.tradeItemId }, { lot, lineKey });
 }

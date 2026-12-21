@@ -18,7 +18,7 @@ import {
   CardListItem,
   CardRows,
 } from '@/components/display/card-list';
-import { ErrorAlert, serverMessage } from '@/components/display/dialog-parts';
+import { ErrorAlert } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { useAppForm } from '@/components/form/form';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,8 @@ import type { Product, ProductDetail } from '@/features/products/lib/types';
 import { productName } from '@/features/reference-data/lib/product-name';
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { apiErrorText } from '@/lib/api-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const FORM_ID = 'kit-unpack-list-form';
 
@@ -178,7 +180,14 @@ export function KitUnpackList({
         {!readOnly && (
           <DataTableToolbar>
             <div className="w-full @2xl/main:ms-auto @2xl/main:w-auto">
-              <Button size="lg" onClick={onAddOpen} ref={addButton} type="button" width="full">
+              <Button
+                data-tour={TOUR_ANCHORS.editorAdd}
+                size="lg"
+                onClick={onAddOpen}
+                ref={addButton}
+                type="button"
+                width="full"
+              >
                 <PlusIcon data-icon="inline-start" />
                 {t('products.kit.add')}
               </Button>
@@ -187,11 +196,15 @@ export function KitUnpackList({
         )}
         {save.isError && (
           <ErrorAlert
-            description={serverMessage(save.error) ?? t('products.form.save-error')}
+            description={apiErrorText(save.error, 'error.description', t, { write: true })}
             title={t('products.kit.save-error-title')}
           />
         )}
-        <section aria-label={t('products.kit.products')} ref={listRegion}>
+        <section
+          aria-label={t('products.kit.products')}
+          data-tour={TOUR_ANCHORS.listTable}
+          ref={listRegion}
+        >
           {cards ? (
             <CardList empty={rows.length === 0 && empty}>
               {rows.map((row, index) => {
@@ -286,6 +299,7 @@ export function KitUnpackList({
         </Button>
         {!readOnly && (
           <Button
+            data-tour={!changed || save.isPending ? undefined : TOUR_ANCHORS.editorActions}
             disabled={!changed || save.isPending}
             focusableWhenDisabled={save.isPending}
             form={FORM_ID}

@@ -21,12 +21,17 @@ const MAX_WIDTH = {
   wide: 'max-w-none',
 } as const;
 
-export function Workspace({ children, width = 'default' }: WorkspaceWidthProps) {
+export function Workspace({
+  children,
+  width = 'default',
+  layout = 'default',
+}: WorkspaceWidthProps & { layout?: 'default' | 'viewport' }) {
   return (
     <div
       className={cn(
         '@container/main mx-auto flex w-full flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6',
         MAX_WIDTH[width],
+        layout === 'viewport' && 'h-workspace-viewport min-h-min flex-none',
       )}
     >
       <AppBreadcrumbs />
@@ -85,7 +90,10 @@ export function WorkspaceDescription({ children }: WorkspaceProps) {
 // Under a stacked header the actions share the full width; beside it they take their own.
 export function WorkspaceActions({ children }: WorkspaceProps) {
   return (
-    <div className="flex w-full shrink-0 flex-wrap items-center gap-2 *:flex-1 @2xl/main:w-auto @2xl/main:*:flex-none">
+    <div
+      className="flex w-full shrink-0 flex-wrap items-center gap-2 *:flex-1 @2xl/main:w-auto @2xl/main:*:flex-none"
+      data-slot="workspace-actions"
+    >
       {children}
     </div>
   );

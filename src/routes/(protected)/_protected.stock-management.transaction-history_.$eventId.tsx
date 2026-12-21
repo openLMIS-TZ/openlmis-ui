@@ -23,7 +23,7 @@ import {
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
 import { rightsOptions } from '@/features/auth/api/queries';
-import { ForbiddenError, requirePermissions } from '@/features/auth/lib/access';
+import { ForbiddenError, requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
@@ -50,6 +50,7 @@ import type { QuantityUnit } from '@/lib/quantity';
 import { withShownReversals } from '@/lib/stock-labels';
 import type { DetailPagingSearch } from '@/lib/table-search';
 import { detailPagingSchema, detailTableSearch, toPaginationState } from '@/lib/table-search';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const RIGHT = RIGHTS.stockCardsView;
 let shownEventId: string | undefined;
@@ -72,12 +73,13 @@ export const Route = createFileRoute(
 )({
   validateSearch: stockEventSearchSchema,
   staticData: {
+    rights: [RIGHT],
     crumbKey: 'transaction-history.details-crumb',
     crumbParentSearch: (search) => transactionHistorySearchSchema.parse(search),
   },
   preload: false,
   loaderDeps: ({ search }) => ({ detailPage: search.detailPage, detailSize: search.detailSize }),
-  loader: async ({ context: { queryClient }, params, cause, deps }) => {
+  loader: async ({ route, context: { queryClient }, params, cause, deps }) => {
     const userId = useLoginData.getState().referenceDataUserId;
     const options = stockEventOptions(params.eventId);
     const state = queryClient.getQueryState(options.queryKey);
@@ -86,7 +88,7 @@ export const Route = createFileRoute(
     const userChanged = () => !userId || useLoginData.getState().referenceDataUserId !== userId;
     const [permissions, event] =
       (await Promise.all([
-        requirePermissions(queryClient, RIGHT),
+        requireRouteRights(queryClient, route),
         sameEvent && !state?.error && !state?.isInvalidated
           ? queryClient.ensureQueryData(options)
           : queryClient.fetchQuery({ ...options, staleTime: 0 }),
@@ -149,35 +151,42 @@ function StockEventPage() {
       </WorkspaceHeader>
       <WorkspaceContent>
         <div className="flex flex-col gap-4" ref={measure}>
-          <EventHeader event={data.event} />
+          <div data-tour={TOUR_ANCHORS.transactionDetailsSummary}>
+            <EventHeader event={data.event} />
+          </div>
           <DataTableToolbar align="end">
             {canSwitch && (
-              <div className="flex-1 @2xl/main:flex-none">
+              <div
+                className="flex-1 @2xl/main:flex-none"
+                data-tour={TOUR_ANCHORS.transactionDetailsUnit}
+              >
                 <QuantityUnitToggle unit={unit} onUnitChange={setUnit} />
               </div>
             )}
             <StockEventColumns layout={layout} columnView={columnView} canSwitch={canSwitch} />
           </DataTableToolbar>
-          <QueryBoundary
-            resetKey={`${data.event.id}:${search.detailPage}:${search.detailSize}`}
-            errorComponent={EventLinesError}
-            pendingFallback={
-              <EventLinesSkeleton
+          <div data-tour={TOUR_ANCHORS.transactionDetailsLines}>
+            <QueryBoundary
+              resetKey={`${data.event.id}:${search.detailPage}:${search.detailSize}`}
+              errorComponent={EventLinesError}
+              pendingFallback={
+                <EventLinesSkeleton
+                  cards={cards}
+                  search={search}
+                  columnVisibility={columnView.visibility}
+                />
+              }
+            >
+              <EventLines
                 cards={cards}
+                eventId={data.event.id}
                 search={search}
+                onSearchChange={updateSearch}
+                unit={unit}
                 columnVisibility={columnView.visibility}
               />
-            }
-          >
-            <EventLines
-              cards={cards}
-              eventId={data.event.id}
-              search={search}
-              onSearchChange={updateSearch}
-              unit={unit}
-              columnVisibility={columnView.visibility}
-            />
-          </QueryBoundary>
+            </QueryBoundary>
+          </div>
         </div>
       </WorkspaceContent>
     </Workspace>
@@ -251,15 +260,18 @@ function StockEventActions({
     successTitle: t('stock-event.printed-title'),
     successDescription: t('stock-event.printed'),
     errorTitle: t('stock-event.print-error-title'),
-    errorDescription: t('stock-event.print-error'),
+    errorDescription: t('error.description'),
     refusedDescription: t('stock-event.print-refused'),
   });
+  const noLines = !lines.data?.totalElements || !!lines.error;
+  const printDisabled = print.offline || print.isPending || noLines;
   return (
     <>
       {canReverse && (
         <Button
+          data-tour={noLines ? undefined : TOUR_ANCHORS.transactionDetailsReverse}
           size="lg"
-          disabled={!lines.data?.totalElements || !!lines.error}
+          disabled={noLines}
           nativeButton={false}
           render={
             <Link
@@ -275,8 +287,9 @@ function StockEventActions({
       )}
       <ActionTooltip reason={print.disabledReason}>
         <Button
+          data-tour={printDisabled ? undefined : TOUR_ANCHORS.transactionDetailsPrint}
           size="lg"
-          disabled={print.offline || print.isPending || !lines.data?.totalElements || !!lines.error}
+          disabled={printDisabled}
           onClick={print.print}
           focusableWhenDisabled={print.offline}
           aria-description={print.disabledReason}

@@ -39,6 +39,9 @@ import { Route as PickerRoute } from '@/routes/(protected)/_protected.stock-mana
 import { Route as EditorRoute } from '@/routes/(protected)/_protected.stock-management.issue_.$programId';
 import { Route as StockRoute } from '@/routes/(protected)/_protected.stock-management.stock-on-hand';
 
+vi.mock('@/features/system-notifications/api/api', () => ({
+  fetchSystemNotifications: async () => [],
+}));
 vi.mock('@/components/app-shell/app-shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -47,6 +50,10 @@ vi.mock('@/components/app-shell/app-shell-skeleton', () => ({
 }));
 
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
+vi.mock('@/lib/locale-settings-api', () => ({
+  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
+
 vi.mock('@/features/reference-data/api/api', () => ({
   fetchReasons: vi.fn(),
   fetchFacility: vi.fn(),
@@ -58,7 +65,6 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchValidReasons: vi.fn(),
   fetchValidAssignments: vi.fn(),
   storedTimeZone: () => 'UTC',
-  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
 }));
 
 vi.mock('@/features/stock-events/api/api', () => ({
@@ -145,6 +151,7 @@ function renderRoute(path = PICKER) {
     getParentRoute: () => layout,
     path: 'stock-management/issue',
     loader: PickerRoute.options.loader as never,
+    staticData: PickerRoute.options.staticData,
     component: PickerRoute.options.component as never,
     pendingComponent: PickerRoute.options.pendingComponent as never,
   });
@@ -164,6 +171,7 @@ function renderRoute(path = PICKER) {
     validateSearch: StockRoute.options.validateSearch as never,
     loaderDeps: StockRoute.options.loaderDeps as never,
     loader: StockRoute.options.loader as never,
+    staticData: StockRoute.options.staticData,
     component: StockRoute.options.component as never,
     pendingComponent: StockRoute.options.pendingComponent as never,
   });
@@ -331,10 +339,12 @@ describe('Issue report after submit', () => {
       expect(reload.defaultPrevented).toBe(false);
       await user.click(screen.getByRole('button', { name: answer }));
     }
-    expect(await screen.findByRole('heading', { name: 'stock-on-hand.title' })).toBeInTheDocument();
-    expect(await screen.findByRole('combobox', { name: 'facility-program.program' })).toHaveValue(
-      'Family Planning',
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'facility-program.program' })).toHaveValue(
+        'Family Planning',
+      ),
     );
+    expect(screen.getByRole('heading', { name: 'stock-on-hand.title' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'facility-program.facility' })).toHaveTextContent(
       'Comfort Health Clinic',
     );

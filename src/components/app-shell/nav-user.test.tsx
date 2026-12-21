@@ -1,10 +1,9 @@
-import '@/routes/-offline-pages';
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceWorkContext } from '@/components/app-shell/device-work';
 import { NavUser } from '@/components/app-shell/nav-user';
 import { permissionsOptions } from '@/features/auth/api/queries';
@@ -14,7 +13,12 @@ import { parsePermissions } from '@/lib/permissions';
 import { loadRuntimeConfig } from '@/lib/runtime-config';
 import { renderPage } from '@/test-utils/render-page';
 
-vi.mock('@/features/profile/api/api', () => ({ fetchProfile: () => new Promise(() => {}) }));
+vi.mock('@/features/reference-data/api/api', async (original) => ({
+  ...(await original<typeof import('@/features/reference-data/api/api')>()),
+  fetchUserRecord: () => new Promise(() => {}),
+}));
+
+beforeEach(() => vi.stubEnv('VITE_LEGACY_UI_URL', ''));
 
 async function renderMenu(rights: string[], systemSettings = 'true') {
   vi.stubGlobal(
@@ -29,13 +33,17 @@ async function renderMenu(rights: string[], systemSettings = 'true') {
   useLoginData.setState({ referenceDataUserId: 'u1', username: 'admin' });
   const queryClient = new QueryClient();
   queryClient.setQueryData(permissionsOptions('u1').queryKey, parsePermissions(rights));
-  renderPage(<NavUser trigger={<button type="button">Menu</button>} />, { queryClient });
+  renderPage(<NavUser trigger={<button type="button">Menu</button>} />, {
+    queryClient,
+    routeStaticData: { '/settings': { rights: ['SYSTEM_SETTINGS_MANAGE'] } },
+  });
 }
 
 afterEach(() => {
   cleanup();
   useLoginData.setState({ referenceDataUserId: null, username: null });
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('NavUser', () => {

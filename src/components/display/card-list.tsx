@@ -4,6 +4,7 @@ import { DataTableCard, DataTablePagerCard } from '@/components/data-table/data-
 import { DataTablePaginationSkeleton } from '@/components/data-table/data-table-pagination';
 import { SettingsRowFrame } from '@/components/form/settings-list';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { cn } from '@/lib/utils';
 
 type CardListProps = {
@@ -24,7 +25,7 @@ export function CardList({
   padding,
 }: CardListProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4" data-tour={TOUR_ANCHORS.listTable}>
       <div aria-busy={busy || undefined} className="transition-opacity aria-busy:opacity-60">
         {empty ? (
           <DataTableCard>{empty}</DataTableCard>
@@ -116,7 +117,10 @@ export function CardDragPreview({ children }: { children: ReactNode }) {
 
 export function CardBand({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-4 bg-muted/50 px-4 py-1.5 font-semibold text-sm">
+    <div
+      className="flex min-h-10 items-center justify-between gap-4 bg-muted/50 px-4 py-1.5 font-semibold text-sm"
+      data-tour={TOUR_ANCHORS.cardBand}
+    >
       {children}
     </div>
   );
@@ -139,6 +143,7 @@ export function CardSelectBand({
   const band = (
     <label
       htmlFor={htmlFor}
+      data-tour={action ? undefined : TOUR_ANCHORS.cardBand}
       className={cn(
         'flex min-h-10 items-center gap-3 px-4 py-1.5 font-semibold text-sm',
         action ? 'min-w-0 flex-1' : ['transition-colors', tint],
@@ -150,7 +155,10 @@ export function CardSelectBand({
   );
   if (!action) return band;
   return (
-    <div className={cn('flex items-center pe-4 transition-colors', tint)}>
+    <div
+      className={cn('flex items-center pe-4 transition-colors', tint)}
+      data-tour={TOUR_ANCHORS.cardBand}
+    >
       {band}
       <div className="shrink-0">{action}</div>
     </div>
@@ -243,19 +251,21 @@ export function CardListSkeleton({
   const cards = Array.from({ length: count }, (_, index) => index);
   const details = Array.from({ length: rows }, (_, index) => index);
   return (
-    <CardList footer={pagination && <DataTablePaginationSkeleton />}>
-      {cards.map((id) => (
-        <CardListItem key={id} surface={surface}>
-          <CardBand>{band}</CardBand>
-          {rows > 0 && (
-            <CardRows>
-              {details.map((id) => (
-                <Fragment key={id}>{row}</Fragment>
-              ))}
-            </CardRows>
-          )}
-        </CardListItem>
-      ))}
-    </CardList>
+    <div aria-busy className="min-w-0">
+      <CardList footer={pagination && <DataTablePaginationSkeleton />}>
+        {cards.map((id) => (
+          <CardListItem key={id} surface={surface}>
+            <CardBand>{band}</CardBand>
+            {rows > 0 && (
+              <CardRows>
+                {details.map((id) => (
+                  <Fragment key={id}>{row}</Fragment>
+                ))}
+              </CardRows>
+            )}
+          </CardListItem>
+        ))}
+      </CardList>
+    </div>
   );
 }

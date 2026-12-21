@@ -16,7 +16,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { facilityTypesOptions, programsOptions } from '@/features/reference-data/api/queries';
 import { requisitionTemplatesOptions } from '@/features/requisition-templates/api/queries';
@@ -24,6 +24,7 @@ import { ProgramTemplateSections } from '@/features/requisition-templates/compon
 import { TemplatesSkeleton } from '@/features/requisition-templates/components/templates-skeleton';
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const searchSchema = z.object({ template: z.literal('new').optional().catch(undefined) });
 type TemplatesSearch = z.infer<typeof searchSchema>;
@@ -36,9 +37,10 @@ const AddTemplateDialog = lazy(() =>
 export const Route = createFileRoute(
   '/(protected)/_protected/administration/requisition-templates',
 )({
+  staticData: { rights: [RIGHTS.requisitionTemplatesManage] },
   validateSearch: searchSchema,
-  loader: async ({ context: { queryClient } }) => {
-    await requireRight(queryClient, RIGHTS.requisitionTemplatesManage);
+  loader: async ({ route, context: { queryClient } }) => {
+    await requireRouteRights(queryClient, route);
     queryClient.prefetchQuery(requisitionTemplatesOptions());
     queryClient.prefetchQuery(programsOptions());
     queryClient.prefetchQuery(facilityTypesOptions());
@@ -59,7 +61,12 @@ function TemplatesHeader({ pending = false, onAdd }: { pending?: boolean; onAdd?
         <WorkspaceDescription>{t('requisition-templates.description')}</WorkspaceDescription>
       </WorkspaceHeading>
       <WorkspaceActions>
-        <Button disabled={pending} onClick={onAdd} size="lg">
+        <Button
+          data-tour={pending ? undefined : TOUR_ANCHORS.listCreate}
+          disabled={pending}
+          onClick={onAdd}
+          size="lg"
+        >
           <PlusIcon data-icon="inline-start" />
           {t('requisition-templates.add')}
         </Button>

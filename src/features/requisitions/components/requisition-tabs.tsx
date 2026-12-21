@@ -9,11 +9,7 @@ import { requisitionGridQueries } from '@/features/requisitions/api/queries';
 import { PatientsGrid } from '@/features/requisitions/components/patients-grid';
 import { RequisitionCopyBadge } from '@/features/requisitions/components/requisition-copy-notice';
 import { RequisitionDraftStatus } from '@/features/requisitions/components/requisition-draft-status';
-import type { GridEditing } from '@/features/requisitions/components/requisition-grid';
-import {
-  type GridSearch,
-  RequisitionGridView,
-} from '@/features/requisitions/components/requisition-grid';
+import { RequisitionGridView } from '@/features/requisitions/components/requisition-grid';
 import { RequisitionTotals } from '@/features/requisitions/components/requisition-totals';
 import type { RequisitionEditor } from '@/features/requisitions/hooks/use-requisition-form';
 import { calculateLine, calculateTotals } from '@/features/requisitions/lib/calculations';
@@ -31,12 +27,14 @@ import {
   patientsForProduct,
   validatePatients,
 } from '@/features/requisitions/lib/patients';
+import type { GridEditing, GridSearch } from '@/features/requisitions/lib/requisition-grid-types';
 import { defaultRequisitionTab, type RequisitionTab } from '@/features/requisitions/lib/template';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 import { validateLine } from '@/features/requisitions/lib/validation';
 import { useCardLayout } from '@/hooks/use-card-view';
 import type { QuantityUnit } from '@/lib/quantity';
 import type { SearchChange } from '@/lib/table-search';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 type LineCacheEntry = {
   source: RequisitionLine['line'] | undefined;
@@ -274,7 +272,12 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
         value={active}
         onValueChange={(value) => onTabChange(value as RequisitionTab)}
       >
-        <TabsList size="lg" wrap="column" aria-label={t('requisitions.requisition.tabs')}>
+        <TabsList
+          size="lg"
+          wrap="column"
+          aria-label={t('requisitions.requisition.tabs')}
+          data-tour={tabs.length > 1 ? TOUR_ANCHORS.requisitionTabs : undefined}
+        >
           {tabs.map(({ value, label }) => (
             <TabsTrigger key={value} value={value}>
               {label}

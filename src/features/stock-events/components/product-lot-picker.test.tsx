@@ -49,11 +49,64 @@ beforeAll(() =>
 const card: EventStockCard = {
   id: 'card',
   stockOnHand: 50,
-  orderable: { id: 'product', productCode: 'C1', fullProductName: 'Aspirin', netContent: 16 },
+  orderable: {
+    id: 'product',
+    productCode: 'C1',
+    fullProductName: 'Aspirin',
+    dispensable: { displayUnit: 'tablet' },
+    netContent: 16,
+  },
   lot: { id: 'lot', lotCode: 'LOT', expirationDate: null },
 };
 
 describe('ProductLotPicker', () => {
+  it.each([9, 10])('offers %i lots with search starting at ten choices', async (count) => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    queryClient.setQueryData(
+      eventStockCardsOptions({ facilityId: 'facility', programId: 'program' }).queryKey,
+      {
+        cards: Array.from({ length: count }, (_, index) => ({
+          ...card,
+          lot: { id: `lot-${index}`, lotCode: `BATCH-${index}`, expirationDate: '2030-01-01' },
+        })),
+        device: undefined,
+      },
+    );
+    const onAdd = vi.fn();
+    const user = userEvent.setup();
+    renderPage(
+      <I18nextProvider i18n={i18n}>
+        <ProductLotPicker
+          kind="adjustment"
+          facilityId="facility"
+          programId="program"
+          disabled={false}
+          cardFilter={allEventCards}
+          onAdd={onAdd}
+        />
+      </I18nextProvider>,
+      { queryClient },
+    );
+    const lot = await screen.findByRole('combobox', { name: 'Lot Code' });
+    const lastCode = `BATCH-${count - 1}`;
+    if (count === 10) {
+      await user.type(lot, lastCode);
+      expect(await screen.findByRole('option', { name: lastCode })).toBeVisible();
+      expect(screen.queryByRole('option', { name: /^BATCH-0$/ })).not.toBeInTheDocument();
+    } else {
+      expect(lot.tagName).toBe('BUTTON');
+      await user.click(lot);
+    }
+    await user.click(await screen.findByRole('option', { name: lastCode }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lot: expect.objectContaining({ id: `lot-${count - 1}` }),
+      }),
+      true,
+    );
+  });
+
   it('keeps the product field label while announcing loading only to screen readers', async () => {
     renderPage(
       <I18nextProvider i18n={i18n}>
@@ -210,6 +263,7 @@ it('keeps an automatically picked lot when a refresh adds another option', async
 });
 
 const aspirin: Orderable = {
+  dispensable: { displayUnit: 'tablet' },
   id: 'aspirin',
   productCode: 'C1',
   fullProductName: 'Aspirin',
@@ -400,7 +454,7 @@ describe('ProductLotPicker with approved products', () => {
     await user.click(screen.getByRole('combobox', { name: 'Lot Code' }));
     await user.click(screen.getByRole('option', { name: 'Add New Lot' }));
     await user.type(screen.getByRole('textbox', { name: 'New Lot Code' }), 'new-1');
-    await user.click(screen.getByRole('button', { name: 'Expiry Date Pick A Date' }));
+    await user.click(screen.getByRole('button', { name: 'Open Calendar Expiry Date' }));
     await user.selectOptions(
       await screen.findByRole('combobox', { name: 'Choose the Year' }),
       '2031',
@@ -435,11 +489,16 @@ describe('ProductLotPicker with approved products', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('searches by name, reports the count and keeps the picked product across searches', async () => {
+  it('searches by name without a count hint and keeps the picked product across searches', async () => {
+    vi.mocked(fetchLotsByTradeItems).mockResolvedValue([
+      existingLot,
+      { ...existingLot, id: 'lot-b', lotCode: 'LOT-B', expirationDate: null },
+    ]);
     const { user, onAdd } = renderApproved();
     const product = await productBox();
     await user.click(product);
-    expect(await screen.findByText('Showing 2 of 120. Type to search.')).toBeInTheDocument();
+    await screen.findByRole('option', { name: 'Aspirin' });
+    expect(screen.queryByText(/Showing .* of/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Aspirin' }));
     await user.type(product, 'ibu', {
       initialSelectionStart: 0,
@@ -458,7 +517,8 @@ describe('ProductLotPicker with approved products', () => {
     expect(screen.getByRole('option', { name: 'Aspirin' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('combobox', { name: 'Lot Code' }));
-    await user.click(await screen.findByRole('option', { name: /^LOT-A/ }));
+    expect(await screen.findByRole('option', { name: 'LOT-B' })).toBeVisible();
+    await user.click(screen.getByRole('option', { name: 'LOT-A / Jan 1, 2030' }));
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(onAdd).toHaveBeenCalledWith(
       { orderable: aspirin, lot: existingLot, stockOnHand: 40 },
@@ -620,7 +680,7 @@ describe('ProductLotPicker with approved products', () => {
     await pickProduct(user, 'Aspirin');
     await user.click(await screen.findByRole('combobox', { name: 'Lot Code' }));
     await user.click(await screen.findByRole('option', { name: 'Add New Lot' }));
-    expect(screen.getByRole('button', { name: 'Expiry Date Pick A Date' })).toBeInTheDocument();
+    const expiry = screen.getByRole('textbox', { name: 'Expiry Date' });
     const code = screen.getByRole('textbox', { name: 'New Lot Code' });
     await user.type(code, '{Enter}');
     expect(code).toHaveAccessibleDescription('This field is required');
@@ -630,12 +690,17 @@ describe('ProductLotPicker with approved products', () => {
     await user.type(code, 'new-1{Enter}');
     expect(code).toHaveAccessibleDescription('This lot code already exists.');
     await user.clear(code);
-    await user.type(code, 'NEW-2{Enter}');
+    await user.type(code, 'NEW-2');
+    await user.type(expiry, '31/02/2031{Enter}');
+    expect(expiry).toHaveAccessibleDescription('This text is not a valid date');
+    expect(onAdd).not.toHaveBeenCalled();
+    await user.clear(expiry);
+    await user.type(expiry, '28/02/2031{Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
     expect(onAdd).toHaveBeenCalledWith(
       {
         orderable: aspirin,
-        lot: { lotCode: 'NEW-2', expirationDate: null, tradeItemId: 'trade' },
+        lot: { lotCode: 'NEW-2', expirationDate: '2031-02-28', tradeItemId: 'trade' },
         stockOnHand: 0,
       },
       true,
@@ -644,6 +709,40 @@ describe('ProductLotPicker with approved products', () => {
     expect(code).not.toHaveAttribute('aria-invalid');
   });
 
+  it.each([
+    { layout: 'table', cards: false },
+    { layout: 'cards', cards: true },
+  ])(
+    'closes the invalid new-lot expiry calendar after Enter and Add in $layout',
+    async ({ cards }) => {
+      const { user, onAdd, onSubmit } = renderApproved({ canManageLots: true, cards });
+      await pickProduct(user, 'Aspirin');
+      await user.click(await screen.findByRole('combobox', { name: 'Lot Code' }));
+      await user.click(await screen.findByRole('option', { name: 'Add New Lot' }));
+      const fields = cards
+        ? within(await screen.findByRole('dialog', { name: 'Add New Lot' }))
+        : screen;
+      await user.type(fields.getByRole('textbox', { name: 'New Lot Code' }), 'NEW-2');
+      const expiry = fields.getByRole('textbox', { name: 'Expiry Date' });
+      await user.type(expiry, '31/02/2031');
+      expect(await screen.findByRole('grid')).toBeVisible();
+
+      await user.keyboard('{Enter}');
+      expect(fields.getByText('This text is not a valid date')).toBeVisible();
+      expect(expiry).toHaveAccessibleDescription('This text is not a valid date');
+      expect(expiry).toHaveFocus();
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+
+      await user.click(expiry);
+      expect(await screen.findByRole('grid')).toBeVisible();
+      await user.click(fields.getByRole('button', { name: 'Add' }));
+      expect(expiry).toHaveFocus();
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+      expect(onAdd).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
   it('adds a new lot through a dialog on phones and keeps the previous lot on Cancel', async () => {
     const { user, onAdd, onSubmit } = renderApproved({ canManageLots: true, cards: true });
     await pickProduct(user, 'Aspirin');
@@ -651,6 +750,7 @@ describe('ProductLotPicker with approved products', () => {
     await user.click(lot);
     await user.click(await screen.findByRole('option', { name: 'Add New Lot' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add New Lot' });
+    expect(dialog).toHaveAccessibleDescription(/Aspirin - tablet/);
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(lot).toHaveTextContent('Lot Code');

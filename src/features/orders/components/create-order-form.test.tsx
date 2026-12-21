@@ -8,6 +8,7 @@ import { supplyingFacilitiesOptions } from '@/features/orders/api/queries';
 import { CreateOrderForm } from '@/features/orders/components/create-order-form';
 import * as referenceQueries from '@/features/reference-data/api/queries';
 import { userProgramsOptions } from '@/features/reference-data/api/queries';
+import { queryKeys } from '@/lib/key-factory';
 
 vi.mock('@/components/app-shell/app-breadcrumbs', () => ({ AppBreadcrumbs: () => null }));
 vi.mock('@/features/orders/api/api', () => ({ createOrder: vi.fn() }));
@@ -37,6 +38,9 @@ function setup(
   if (!freshSuppliers)
     for (const ids of [['0'], ['1'], ['2'], ['0', '1'], ['0', '2'], ['1', '2'], ['0', '1', '2']])
       client.setQueryData(supplyingFacilitiesOptions('program', ids).queryKey, ['2']);
+  client.setQueryData(queryKeys.orders.list({}), {});
+  client.setQueryData([...queryKeys.orders.all, 'requesting-facilities', ['supplier']], []);
+  client.setQueryData([...queryKeys.home.all, 'counts'], {});
   const onCreated = vi.fn();
   render(
     <QueryClientProvider client={client}>
@@ -59,7 +63,8 @@ async function add(user: ReturnType<typeof userEvent.setup>, name: string) {
   if (input.getAttribute('aria-expanded') !== 'true') await user.click(input);
   await user.click(await screen.findByRole('option', { name }));
   expect(screen.queryByRole('button', { name: 'orders.add' })).not.toBeInTheDocument();
-  expect(screen.getByRole('combobox', { name: 'orders.create.requesting-facility' })).toHaveFocus();
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(input).toHaveFocus();
 }
 describe('create order workflow', () => {
   it('creates one legacy body per facility and opens successful ids after a partial failure', async () => {
@@ -72,7 +77,7 @@ describe('create order workflow', () => {
           }),
       )
       .mockRejectedValueOnce(new Error('Refused'));
-    const { user, onCreated } = setup();
+    const { client, user, onCreated } = setup();
     expect(screen.getByText('orders.create.requesting-facility').closest('label')).toBeVisible();
     for (const picker of screen.getAllByRole('combobox'))
       expect(picker.getAttribute('placeholder')).not.toContain('*');
@@ -88,6 +93,12 @@ describe('create order workflow', () => {
       expect(remove).toHaveAttribute('aria-disabled', 'true');
     await act(() => finish({ id: 'draft-a' } as Awaited<ReturnType<typeof createOrder>>));
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(['draft-a']));
+    expect(client.getQueryState(queryKeys.orders.list({}))?.isInvalidated).toBe(true);
+    expect(
+      client.getQueryState([...queryKeys.orders.all, 'requesting-facilities', ['supplier']])
+        ?.isInvalidated,
+    ).toBe(true);
+    expect(client.getQueryState([...queryKeys.home.all, 'counts'])?.isInvalidated).toBe(true);
     expect(createOrder).toHaveBeenCalledTimes(2);
     for (const id of ['0', '1'])
       expect(createOrder).toHaveBeenCalledWith({
@@ -117,24 +128,29 @@ it('keeps picked facilities as chips and ticked options, toggles and removes the
   const create = screen.getByRole('button', { name: 'orders.create.create' });
   expect(create).toBeDisabled();
   await add(user, 'Alpha');
-  expect(screen.getByRole('option', { name: 'Alpha' })).toHaveAttribute('aria-selected', 'true');
-  await user.keyboard('{Escape}');
   const supplier = screen.getByRole('combobox', { name: 'orders.create.supplying-facility' });
   await user.click(supplier);
   await user.click(await screen.findByRole('option', { name: 'Supplier' }));
   expect(create).toBeEnabled();
-  await add(user, 'Beta');
+  const facility = screen.getByRole('combobox', { name: 'orders.create.requesting-facility' });
+  await user.click(facility);
+  await user.keyboard('Bet{ArrowDown}{Enter}');
+  await waitFor(() => expect(facility).toHaveAttribute('aria-expanded', 'false'));
+  expect(facility).toHaveFocus();
+  expect(facility).toHaveValue('');
+  await user.click(facility);
   for (const name of ['Alpha', 'Beta']) {
-    expect(screen.getByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
     expect(
       screen.getByText(name, { selector: '[data-slot=combobox-chip] span[dir]' }),
     ).toBeVisible();
   }
   expect(create).toBeDisabled();
   await user.click(screen.getByRole('option', { name: 'Beta' }));
-  expect(screen.getByRole('option', { name: 'Beta' })).toHaveAttribute('aria-selected', 'false');
-  await user.click(screen.getByRole('option', { name: 'Beta' }));
-  await user.keyboard('{Escape}');
+  expect(
+    screen.queryByText('Beta', { selector: '[data-slot=combobox-chip] span[dir]' }),
+  ).not.toBeInTheDocument();
+  await add(user, 'Beta');
   await user.click(supplier);
   await user.click(await screen.findByRole('option', { name: 'Supplier' }));
   expect(create).toBeEnabled();
@@ -163,6 +179,8 @@ it('keeps the facility picker mounted while programs load and enables the loaded
     queryFn: () => pending,
   }));
   const { user } = setup(true, false, true);
+  // Onboarding tours wait for loading parts; without this the Create Orders guide loses steps.
+  expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
   expect(screen.getByRole('combobox', { name: 'orders.create.program' })).toHaveAttribute(
     'data-disabled',
   );
@@ -180,6 +198,7 @@ it('keeps the facility picker mounted while programs load and enables the loaded
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'orders.create.create' })).toBeEnabled(),
   );
+  expect(document.querySelector('[aria-busy="true"]')).toBeNull();
 });
 
 it('offers every requesting facility through virtualization and can search its code', async () => {
@@ -204,7 +223,7 @@ it('offers every requesting facility through virtualization and can search its c
   expect(
     screen.getByText('Clinic 1005', { selector: '[data-slot=combobox-chip] span[dir]' }),
   ).toBeVisible();
-  expect(screen.getByRole('listbox')).toBeVisible();
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
   await user.type(input, 'C1005');
   expect(await screen.findByRole('option', { name: 'Clinic 1005' })).toHaveAttribute(
     'aria-selected',

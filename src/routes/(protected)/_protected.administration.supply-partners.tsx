@@ -14,7 +14,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { supplyPartnersOptions } from '@/features/supply-partners/api/queries';
 import { AddSupplyPartnerDialog } from '@/features/supply-partners/components/add-supply-partner-dialog';
@@ -29,6 +29,7 @@ import {
 } from '@/features/supply-partners/lib/search';
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 declare module '@tanstack/react-router' {
   // biome-ignore lint/style/useConsistentTypeDefinitions: router types extend by interface merging.
@@ -38,10 +39,11 @@ declare module '@tanstack/react-router' {
 }
 const CLOSED = { partner: undefined };
 export const Route = createFileRoute('/(protected)/_protected/administration/supply-partners')({
+  staticData: { rights: [RIGHTS.supplyPartnersManage] },
   validateSearch: supplyPartnersSearchSchema,
   loaderDeps: ({ search }) => ({ query: toSupplyPartnersQuery(search) }),
-  loader: async ({ context: { queryClient }, deps }) => {
-    await requireRight(queryClient, RIGHTS.supplyPartnersManage);
+  loader: async ({ route, context: { queryClient }, deps }) => {
+    await requireRouteRights(queryClient, route);
     queryClient.prefetchQuery(supplyPartnersOptions(deps.query));
   },
   pendingComponent: ListPending,
@@ -74,7 +76,12 @@ function ListPage() {
         <div className="flex flex-col gap-4" ref={measure}>
           <DataTableToolbar>
             <div className="w-full @2xl/main:ms-auto @2xl/main:w-auto">
-              <Button size="lg" onClick={() => void openDialog({ partner: 'new' })} width="full">
+              <Button
+                data-tour={TOUR_ANCHORS.listCreate}
+                size="lg"
+                onClick={() => void openDialog({ partner: 'new' })}
+                width="full"
+              >
                 <PlusIcon data-icon="inline-start" />
                 {t('supply-partners.add')}
               </Button>

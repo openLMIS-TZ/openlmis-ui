@@ -2,10 +2,15 @@ import type { AxiosRequestConfig } from 'axios';
 import { isAxiosError } from 'axios';
 import { client } from '@/integrations/axios';
 
-export async function fetchReport(path: string, params: AxiosRequestConfig['params']) {
+type ReportRequestOptions = Pick<AxiosRequestConfig, 'signal' | 'timeout'>;
+
+async function requestReport(
+  path: string,
+  params: AxiosRequestConfig['params'],
+  options?: ReportRequestOptions,
+) {
   try {
-    const { data } = await client.get<Blob>(path, { params, responseType: 'blob' });
-    return data;
+    return await client.get<Blob>(path, { params, responseType: 'blob', ...options });
   } catch (error) {
     if (isAxiosError(error) && error.response?.data instanceof Blob) {
       try {
@@ -16,4 +21,33 @@ export async function fetchReport(path: string, params: AxiosRequestConfig['para
     }
     throw error;
   }
+}
+
+function reportFilename(disposition: unknown): string | undefined {
+  if (typeof disposition !== 'string') return undefined;
+  const encoded = /(?:^|;)\s*filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded.trim());
+    } catch {}
+  }
+  const match = /(?:^|;)\s*filename=(?:"((?:[^"\\]|\\.)*)"|([^;]+))/i.exec(disposition);
+  return match?.[1]?.replace(/\\(.)/g, '$1') ?? match?.[2]?.trim();
+}
+
+export async function fetchReport(path: string, params: AxiosRequestConfig['params']) {
+  return (await requestReport(path, params)).data;
+}
+
+/** `options` can cancel the request or change its timeout; `0` waits as long as the server takes. */
+export async function fetchReportFile(
+  path: string,
+  params: AxiosRequestConfig['params'],
+  options?: ReportRequestOptions,
+) {
+  const { data, headers } = await requestReport(path, params, options);
+  return {
+    blob: data,
+    filename: reportFilename(headers['content-disposition']),
+  };
 }

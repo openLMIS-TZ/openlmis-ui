@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { type StockOnHandSearch, showsInactive } from '@/features/stock-on-hand/lib/search';
 import type { QuantityUnit } from '@/lib/quantity';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 type StockOnHandToolbarProps = {
   search: StockOnHandSearch;
@@ -82,7 +83,7 @@ export function StockOnHandToolbar({
         </DataTableFilters>
       </div>
       {onUnitChange && (
-        <div>
+        <div data-tour={TOUR_ANCHORS.stockOnHandUnit}>
           <QuantityUnitToggle disabled={disabled} onUnitChange={onUnitChange} unit={unit} />
         </div>
       )}

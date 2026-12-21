@@ -37,7 +37,6 @@ import {
   LookupBoundary,
   SwitchRowSkeleton,
   SwitchSkeleton,
-  serverMessage,
 } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { useAppForm } from '@/components/form/form';
@@ -112,7 +111,10 @@ import type { FacilityType, Program, Reason } from '@/features/reference-data/li
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, isSilentApiError } from '@/lib/api-error';
 import { queryKeys } from '@/lib/key-factory';
+import { reportApiError } from '@/lib/report-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const LOOKUPS = {
   types: reasonTypesOptions(),
@@ -240,10 +242,12 @@ export function ReasonEditor({
         onSaved(result.reason);
         return;
       }
+      if (result.error) reportApiError(result.error);
       setStored({ reason: result.reason, pairs: result.pairs });
       setFailure({ failed: result.failed, error: result.error });
     },
     onError: (error, values) => {
+      reportApiError(error);
       if (isDuplicateName(error)) setRefused((names) => [...names, values.name.trim()]);
     },
   });
@@ -281,7 +285,9 @@ export function ReasonEditor({
           <div className="flex flex-col gap-8" inert={mutation.isPending} ref={page}>
             {mutation.isError && !isDuplicateName(mutation.error) && (
               <ErrorAlert
-                description={serverMessage(mutation.error) ?? t('reasons.form.save-error')}
+                description={apiErrorText(mutation.error, 'error.description', t, {
+                  write: true,
+                })}
                 title={t('reasons.form.save-error-title')}
               />
             )}
@@ -323,6 +329,7 @@ export function ReasonEditor({
           {t('reasons.form.cancel')}
         </Button>
         <Button
+          data-tour={TOUR_ANCHORS.editorActions}
           disabled={mutation.isPending}
           focusableWhenDisabled
           form={FORM_ID}
@@ -342,15 +349,13 @@ function PairsFailedAlert({ failed, error }: { failed: PairRef[]; error: unknown
   const { data: programs } = useQuery(LOOKUPS.programs);
   const { data: types } = useQuery(LOOKUPS.facilityTypes);
   const names = pairNames(t, programs, types);
-  const reason = failed.length === 1 ? serverMessage(error) : undefined;
+  if (isSilentApiError(error)) return null;
+  const fallback = t('reasons.form.pairs-error', { pairs: failed.map(names.pair).join('; ') });
+  const reason =
+    failed.length === 1 ? apiErrorText(error, () => fallback, t, { write: true }) : fallback;
   return (
     <ErrorAlert
-      description={[
-        t('reasons.form.pairs-error', { pairs: failed.map(names.pair).join('; ') }),
-        reason,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      description={reason && reason !== fallback ? `${fallback} ${reason}` : fallback}
       title={t('reasons.form.pairs-error-title')}
     />
   );
@@ -377,7 +382,10 @@ function ReasonFields({ form, saved }: { form: ReasonForm; saved: Reason | undef
 
   return (
     <FieldGroup>
-      <div className="grid grid-cols-1 gap-x-6 gap-y-5 @3xl/main:grid-cols-2">
+      <div
+        className="grid grid-cols-1 gap-x-6 gap-y-5 @3xl/main:grid-cols-2"
+        data-tour={TOUR_ANCHORS.editorFields}
+      >
         <form.AppField name="name">
           {(field) => (
             <field.TextField
@@ -550,7 +558,13 @@ function PairsFields({ form }: { form: ReasonForm }) {
   return (
     <div className="flex flex-col gap-4" ref={measure}>
       <div className="flex justify-end">
-        <Button onClick={() => setAdding(true)} ref={addButton} size="lg" variant="outline">
+        <Button
+          data-tour={TOUR_ANCHORS.editorAdd}
+          onClick={() => setAdding(true)}
+          ref={addButton}
+          size="lg"
+          variant="outline"
+        >
           <PlusIcon data-icon="inline-start" />
           {t('reasons.form.add-pair-title')}
         </Button>
@@ -561,7 +575,7 @@ function PairsFields({ form }: { form: ReasonForm }) {
         open={adding}
         rows={rows}
       />
-      <div ref={table}>
+      <div data-tour={TOUR_ANCHORS.listTable} ref={table}>
         {cards ? (
           <CardList empty={rows.length === 0 && <PairsEmpty />}>
             {rows.map((row, index) => {
@@ -786,7 +800,7 @@ function PairsSkeleton({ rows }: { rows: number }) {
   const { t } = useTranslation();
   const { measure, cards } = useCardLayout<HTMLDivElement>();
   return (
-    <div className="flex flex-col gap-4" ref={measure}>
+    <div aria-busy className="flex flex-col gap-4" ref={measure}>
       <div className="flex justify-end">
         <Button disabled size="lg" variant="outline">
           <PlusIcon data-icon="inline-start" />

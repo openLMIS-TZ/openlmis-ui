@@ -35,11 +35,27 @@ fallbacks when unset, not the example file's values.
 | `VITE_UNPACKED_FROM_KIT_REASON_ID` | - | Kit contents credit reason id, fallback when runtime config omits it |
 | `VITE_SHOW_DEVTOOLS` | - | `true` enables TanStack devtools |
 | `VITE_BASE_PATH` | `/` | App prefix compiled into asset URLs |
+| `VITE_LEGACY_UI_URL` | Parent of app prefix | Address Back To Legacy opens. Containers use `LEGACY_UI_URL` |
 
 Containers write OAuth credentials, the default Issue and Receive reasons
 (`DEFAULT_ISSUE_REASON_ID`, `DEFAULT_RECEIVE_REASON_ID`), kit unpack reasons
-(`KIT_UNPACK_REASON_ID`, `UNPACKED_FROM_KIT_REASON_ID`) and deployment flags to `config.json`
-at startup. Feature flags have no `.env` fallback.
+(`KIT_UNPACK_REASON_ID`, `UNPACKED_FROM_KIT_REASON_ID`), the legacy UI address (`LEGACY_UI_URL`)
+and deployment flags to `config.json` at startup. Feature flags have no `.env` fallback.
+
+`REPORTING_SERVICES` selects comma-separated report template modules in the container,
+defaulting to `common,requisitions`. It becomes `reportingModules` in runtime `config.json`.
+For local development, an optional `public/config.json` can supply that same string.
+
+`SUPERSET_URL` supplies the public address for Superset dashboards as `supersetUrl`.
+If older link dashboards use a separate Superset server, set `LEGACY_SUPERSET_URL` to its
+address. The container writes this as `legacySupersetUrl`. For local development, set the
+same keys in the ignored `public/config.json`. These addresses are independent of
+`VITE_API_PROXY_TARGET`. See the [deployment guide](docs/deployment/deployment.md#dashboards).
+
+`DATA_IMPORT_MAX_BYTES` sets the largest archive Data Import accepts, in bytes, written as
+`dataImportMaxBytes`; it defaults to 1024000. See the
+[deployment guide](docs/deployment/deployment.md#runtime-configuration) before raising it.
+
 `VITE_BASE_PATH` remains a build input and must match container `BASE_PATH`; see the
 [deployment guide](docs/deployment/deployment.md).
 
@@ -62,6 +78,10 @@ at startup. Feature flags have no `.env` fallback.
 
 Local test runs use Vitest's `25%` worker limit. CI runs two test shards with its default
 worker parallelism.
+
+To use another backend locally, set `VITE_API_PROXY_TARGET` and `VITE_LEGACY_UI_URL` in
+`.env`, then restart `pnpm dev`. Native dashboards use the normal runtime configuration
+and the Superset server's own framing and allowed-origin settings.
 
 ## Project layout
 
@@ -96,7 +116,7 @@ docker/               # Entrypoint, nginx template and Consul registration
 English, Portuguese, Arabic, Spanish and French ship with the app. Catalogs in
 `public/locales/` load at runtime, so deployments can correct strings without rebuilding.
 All screens must support both left-to-right and Arabic right-to-left layouts.
-See [AGENTS.md](AGENTS.md#internationalization-i18next) for registering another language.
+See [the internationalization guide](docs/rules/i18n-and-rtl.md#internationalization-i18next) for registering another language.
 
 ## Deployment
 

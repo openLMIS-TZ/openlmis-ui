@@ -1,11 +1,11 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2Icon } from 'lucide-react';
 import { memo, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { serverMessage } from '@/components/display/dialog-parts';
-import { FieldLabelText } from '@/components/form/form-fields';
+import { LoadError } from '@/components/app-shell/load-error';
+import { FieldLabelText } from '@/components/form/field-frame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,7 +28,11 @@ import { OrderSelect } from '@/features/orders/components/order-select';
 import { userProgramsOptions } from '@/features/reference-data/api/queries';
 import type { MinimalFacility, Program } from '@/features/reference-data/lib/types';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, isSilentApiError } from '@/lib/api-error';
+import { invalidateOrderLists } from '@/lib/order-queries';
+import { reportApiError } from '@/lib/report-error';
 import { settleFew } from '@/lib/settle-few';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const EMPTY_PROGRAMS: Program[] = [];
 
@@ -48,6 +52,7 @@ export function CreateOrderForm({
   onCreated: (ids: string[]) => void;
 }) {
   const { t } = useTranslation();
+  const client = useQueryClient();
   const { data: programs = EMPTY_PROGRAMS, isPending: programsPending } = useQuery({
     ...userProgramsOptions(userId),
     throwOnError: true,
@@ -104,9 +109,10 @@ export function CreateOrderForm({
           facility: { id },
         }),
       })),
-    onSuccess: (result) => {
-      const reason = serverMessage(result.error) ?? t('error.description');
-      if (result.failed.length) {
+    onSuccess: async (result) => {
+      if (result.error) reportApiError(result.error);
+      const reason = apiErrorText(result.error, 'error.description', t, { write: true });
+      if (result.failed.length && reason !== null) {
         const names = result.failed
           .map((id) => facilities.find((f) => f.id === id)?.name ?? id)
           .join(', ');
@@ -122,19 +128,28 @@ export function CreateOrderForm({
             description: t('orders.create.create-failed-description', { reason }),
           });
       }
-      if (result.done.length) onCreated(result.done.map((item) => item.order.id));
+      if (result.done.length) {
+        await invalidateOrderLists(client);
+        if (mutation.isCurrent()) onCreated(result.done.map((item) => item.order.id));
+      }
     },
-    onError: (error) =>
-      toast.error(t('orders.create.create-failed-title'), {
-        description: t('orders.create.create-failed-description', {
-          reason: serverMessage(error) ?? t('error.description'),
-        }),
-      }),
+    onError: (error) => {
+      reportApiError(error);
+      const reason = apiErrorText(error, 'error.description', t, { write: true });
+      if (reason !== null)
+        toast.error(t('orders.create.create-failed-title'), {
+          description: t('orders.create.create-failed-description', { reason }),
+        });
+    },
   });
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
       <FieldGroup>
-        <div className="min-w-0">
+        <div
+          aria-busy={programsPending || undefined}
+          className="min-w-0"
+          data-tour={TOUR_ANCHORS.orderProgram}
+        >
           <OrderSelect
             required
             label={t('orders.create.program')}
@@ -146,13 +161,18 @@ export function CreateOrderForm({
           />
         </div>
       </FieldGroup>
-      <RequestingFacilityPicker
-        options={requesting}
-        selected={selectedFacilities}
-        disabled={mutation.isPending || facilitiesPending}
-        onChange={changeFacilities}
-      />
-      <div className="min-w-0">
+      <div aria-busy={facilitiesPending || undefined}>
+        <RequestingFacilityPicker
+          options={requesting}
+          selected={selectedFacilities}
+          disabled={mutation.isPending || facilitiesPending}
+          onChange={changeFacilities}
+        />
+      </div>
+      <div
+        className="min-w-0"
+        data-tour={!programId || !ids.length ? undefined : TOUR_ANCHORS.orderSupplier}
+      >
         <OrderSelect
           required
           label={t('orders.create.supplying-facility')}
@@ -164,15 +184,13 @@ export function CreateOrderForm({
           onChange={setSupplier}
         />
       </div>
-      {suppliers.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {serverMessage(suppliers.error) ?? t('error.description')}{' '}
-            <Button variant="outline" onClick={() => suppliers.refetch()}>
-              {t('error.try-again')}
-            </Button>
-          </AlertDescription>
-        </Alert>
+      {suppliers.isError && !isSilentApiError(suppliers.error) && (
+        <LoadError
+          error={suppliers.error}
+          reset={() => void suppliers.refetch()}
+          title={t('error.title')}
+          description={t('error.description')}
+        />
       )}
       {!!programId && ids.length > 0 && suppliers.isSuccess && !options.length && (
         <Alert>
@@ -186,6 +204,7 @@ export function CreateOrderForm({
       )}
       <div className="flex justify-end">
         <Button
+          data-tour={!readable || mutation.isPending ? undefined : TOUR_ANCHORS.orderCreate}
           type="button"
           size="lg"
           disabled={!readable || mutation.isPending}
@@ -216,7 +235,7 @@ const RequestingFacilityPicker = memo(function RequestingFacilityPicker({
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   return (
-    <Field data-disabled={disabled}>
+    <Field data-disabled={disabled} data-tour={TOUR_ANCHORS.orderFacilities}>
       <FieldLabel htmlFor={requestingId}>
         <FieldLabelText label={t('orders.create.requesting-facility')} required />
       </FieldLabel>
@@ -233,13 +252,11 @@ const RequestingFacilityPicker = memo(function RequestingFacilityPicker({
         filter={(item, query) => contains(item.name, query) || contains(item.code ?? '', query)}
         itemToStringLabel={(item) => item.name}
         isItemEqualToValue={(a, b) => a.id === b.id}
-        onOpenChange={(open, details) => {
-          if (!open && details.reason === 'item-press') details.cancel();
-          else setOpen(open);
-        }}
+        onOpenChange={setOpen}
         onValueChange={(chosen, details) => {
           if (details.reason === 'escape-key' && !chosen.length) return details.allowPropagation();
           setSearch('');
+          if (details.reason === 'item-press') setOpen(false);
           onChange(chosen.map((item) => item.id));
         }}
       >

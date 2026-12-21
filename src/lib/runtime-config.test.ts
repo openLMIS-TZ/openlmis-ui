@@ -136,3 +136,52 @@ describe('getKitUnpackReasonIds', () => {
     });
   });
 });
+
+describe('getReportingModules', () => {
+  it('loads country-specific modules once and prevents path segments from becoming requests', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            reportingModules:
+              'common, country-reports,common, ../outside, https://elsewhere/reports',
+          }),
+        ),
+      ),
+    );
+    const { loadRuntimeConfig, getReportingModules } = await load();
+    await loadRuntimeConfig();
+    expect(getReportingModules()).toEqual(['common', 'country-reports']);
+  });
+});
+
+describe('getSupersetUrl', () => {
+  it.each(['http://localhost:18088', undefined])(
+    'keeps embedded dashboards on their provider when the older provider is %s',
+    async (legacySupersetUrl) => {
+      const supersetUrl = 'http://localhost:18089';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(JSON.stringify({ supersetUrl, legacySupersetUrl }))),
+      );
+      const { loadRuntimeConfig, getSupersetUrl } = await load();
+      await loadRuntimeConfig();
+
+      expect(getSupersetUrl('embedded')).toBe(supersetUrl);
+      expect(getSupersetUrl('legacy')).toBe(legacySupersetUrl ?? supersetUrl);
+    },
+  );
+});
+
+describe('getDataImportMaxBytes', () => {
+  it.each(['', 'abc', '1e6', '0'])('keeps the default limit for %j', async (value) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ dataImportMaxBytes: value }))),
+    );
+    const { getDataImportMaxBytes, loadRuntimeConfig } = await load();
+    await loadRuntimeConfig();
+    expect(getDataImportMaxBytes()).toBe(1_024_000);
+  });
+});

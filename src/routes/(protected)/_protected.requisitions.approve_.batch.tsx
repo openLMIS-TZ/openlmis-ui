@@ -3,13 +3,20 @@ import type { ErrorComponentProps, HistoryState } from '@tanstack/react-router';
 import { createFileRoute, useRouterState } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 import { ClipboardCheckIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { ErrorFallback } from '@/components/app-shell/error-fallback';
 import { DataTableEmpty } from '@/components/data-table/data-table';
-import { serverMessage } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { DraftStatus, DraftStatusSkeleton } from '@/components/display/draft-status';
 import { InvalidSubmitDialog } from '@/components/display/invalid-submit-dialog';
@@ -36,7 +43,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { requireRight } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { supervisoryNodesWithRight } from '@/features/auth/lib/requisition-access';
 import { currencySettingsOptions } from '@/features/reference-data/api/queries';
 import {
@@ -94,13 +101,17 @@ import {
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, isSilentApiError } from '@/lib/api-error';
+import { DraftConflictError } from '@/lib/draft-store';
 import { queryKeys } from '@/lib/key-factory';
 import { onlineOrDevice, requireOnline } from '@/lib/local-data';
 import { isOnline, useOnline } from '@/lib/online';
+import { reportApiError } from '@/lib/report-error';
 import { revealField } from '@/lib/reveal-field';
 import { RIGHTS } from '@/lib/rights';
 import { isSecureOrigin } from '@/lib/secure-context';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { uploadAccessEpoch } from '@/lib/upload-access';
 import {
   currentApprovalNodes,
@@ -115,10 +126,10 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/appro
   gcTime: 0,
   pendingMinMs: 0,
   staleTime: Infinity,
-  loader: async ({ location, context: { queryClient }, deps: { ids, program } }) => {
+  loader: async ({ route, location, context: { queryClient }, deps: { ids, program } }) => {
     const scope = getSessionScope();
     await prepareRequisitionAccess(queryClient);
-    await requireRight(queryClient, RIGHTS.requisitionApprove);
+    await requireRouteRights(queryClient, route);
     const copyLeases = isSecureOrigin ? Promise.all(ids.map(beginCopy)) : Promise.resolve([]);
     void copyLeases.catch(() => undefined);
     let copyResult: Promise<unknown> | undefined;
@@ -185,7 +196,7 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/appro
   component: BatchPage,
   pendingComponent: BatchPending,
   errorComponent: BatchError,
-  staticData: { crumbKey: 'requisitions.batch.crumb' },
+  staticData: { rights: [RIGHTS.requisitionApprove], crumbKey: 'requisitions.batch.crumb' },
 });
 function BatchHeader() {
   const { t } = useTranslation();
@@ -201,10 +212,23 @@ function BatchHeader() {
     </WorkspaceHeader>
   );
 }
+function BatchWorkspace({ children }: { children: ReactNode }) {
+  return (
+    <Workspace width="wide">
+      <BatchHeader />
+      <WorkspaceContent>{children}</WorkspaceContent>
+    </Workspace>
+  );
+}
+
+function useBatchLocationState() {
+  return useRouterState({ select: (state) => state.location.state });
+}
+
 function BatchError(props: ErrorComponentProps) {
   const { t } = useTranslation();
   const navigate = Route.useNavigate();
-  const state = useRouterState({ select: (s) => s.location.state });
+  const state = useBatchLocationState();
   return (
     <ErrorFallback
       {...props}
@@ -222,15 +246,12 @@ function BatchPending() {
   const { t } = useTranslation();
   return (
     <>
-      <Workspace width="wide">
-        <BatchHeader />
-        <WorkspaceContent>
-          <DraftStatusSkeleton />
-          <div className="h-128">
-            <Skeleton fill />
-          </div>
-        </WorkspaceContent>
-      </Workspace>
+      <BatchWorkspace>
+        <DraftStatusSkeleton />
+        <div className="h-128">
+          <Skeleton fill />
+        </div>
+      </BatchWorkspace>
       <WorkspaceFooter width="wide">
         <Button size="lg" variant="outline" disabled>
           {t('dialog.cancel')}
@@ -282,13 +303,24 @@ const actionCopy = {
   revert: ['requisitions.batch.revert', 'requisitions.batch.revert-confirm'],
 } as const;
 type Action = 'approve' | 'revert' | 'anyway' | 'update' | 'remove';
+class BatchActionError extends Error {
+  constructor(
+    readonly key:
+      | 'requisitions.batch.review-refreshed'
+      | 'requisitions.batch.save-failed'
+      | 'requisitions.offline.failed-description',
+  ) {
+    super(key);
+  }
+}
+
 function BatchPage() {
   const search = Route.useSearch();
   const loaded = Route.useLoaderData();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
-  const locationState = useRouterState({ select: (state) => state.location.state });
+  const locationState = useBatchLocationState();
   const [response, setResponse] = useState(loaded.response);
   const [copyFailure, setCopyFailure] = useState<unknown>();
   const [copyResult, setCopyResult] = useState(loaded.copyResult);
@@ -350,17 +382,18 @@ function BatchPage() {
   const [reasons, setReasons] = useState(new Map<string, BatchReason>());
   const [action, setAction] = useState<Action | null>(null);
   const [target, setTarget] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<string | Map<string, string> | null>(() =>
-    loaded.removed.size
-      ? [...loaded.removed.values()]
-          .map((label) =>
-            t('requisitions.batch.failure-line', {
-              requisition: label,
-              reason: t('requisitions.batch.possibly-approved'),
-            }),
-          )
-          .join('\n')
-      : null,
+  const [dialog, setDialog] = useState<string | Map<string, string> | { error: unknown } | null>(
+    () =>
+      loaded.removed.size
+        ? [...loaded.removed.values()]
+            .map((label) =>
+              t('requisitions.batch.failure-line', {
+                requisition: label,
+                reason: t('requisitions.batch.possibly-approved'),
+              }),
+            )
+            .join('\n')
+        : null,
   );
   const [dialogCount, setDialogCount] = useState(loaded.removed.size || 1);
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -450,7 +483,13 @@ function BatchPage() {
   const mutation = useSessionMutation({
     mutationFn: async (kind: 'sync' | Action | 'check') => {
       if (kind !== 'revert' && kind !== 'remove') requireOnline();
-      await drafts.flush();
+      try {
+        await drafts.flush();
+      } catch (error) {
+        if (isSilentApiError(error)) throw error;
+        if (!(error instanceof DraftConflictError)) reportApiError(error);
+        throw new BatchActionError('requisitions.batch.save-failed');
+      }
       if (kind !== 'revert' && kind !== 'remove' && accessEpoch.current !== uploadAccessEpoch()) {
         const epoch = uploadAccessEpoch();
         const access = await freshRequisitionAccess(queryClient);
@@ -459,7 +498,8 @@ function BatchPage() {
           const copy = await readCopy(record.id);
           assertSessionScope(scope);
           if (!copy) {
-            if (!loaded.accessEpoch) throw new Error(t('requisitions.offline.failed-description'));
+            if (!loaded.accessEpoch)
+              throw new BatchActionError('requisitions.offline.failed-description');
             continue;
           }
           const nodes = copy.summary.supervisoryNode
@@ -488,12 +528,12 @@ function BatchPage() {
             })
           ) {
             setResponse(fresh);
-            throw new Error(t('requisitions.batch.review-refreshed'));
+            throw new BatchActionError('requisitions.batch.review-refreshed');
           }
         }
         requireOnline();
         if (epoch !== uploadAccessEpoch())
-          throw new Error(t('requisitions.batch.review-refreshed'));
+          throw new BatchActionError('requisitions.batch.review-refreshed');
         accessEpoch.current = epoch;
       }
       if (kind === 'revert' || kind === 'update') {
@@ -744,12 +784,16 @@ function BatchPage() {
           }
         } catch (error) {
           assertSessionScope(scope);
+          if (isSilentApiError(error)) throw error;
+          if (!(error instanceof DraftConflictError)) reportApiError(error);
           const uncertain = !isAxiosError(error) || !error.response || error.response.status >= 500;
           if (!uncertain) {
             await drafts.mark(saved, false);
           }
-          for (const id of saved)
-            failures.set(id, uncertain ? 'requisitions.batch.uncertain' : errorMessage(error));
+          const message = uncertain
+            ? 'requisitions.batch.uncertain'
+            : apiErrorText(error, 'error.description', t, { write: true });
+          if (message !== null) for (const id of saved) failures.set(id, message);
           try {
             const latest = await refresh();
             await retireUnavailable(latest);
@@ -798,6 +842,9 @@ function BatchPage() {
       assertSessionScope(scope);
     },
     onError: (error, kind) => {
+      if (isSilentApiError(error)) return;
+      if (!(error instanceof BatchActionError || error instanceof DraftConflictError))
+        reportApiError(error);
       if (kind === 'approve' && leaving.current) {
         toast.warning(t('requisitions.offline.unavailable-label'), {
           description: t('requisitions.offline.unavailable-description'),
@@ -805,9 +852,7 @@ function BatchPage() {
         return;
       }
       setDialogCount(1);
-      setDialog(
-        ids.reduce((message, id) => message.replaceAll(id, recordLabel(id)), errorMessage(error)),
-      );
+      setDialog({ error });
     },
     onSettled: (_data, _error, kind) => {
       if (kind === 'approve' && leaving.current) return;
@@ -820,7 +865,14 @@ function BatchPage() {
     busy.current = true;
     mutation.mutate(kind);
   };
+  const requestFailure =
+    dialog && typeof dialog === 'object' && !(dialog instanceof Map)
+      ? dialog.error instanceof BatchActionError
+        ? t(dialog.error.key)
+        : apiErrorText(dialog.error, 'error.description', t)
+      : null;
   const pending = mutation.isPending;
+  const recoveryRecords = pending ? [] : unresolved;
   const guard = useDiscardGuard(dirty, {
     allowLeave: () => leaving.current,
     pending,
@@ -885,126 +937,131 @@ function BatchPage() {
         failure: copyFailure,
       }}
     >
-      <Workspace width="wide">
-        <BatchHeader />
-        <WorkspaceContent>
-          <div ref={layout.measure} className="min-w-0" data-batch-version={meta}>
-            <div className="mb-4 flex flex-col gap-3">
-              {membershipFailure && (
-                <Alert variant="destructive">
-                  <AlertTitle>{t('requisitions.batch.verification-failed')}</AlertTitle>
-                  <AlertDescription>
-                    <Button
-                      variant="outline"
-                      disabled={pending || !online}
-                      onClick={() => run('check')}
-                    >
-                      {t('error.try-again')}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
-              <RequisitionCopyNotice
-                representation="batch"
-                expected={records.some(batchApprovable)}
-                local={loaded.fetchedAt !== undefined}
-                id={ids[0]}
-                result={copyResult}
-                failure={copyFailure}
-              />
-              <div className="flex flex-wrap items-center justify-end gap-2">
+      <BatchWorkspace>
+        <div ref={layout.measure} className="min-w-0" data-batch-version={meta}>
+          <div className="mb-4 flex flex-col gap-3">
+            {membershipFailure && (
+              <Alert variant="destructive">
+                <AlertTitle>{t('requisitions.batch.verification-failed')}</AlertTitle>
+                <AlertDescription>
+                  <Button
+                    variant="outline"
+                    disabled={pending || !online}
+                    onClick={() => run('check')}
+                  >
+                    {t('error.try-again')}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            <RequisitionCopyNotice
+              representation="batch"
+              expected={records.some(batchApprovable)}
+              local={loaded.fetchedAt !== undefined}
+              id={ids[0]}
+              result={copyResult}
+              failure={copyFailure}
+            />
+            <div className="flex justify-end">
+              <div
+                className="flex flex-wrap items-center justify-end gap-2"
+                data-tour={TOUR_ANCHORS.batchStatus}
+              >
                 <RequisitionCopyBadge />
                 <BatchDraftStatus drafts={drafts} />
               </div>
-              {[...refused].map(([id, reason]) => (
-                <Alert key={id} variant="warning">
-                  <AlertTitle>{recordLabel(id)}</AlertTitle>
-                  <AlertDescription>
-                    {batchReasonText(reason ? batchReason(reason) : reasons.get(id), t)}
-                  </AlertDescription>
-                </Alert>
-              ))}
-              {outdated.map((r) => (
-                <RequisitionOutdatedAlert key={r.id} label={batchLabel(r)}>
-                  <Button
-                    variant="warning"
-                    disabled={pending}
-                    onClick={() => {
-                      setTarget([r.id]);
-                      setAction('update');
-                    }}
-                  >
-                    {t('requisitions.edit.update')}
-                  </Button>
-                </RequisitionOutdatedAlert>
-              ))}
-              {unresolved.map((r) => (
-                <Alert key={r.id} variant="warning" actionLayout="flow">
-                  <AlertTitle>{batchLabel(r)}</AlertTitle>
-                  <AlertDescription>{t('requisitions.batch.uncertain')}</AlertDescription>
-                  <AlertAction>
-                    <div className="flex flex-wrap gap-2">
-                      <ActionTooltip reason={!online ? t('offline.action-description') : undefined}>
-                        <Button
-                          variant="warning"
-                          disabled={pending || !online}
-                          focusableWhenDisabled={!online}
-                          aria-description={!online ? t('offline.action-description') : undefined}
-                          onClick={() => run('check')}
-                        >
-                          {t('requisitions.batch.check')}
-                        </Button>
-                      </ActionTooltip>
-                      <ActionTooltip reason={!online ? t('offline.action-description') : undefined}>
-                        <Button
-                          variant="warning"
-                          disabled={pending || !online}
-                          focusableWhenDisabled={!online}
-                          aria-description={!online ? t('offline.action-description') : undefined}
-                          onClick={() => {
-                            setTarget([r.id]);
-                            setAction('anyway');
-                          }}
-                        >
-                          {t('requisitions.batch.anyway')}
-                        </Button>
-                      </ActionTooltip>
+            </div>
+            {[...refused].map(([id, reason]) => (
+              <Alert key={id} variant="warning">
+                <AlertTitle>{recordLabel(id)}</AlertTitle>
+                <AlertDescription>
+                  {batchReasonText(reason ? batchReason(reason) : reasons.get(id), t)}
+                </AlertDescription>
+              </Alert>
+            ))}
+            {outdated.map((r) => (
+              <RequisitionOutdatedAlert key={r.id} label={batchLabel(r)}>
+                <Button
+                  variant="warning"
+                  disabled={pending}
+                  onClick={() => {
+                    setTarget([r.id]);
+                    setAction('update');
+                  }}
+                >
+                  {t('requisitions.edit.update')}
+                </Button>
+              </RequisitionOutdatedAlert>
+            ))}
+            {recoveryRecords.map((r) => (
+              <Alert key={r.id} variant="warning" actionLayout="flow">
+                <AlertTitle>{batchLabel(r)}</AlertTitle>
+                <AlertDescription>{t('requisitions.batch.uncertain')}</AlertDescription>
+                <AlertAction>
+                  <div className="flex flex-wrap gap-2">
+                    <ActionTooltip reason={!online ? t('offline.action-description') : undefined}>
                       <Button
-                        variant="outline"
-                        disabled={pending}
+                        variant="warning"
+                        disabled={pending || !online}
+                        focusableWhenDisabled={!online}
+                        aria-description={!online ? t('offline.action-description') : undefined}
+                        onClick={() => run('check')}
+                      >
+                        {t('requisitions.batch.check')}
+                      </Button>
+                    </ActionTooltip>
+                    <ActionTooltip reason={!online ? t('offline.action-description') : undefined}>
+                      <Button
+                        variant="warning"
+                        disabled={pending || !online}
+                        focusableWhenDisabled={!online}
+                        aria-description={!online ? t('offline.action-description') : undefined}
                         onClick={() => {
                           setTarget([r.id]);
-                          setAction('remove');
+                          setAction('anyway');
                         }}
                       >
-                        {t('requisitions.batch.remove')}
+                        {t('requisitions.batch.anyway')}
                       </Button>
-                    </div>
-                  </AlertAction>
-                </Alert>
-              ))}
-            </div>
-            <BatchContext value={context}>
-              {!records.length ? (
-                <DataTableEmpty
-                  title={t('requisitions.approve.empty')}
-                  description={t('requisitions.approve.empty-description')}
-                  icon={<ClipboardCheckIcon />}
-                />
-              ) : layout.cards ? (
-                <BatchCards />
-              ) : (
-                <BatchGrid ref={grid} />
-              )}
-            </BatchContext>
+                    </ActionTooltip>
+                    <Button
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => {
+                        setTarget([r.id]);
+                        setAction('remove');
+                      }}
+                    >
+                      {t('requisitions.batch.remove')}
+                    </Button>
+                  </div>
+                </AlertAction>
+              </Alert>
+            ))}
           </div>
-        </WorkspaceContent>
-      </Workspace>
+          <BatchContext value={context}>
+            {!records.length ? (
+              <DataTableEmpty
+                title={t('requisitions.approve.empty')}
+                description={t('requisitions.approve.empty-description')}
+                icon={<ClipboardCheckIcon />}
+              />
+            ) : layout.cards ? (
+              <BatchCards />
+            ) : (
+              <BatchGrid ref={grid} />
+            )}
+          </BatchContext>
+        </div>
+      </BatchWorkspace>
       <WorkspaceFooter width="wide">
         <Button size="lg" variant="outline" disabled={pending} onClick={() => void returnToList()}>
           {t('dialog.cancel')}
         </Button>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div
+          className="flex flex-wrap justify-end gap-2"
+          data-tour={pending || !online || !records.length ? undefined : TOUR_ANCHORS.batchActions}
+        >
           {!online && (
             <p role="note" className="basis-full text-end text-muted-foreground text-sm">
               {t('offline.action-description')}
@@ -1108,7 +1165,13 @@ function BatchPage() {
                     });
                   })
                   .join('\n')
-              : dialog && batchReasonText(batchReason(dialog), t)}
+              : typeof dialog === 'string'
+                ? batchReasonText(batchReason(dialog), t)
+                : requestFailure &&
+                  ids.reduce(
+                    (message, id) => message.replaceAll(id, recordLabel(id)),
+                    requestFailure,
+                  )}
           </span>
         }
         closeLabel={t('dialog.close')}
@@ -1126,9 +1189,4 @@ function BatchPage() {
       />
     </RequisitionCopyContext>
   );
-}
-function errorMessage(error: unknown) {
-  if (isAxiosError(error) && error.code === 'ECONNABORTED')
-    return 'requisitions.batch.verification-failed';
-  return serverMessage(error) ?? (error instanceof Error ? error.message : String(error));
 }

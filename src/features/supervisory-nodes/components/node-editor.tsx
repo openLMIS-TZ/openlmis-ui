@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Loader2Icon, NetworkIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FieldSkeleton, LookupBoundary, serverMessage } from '@/components/display/dialog-parts';
+import { FieldSkeleton, LookupBoundary } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { useAppForm } from '@/components/form/form';
 import {
@@ -52,6 +52,9 @@ import {
 import type { SupervisoryNode } from '@/features/supervisory-nodes/lib/types';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, isSilentApiError } from '@/lib/api-error';
+import { reportApiError } from '@/lib/report-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const FORM_ID = 'supervisory-node-form';
 
@@ -98,8 +101,11 @@ export function NodeEditor({
       return onSaved(node);
     },
     onError: (error) => {
+      if (isSilentApiError(error)) return;
+      const conflict = error instanceof SupervisoryNodeConflictError;
+      if (!conflict) reportApiError(error);
       setFailure(error);
-      setAlert(error instanceof SupervisoryNodeConflictError ? 'conflict' : 'failure');
+      setAlert(conflict ? 'conflict' : 'failure');
     },
   });
   const form = useNodeForm(
@@ -130,7 +136,10 @@ export function NodeEditor({
           >
             <FieldGroup>
               <div className="flex flex-col gap-10">
-                <div className="grid gap-x-6 gap-y-5 @3xl/main:grid-cols-2">
+                <div
+                  className="grid gap-x-6 gap-y-5 @3xl/main:grid-cols-2"
+                  data-tour={TOUR_ANCHORS.editorFields}
+                >
                   <form.AppField name="code">
                     {(field) => (
                       <field.TextField
@@ -196,7 +205,13 @@ export function NodeEditor({
         <Button disabled={pending} onClick={onCancel} size="lg" variant="outline">
           {t('supervisory-nodes.form.cancel')}
         </Button>
-        <Button disabled={pending} form={FORM_ID} size="lg" type="submit">
+        <Button
+          data-tour={TOUR_ANCHORS.editorActions}
+          disabled={pending}
+          form={FORM_ID}
+          size="lg"
+          type="submit"
+        >
           {pending && <Loader2Icon className="animate-spin" data-icon="inline-start" />}
           {t('supervisory-nodes.form.update')}
         </Button>
@@ -228,7 +243,7 @@ export function NodeEditor({
                 ? t('supervisory-nodes.form.invalid-description')
                 : alert === 'conflict'
                   ? t('supervisory-nodes.form.conflict-description')
-                  : (serverMessage(failure) ?? t('supervisory-nodes.form.save-error'))}
+                  : apiErrorText(failure, 'error.description', t, { write: true })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -244,6 +259,11 @@ export function NodeEditor({
                     setAlert(null);
                   } catch (error) {
                     if (!mutation.isCurrent()) return;
+                    if (isSilentApiError(error)) {
+                      setAlert(null);
+                      return;
+                    }
+                    reportApiError(error);
                     setFailure(error);
                     setAlert('failure');
                   } finally {

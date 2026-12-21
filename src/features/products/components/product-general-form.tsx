@@ -4,7 +4,7 @@ import { Loader2Icon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ErrorAlert, serverMessage } from '@/components/display/dialog-parts';
+import { ErrorAlert } from '@/components/display/dialog-parts';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { useAppForm } from '@/components/form/form';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,8 @@ import { ProductFormFields } from '@/features/products/components/product-form-f
 import { productSaveKey } from '@/features/products/hooks/use-product-save';
 import {
   hasProductChanges,
-  isDuplicateCode,
   needsDispensingUnit,
+  PRODUCT_FIELD_ERRORS,
   type ProductFormValues,
   productFormSchema,
   toProductFormValues,
@@ -27,7 +27,10 @@ import type { ProductDetail } from '@/features/products/lib/types';
 import { productName } from '@/features/reference-data/lib/product-name';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, fieldErrorFor } from '@/lib/api-error';
 import { queryKeys } from '@/lib/key-factory';
+import { reportApiError } from '@/lib/report-error';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const FORM_ID = 'product-general-form';
 
@@ -55,6 +58,7 @@ export function ProductGeneralForm({ product, readOnly, onDone }: ProductGeneral
     onSuccess: (saved) => {
       queryClient.setQueryData(productDetailOptions(product.id).queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: [...queryKeys.orderables.all, 'list'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.facilityTypeApprovedProducts.all });
       toast.success(t('products.edit.saved-title'), {
         description: t('products.edit.saved', {
           product: productName(saved),
@@ -62,10 +66,12 @@ export function ProductGeneralForm({ product, readOnly, onDone }: ProductGeneral
       });
     },
     onError: (error, values) => {
-      if (isDuplicateCode(error)) setRefusedCodes((codes) => [...codes, values.productCode]);
+      reportApiError(error);
+      if (fieldErrorFor(error, PRODUCT_FIELD_ERRORS))
+        setRefusedCodes((codes) => [...codes, values.productCode]);
     },
   });
-  const codeRefused = isDuplicateCode(save.error);
+  const codeRefused = fieldErrorFor(save.error, PRODUCT_FIELD_ERRORS);
 
   const form = useAppForm({
     defaultValues: toProductFormValues(product),
@@ -94,6 +100,7 @@ export function ProductGeneralForm({ product, readOnly, onDone }: ProductGeneral
     <>
       <form
         className="max-w-xl"
+        data-tour={TOUR_ANCHORS.editorTabFields}
         id={FORM_ID}
         noValidate
         onSubmit={(event) => {
@@ -104,7 +111,7 @@ export function ProductGeneralForm({ product, readOnly, onDone }: ProductGeneral
         <FieldGroup>
           {save.isError && !codeRefused && (
             <ErrorAlert
-              description={serverMessage(save.error) ?? t('products.form.save-error')}
+              description={apiErrorText(save.error, 'error.description', t, { write: true })}
               title={t('products.form.save-error-title')}
             />
           )}
@@ -127,6 +134,7 @@ export function ProductGeneralForm({ product, readOnly, onDone }: ProductGeneral
         </Button>
         {!readOnly && (
           <Button
+            data-tour={!changed || save.isPending ? undefined : TOUR_ANCHORS.editorActions}
             disabled={!changed || save.isPending}
             focusableWhenDisabled={save.isPending}
             form={FORM_ID}

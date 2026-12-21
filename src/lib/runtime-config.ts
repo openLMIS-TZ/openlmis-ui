@@ -1,19 +1,32 @@
 import { create } from 'zustand';
 
 type RuntimeConfig = {
+  reportingModules?: string[];
+  supersetUrl?: string;
+  legacySupersetUrl?: string;
+  legacyUiUrl?: string;
   defaultIssueReasonId?: string;
   defaultReceiveReasonId?: string;
   kitUnpackReasonId?: string;
   unpackedFromKitReasonId?: string;
   authServerClientId?: string;
   authServerClientSecret?: string;
+  dataImportMaxBytes?: number;
   featureFlags: Record<string, unknown>;
 };
+
+const DEFAULT_DATA_IMPORT_MAX_BYTES = 1_024_000;
 
 const useRuntimeConfigStore = create<RuntimeConfig>(() => ({ featureFlags: {} }));
 
 function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value ? value : undefined;
+}
+
+function asPositiveWholeNumber(value: unknown): number | undefined {
+  const text = String(value).trim();
+  const number = Number(text);
+  return /^\d+$/.test(text) && Number.isSafeInteger(number) && number > 0 ? number : undefined;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -33,19 +46,32 @@ export async function loadRuntimeConfig(): Promise<void> {
     const {
       authServerClientId,
       authServerClientSecret,
+      dataImportMaxBytes,
       defaultIssueReasonId,
       defaultReceiveReasonId,
       kitUnpackReasonId,
       unpackedFromKitReasonId,
       featureFlags,
+      reportingModules,
+      supersetUrl,
+      legacySupersetUrl,
+      legacyUiUrl,
     } = parsed as Record<string, unknown>;
     useRuntimeConfigStore.setState({
+      reportingModules: asString(reportingModules)
+        ?.split(',')
+        .map((module) => module.trim())
+        .filter((module) => /^[a-zA-Z][\w-]*$/.test(module)),
+      supersetUrl: asString(supersetUrl),
+      legacySupersetUrl: asString(legacySupersetUrl),
+      legacyUiUrl: asString(legacyUiUrl),
       defaultIssueReasonId: asString(defaultIssueReasonId),
       defaultReceiveReasonId: asString(defaultReceiveReasonId),
       kitUnpackReasonId: asString(kitUnpackReasonId),
       unpackedFromKitReasonId: asString(unpackedFromKitReasonId),
       authServerClientId: asString(authServerClientId),
       authServerClientSecret: asString(authServerClientSecret),
+      dataImportMaxBytes: asPositiveWholeNumber(dataImportMaxBytes),
       featureFlags: asRecord(featureFlags),
     });
   } catch {
@@ -62,8 +88,27 @@ export function getAuthClientCredentials(): { clientId?: string; clientSecret?: 
   };
 }
 
+export function getDataImportMaxBytes(): number {
+  return useRuntimeConfigStore.getState().dataImportMaxBytes ?? DEFAULT_DATA_IMPORT_MAX_BYTES;
+}
+
 export function getDeploymentFlags(): Record<string, unknown> {
   return useRuntimeConfigStore.getState().featureFlags;
+}
+
+export function getReportingModules(): string[] {
+  const modules = useRuntimeConfigStore.getState().reportingModules;
+  return modules?.length ? [...new Set(modules)] : ['common', 'requisitions'];
+}
+
+export function getSupersetUrl(mode: 'embedded' | 'legacy'): string | undefined {
+  const { supersetUrl, legacySupersetUrl } = useRuntimeConfigStore.getState();
+  return mode === 'legacy' ? (legacySupersetUrl ?? supersetUrl) : supersetUrl;
+}
+
+export function useLegacyUiUrl(): string | undefined {
+  const configured = useRuntimeConfigStore((state) => state.legacyUiUrl);
+  return configured || asString(import.meta.env.VITE_LEGACY_UI_URL);
 }
 
 export function useDeploymentFlags(): Record<string, unknown> {

@@ -1,11 +1,10 @@
-import { isAxiosError } from 'axios';
 import { AlertCircleIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '@/components/app-shell/load-error';
 import { useOfflineFailure } from '@/components/app-shell/offline-notice';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
-import { FieldLabelText } from '@/components/form/form-fields';
+import { FieldLabelText } from '@/components/form/field-frame';
 import {
   FormDialogCancel,
   FormDialogDescription,
@@ -18,20 +17,6 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** The server's own message when it sent one, e.g. that a username is taken. */
-export function serverMessage(error: unknown): string | undefined {
-  if (!isAxiosError(error)) return undefined;
-  const message = (error.response?.data as { message?: unknown } | undefined)?.message;
-  return typeof message === 'string' && message ? message : undefined;
-}
-
-/** The key of the server's message, e.g. `cce.error.file.empty`, when it sent one. */
-export function serverMessageKey(error: unknown): string | undefined {
-  if (!isAxiosError(error)) return undefined;
-  const key = (error.response?.data as { messageKey?: unknown } | undefined)?.messageKey;
-  return typeof key === 'string' && key ? key : undefined;
-}
-
 type ErrorAlertProps = {
   title: string;
   description: ReactNode;
@@ -39,6 +24,7 @@ type ErrorAlertProps = {
 };
 
 export function ErrorAlert({ title, description, action }: ErrorAlertProps) {
+  if (description === null) return null;
   return (
     <Alert variant="destructive">
       <AlertCircleIcon />
@@ -103,6 +89,8 @@ type FieldSkeletonProps = {
   description?: string;
   /** `textarea` for the taller box of a multi-line field. */
   control?: 'input' | 'textarea';
+  /** `lg` for 36px page-level controls. */
+  size?: 'default' | 'lg';
 };
 
 /** The field's real label and help text around a placeholder input, since only the value is still loading. */
@@ -111,13 +99,18 @@ export function FieldSkeleton({
   required = false,
   description,
   control = 'input',
+  size = 'default',
 }: FieldSkeletonProps) {
   return (
-    <Field spacing="tight">
+    <Field aria-busy spacing="tight">
       <FieldLabel>
         <FieldLabelText label={label} required={required} />
       </FieldLabel>
-      <div className={control === 'textarea' ? 'h-16 w-full' : 'h-8 w-full'}>
+      <div
+        className={
+          control === 'textarea' ? 'h-16 w-full' : size === 'lg' ? 'h-9 w-full' : 'h-8 w-full'
+        }
+      >
         <Skeleton fill />
       </div>
       {description && <FieldDescription>{description}</FieldDescription>}

@@ -1,15 +1,21 @@
 {
+  "reportingModules": "${REPORTING_SERVICES}",
+  "supersetUrl": "${SUPERSET_URL}",
+  "legacySupersetUrl": "${LEGACY_SUPERSET_URL}",
+  "legacyUiUrl": "${LEGACY_UI_URL}",
   "defaultIssueReasonId": "${DEFAULT_ISSUE_REASON_ID}",
   "defaultReceiveReasonId": "${DEFAULT_RECEIVE_REASON_ID}",
   "kitUnpackReasonId": "${KIT_UNPACK_REASON_ID}",
   "unpackedFromKitReasonId": "${UNPACKED_FROM_KIT_REASON_ID}",
   "authServerClientId": "${AUTH_SERVER_CLIENT_ID}",
   "authServerClientSecret": "${AUTH_SERVER_CLIENT_SECRET}",
+  "dataImportMaxBytes": "${DATA_IMPORT_MAX_BYTES}",
   "featureFlags": {
     "CATCHMENT_POPULATION_CALC_AUTO": "${CATCHMENT_POPULATION_CALC_AUTO}",
     "BATCH_APPROVE_SCREEN": "${BATCH_APPROVE_SCREEN}",
     "DEFAULT_QUANTITY_UNIT": "${DEFAULT_QUANTITY_UNIT}",
     "GS1_SCANNING": "${GS1_SCANNING}",
+    "ONBOARDING": "${ONBOARDING}",
     "QUANTITY_UNIT_OPTION": "${QUANTITY_UNIT_OPTION}",
     "SHOW_REQUISITION_LESS_ORDER": "${SHOW_REQUISITION_LESS_ORDER}",
     "SYSTEM_SETTINGS": "${SYSTEM_SETTINGS}"

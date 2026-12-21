@@ -44,6 +44,10 @@ import { httpError } from '@/test-utils/http-error';
 import { offlineAccessFixture } from '@/test-utils/offline-access';
 
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
+vi.mock('@/lib/locale-settings-api', () => ({
+  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
+}));
+
 vi.mock('@/features/reference-data/api/api', () => ({
   fetchUserRecord: vi.fn(),
   fetchUserPrograms: vi.fn(),
@@ -51,7 +55,6 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchOrderablesByIds: vi.fn(),
   fetchLotsByIds: vi.fn(),
   storedTimeZone: () => 'UTC',
-  fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'UTC' })),
 }));
 vi.mock('@/features/stock-on-hand/api/api', () => ({
   fetchStockCardSummaries: vi.fn(),
@@ -117,6 +120,7 @@ function renderRoute(
     validateSearch: Route.options.validateSearch as never,
     loaderDeps: Route.options.loaderDeps as never,
     loader: Route.options.loader as never,
+    staticData: Route.options.staticData,
     component: Route.options.component as never,
     pendingComponent: Route.options.pendingComponent as never,
   });
@@ -643,7 +647,10 @@ describe('stock on hand page', () => {
   it('tells the user when printing fails, with the server message', async () => {
     const user = userEvent.setup();
     vi.mocked(fetchStockOnHandReport).mockRejectedValue(
-      httpError(403, { message: 'Permission check failed.' }),
+      httpError(403, {
+        messageKey: 'referenceData.error.unauthorized',
+        message: 'Permission check failed.',
+      }),
     );
     renderRoute(appliedPath());
 
@@ -698,7 +705,7 @@ describe('stock on hand page', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('stock-on-hand.print-error-title', {
-        description: 'stock-on-hand.print-error',
+        description: 'error.description',
       }),
     );
   });

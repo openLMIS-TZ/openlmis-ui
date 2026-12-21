@@ -9,7 +9,9 @@ export const queryKeys = {
   appConfiguration: createQueryKeys('appConfiguration'),
   auth: createQueryKeys('auth'),
   availableRequisitionColumns: createQueryKeys('availableRequisitionColumns'),
+  buq: createQueryKeys('buq'),
   catalogItems: createQueryKeys('catalogItems'),
+  dashboardReports: createQueryKeys('dashboardReports'),
   facilities: createQueryKeys('facilities'),
   facilityOperators: createQueryKeys('facilityOperators'),
   facilityTypeApprovedProducts: createQueryKeys('facilityTypeApprovedProducts'),
@@ -20,6 +22,11 @@ export const queryKeys = {
   inventoryItems: createQueryKeys('inventoryItems'),
   localeSettings: createQueryKeys('localeSettings'),
   lots: createQueryKeys('lots'),
+  oneNetwork: {
+    status: ['oneNetwork', 'status'] as const,
+    switch: ['oneNetwork', 'switch'] as const,
+    unconfirmed: ['oneNetwork', 'unconfirmed'] as const,
+  },
   orderableDisplayCategories: createQueryKeys('orderableDisplayCategories'),
   orderables: createQueryKeys('orderables'),
   orders: createQueryKeys('orders'),
@@ -30,9 +37,13 @@ export const queryKeys = {
   processingSchedules: createQueryKeys('processingSchedules'),
   profile: createQueryKeys('profile'),
   programs: createQueryKeys('programs'),
+  proofsOfDelivery: createQueryKeys('proofsOfDelivery'),
   reasons: createQueryKeys('reasons'),
   rejectionReasonCategories: createQueryKeys('rejectionReasonCategories'),
   rejectionReasons: createQueryKeys('rejectionReasons'),
+  reportCategories: createQueryKeys('reportCategories'),
+  reportParameterOptions: createQueryKeys('reportParameterOptions'),
+  reportTemplates: createQueryKeys('reportTemplates'),
   requisitions: createQueryKeys('requisitions'),
   requisitionGroups: createQueryKeys('requisitionGroups'),
   requisitionTemplates: createQueryKeys('requisitionTemplates'),
@@ -46,8 +57,14 @@ export const queryKeys = {
   supplyLines: createQueryKeys('supplyLines'),
   supervisoryNodes: createQueryKeys('supervisoryNodes'),
   supplyPartners: createQueryKeys('supplyPartners'),
+  systemNotifications: createQueryKeys('systemNotifications'),
   tradeItems: createQueryKeys('tradeItems'),
-  users: createQueryKeys('users'),
+  users: {
+    ...createQueryKeys('users'),
+    lists: ['users', 'list'] as const,
+    matches: ['users', 'matches'] as const,
+    every: ['users', 'every'] as const,
+  },
   validDestinations: createQueryKeys('validDestinations'),
   validReasons: createQueryKeys('validReasons'),
   validSources: createQueryKeys('validSources'),
@@ -78,3 +95,9 @@ export const homeStockBundleKeys = {
   reasons: (filter: Record<string, unknown>) =>
     [...queryKeys.validReasons.list(filter), 'home-stock-bundle'] as const,
 };
+
+export const homeReportQueryKey = (userId?: string) =>
+  queryKeys.dashboardReports.list({
+    showOnHomePage: true,
+    ...(userId === undefined ? {} : { userId }),
+  });

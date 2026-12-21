@@ -5,7 +5,7 @@ import {
   useSuspenseQueries,
   useSuspenseQuery,
 } from '@tanstack/react-query';
-import { createFileRoute, type ErrorComponentProps, useRouter } from '@tanstack/react-router';
+import { createFileRoute, type ErrorComponentProps, Link, useRouter } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 import { ClipboardListIcon, PrinterIcon } from 'lucide-react';
 import {
@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
+import { RecordError } from '@/components/app-shell/record-error';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
 import { toDateValue } from '@/components/form/date-value';
 import { ActionTooltip } from '@/components/shared/action-tooltip';
@@ -87,7 +88,6 @@ import {
   RequisitionCopyContext,
   RequisitionCopyNotice,
 } from '@/features/requisitions/components/requisition-copy-notice';
-import { RequisitionError } from '@/features/requisitions/components/requisition-error';
 import { RequisitionFooter } from '@/features/requisitions/components/requisition-footer';
 import { RequisitionHeader } from '@/features/requisitions/components/requisition-header';
 import { RequisitionMergeDialog } from '@/features/requisitions/components/requisition-merge-dialog';
@@ -120,7 +120,7 @@ import {
   RequisitionRetryConflict,
   toRequisitionFailure,
 } from '@/features/requisitions/lib/failure';
-import { buildLines, filterLines } from '@/features/requisitions/lib/lines';
+import { buildLines, filterLines, skippedLineIds } from '@/features/requisitions/lib/lines';
 import {
   prepareRequisitionAccess,
   requisitionNodesOptions,
@@ -153,12 +153,15 @@ import { useQuantityUnit } from '@/hooks/use-quantity-unit';
 import { useReloadForUser } from '@/hooks/use-reload-for-user';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
-import { queryKeys } from '@/lib/key-factory';
+import { isSilentApiError } from '@/lib/api-error';
+import { DraftConflictError } from '@/lib/draft-store';
+import { deviceQueryKey, queryKeys } from '@/lib/key-factory';
 import { LocalDataUnavailableError, onlineOrDevice, requireOnline } from '@/lib/local-data';
 import { isDeviceAccess } from '@/lib/offline-access';
 import { isOnline, useOnline } from '@/lib/online';
 import { openReport } from '@/lib/open-report';
 import { randomId } from '@/lib/random-id';
+import { reportApiError } from '@/lib/report-error';
 import { REQUISITION_STATUS, REQUISITION_STATUSES } from '@/lib/requisition-status';
 import { revealField } from '@/lib/reveal-field';
 import { RIGHTS } from '@/lib/rights';
@@ -207,6 +210,7 @@ let shownRequisitionId: string | undefined;
 export const Route = createFileRoute('/(protected)/_protected/requisitions/view_/$requisitionId')({
   validateSearch: searchSchema,
   staticData: {
+    rights: [RIGHTS.requisitionView],
     crumbKey: 'requisitions.requisition',
     crumbParentSearch: (search) => requisitionSearchSchema.parse(search),
   },
@@ -261,7 +265,7 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/view_
         throw error;
       })) ?? [];
     if (!userId || userChanged() || !access || !record) return;
-    if (needsUnskipSetting(record)) queryClient.prefetchQuery(unskipSettingOptions());
+    queryClient.prefetchQuery(unskipSettingOptions());
     queryClient.prefetchQuery(requisitionStatusMessagesOptions(record.id));
     queryClient.prefetchQuery(facilityOptions(record.facility.id));
     const [products, approvedProducts, period, currency, program] = requisitionGridQueries(record);
@@ -293,12 +297,37 @@ export const Route = createFileRoute('/(protected)/_protected/requisitions/view_
   errorComponent: DetailError,
 });
 
+function RequisitionWorkspace({
+  heading,
+  actions,
+  children,
+}: {
+  heading: ReactNode;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Workspace width="wide">
+      <WorkspaceHeader>
+        {heading}
+        <WorkspaceActions>{actions}</WorkspaceActions>
+      </WorkspaceHeader>
+      <WorkspaceContent>{children}</WorkspaceContent>
+    </Workspace>
+  );
+}
+
+function requisitionDetailKey(id: string) {
+  const key = queryKeys.requisitions.detail(id);
+  return isOnline() ? key : deviceQueryKey(key);
+}
+
 function RequisitionPage() {
   const data = Route.useLoaderData();
   const quantity = useQuantityUnit();
   const userId = useReloadForUser(
     data?.userId,
-    requisitionOptions(Route.useParams().requisitionId).queryKey,
+    requisitionDetailKey(Route.useParams().requisitionId),
   );
   if (!data || data.userId !== userId) return null;
   return (
@@ -338,8 +367,8 @@ function RequisitionReadShell({
   );
   return (
     <>
-      <Workspace width="wide">
-        <WorkspaceHeader>
+      <RequisitionWorkspace
+        heading={
           <QueryBoundary
             resetKey={record.id}
             errorComponent={SectionError}
@@ -347,58 +376,55 @@ function RequisitionReadShell({
           >
             <RequisitionHeading record={record} />
           </QueryBoundary>
-          <WorkspaceActions>
-            <PrintPending />
-          </WorkspaceActions>
-        </WorkspaceHeader>
-        <WorkspaceContent>
-          <div className="flex flex-col gap-4">
-            <RequisitionCopyNotice
-              representation="single"
-              local={isDeviceAccess(record)}
-              id={data.record.id}
-              result={data.copyResult}
+        }
+        actions={<PrintPending />}
+      >
+        <div className="flex flex-col gap-4">
+          <RequisitionCopyNotice
+            representation="single"
+            local={isDeviceAccess(record)}
+            id={data.record.id}
+            result={data.copyResult}
+          />
+          <QueryBoundary
+            resetKey={record.id}
+            errorComponent={SectionError}
+            pendingFallback={<RequisitionHeaderSkeleton record={record} />}
+          >
+            <RequisitionHeader record={record} />
+          </QueryBoundary>
+          <QueryBoundary
+            resetKey={record.id}
+            errorComponent={SectionError}
+            pendingFallback={
+              <RequisitionCommentsSkeleton record={record} canComment={pending.policy.comments} />
+            }
+          >
+            <RequisitionComments
+              record={record}
+              pending
+              canComment={pending.policy.comments}
+              history={search.history}
+              rejection={search.rejection}
+              onHistory={() => void openDialog({ history: true })}
+              onRejection={() => void openDialog({ rejection: true })}
+              onClose={closeDialog}
             />
-            <QueryBoundary
-              resetKey={record.id}
-              errorComponent={SectionError}
-              pendingFallback={<RequisitionHeaderSkeleton record={record} />}
-            >
-              <RequisitionHeader record={record} />
-            </QueryBoundary>
-            <QueryBoundary
-              resetKey={record.id}
-              errorComponent={SectionError}
-              pendingFallback={
-                <RequisitionCommentsSkeleton record={record} canComment={pending.policy.comments} />
-              }
-            >
-              <RequisitionComments
-                record={record}
-                pending
-                canComment={pending.policy.comments}
-                history={search.history}
-                rejection={search.rejection}
-                onHistory={() => void openDialog({ history: true })}
-                onRejection={() => void openDialog({ rejection: true })}
-                onClose={closeDialog}
-              />
-            </QueryBoundary>
-            {children ?? (
-              <RequisitionTabsPending
-                record={record}
-                tab={search.tab}
-                showNonFullSupply={pending.showNonFullSupply}
-                editing={pending.editing}
-                supplyingStock={pending.supplyingStock}
-                unit={quantity.unit}
-                canSwitch={quantity.canSwitch}
-                hideSkipped={hidesSkipped(record.template, search.tab)}
-              />
-            )}
-          </div>
-        </WorkspaceContent>
-      </Workspace>
+          </QueryBoundary>
+          {children ?? (
+            <RequisitionTabsPending
+              record={record}
+              tab={search.tab}
+              search={{ product: search.product, skipped: search.skipped }}
+              showNonFullSupply={pending.showNonFullSupply}
+              editing={pending.editing}
+              supplyingStock={pending.supplyingStock}
+              unit={quantity.unit}
+              canSwitch={quantity.canSwitch}
+            />
+          )}
+        </div>
+      </RequisitionWorkspace>
       <RequisitionPendingFooter policy={pending.policy} />
     </>
   );
@@ -415,6 +441,17 @@ function lifecycleLanded(kind: EditorAction, fresh: RequisitionRecord, node?: st
 }
 
 class PatientsPayloadError extends Error {}
+
+function reportRequisitionActionError(error: unknown) {
+  if (
+    !(
+      error instanceof DraftConflictError ||
+      error instanceof RequisitionRetryConflict ||
+      error instanceof ApprovalInProgress
+    )
+  )
+    reportApiError(error);
+}
 
 function RequisitionBody({
   data,
@@ -480,7 +517,7 @@ function RequisitionBody({
   const finished = useRef(false);
   const [attempt] = useState(createRequisitionActionAttempt);
   const [busy, setBusy] = useState(false);
-  const [synced, setSynced] = useState(false);
+  const [refreshingSaved, setRefreshingSaved] = useState(false);
   const uncertain = useRef<{
     kind: 'submit' | 'submitAndAuthorize' | 'authorize' | 'approve' | 'reject';
     node?: string | null;
@@ -530,7 +567,6 @@ function RequisitionBody({
     setServerStatus(null);
     updateUncertain(null);
     refreshPending.current = false;
-    setSynced(false);
     if (!keepKey) attempt.key = randomId();
     return fresh;
   };
@@ -543,7 +579,6 @@ function RequisitionBody({
     editor.form.setFieldValue('draft', next);
     editor.device.write(next, saved);
     setRecord(saved);
-    setSynced(true);
     latest.current = { record: saved, editor };
     refreshPending.current = false;
     queryClient.setQueryData(requisitionOptions(saved.id).queryKey, saved);
@@ -697,15 +732,19 @@ function RequisitionBody({
     const refresh = refreshSaved();
     if (refreshMode === 'wait') return refresh;
     savedRefresh.current = refresh;
+    setRefreshingSaved(true);
     void refresh.catch((error: unknown) => {
-      if (scope === getSessionScope()) setFailure(toRequisitionFailure(error));
+      if (scope !== getSessionScope() || isSilentApiError(error)) return;
+      reportRequisitionActionError(error);
+      setFailure(toRequisitionFailure(error, false));
     });
     void refresh
       .finally(() => {
-        if (savedRefresh.current === refresh) savedRefresh.current = undefined;
+        if (savedRefresh.current !== refresh) return;
+        savedRefresh.current = undefined;
+        setRefreshingSaved(false);
       })
       .catch(() => undefined);
-    setSynced(true);
     return response;
   };
   const mutation = useSessionMutation({
@@ -989,7 +1028,8 @@ function RequisitionBody({
     } catch (error) {
       if (!mutation.isCurrent()) return false;
       setAction(null);
-      if (error instanceof PatientsPayloadError) return false;
+      if (error instanceof PatientsPayloadError || isSilentApiError(error)) return false;
+      reportRequisitionActionError(error);
       const failure =
         uncertain.current && isApprovalKind(uncertain.current.kind)
           ? { kind: 'reconciling' as const }
@@ -1013,8 +1053,9 @@ function RequisitionBody({
             return mutation.isCurrent();
           }
         } catch (recoveryError) {
-          if (!mutation.isCurrent()) return false;
-          setFailure(toRequisitionFailure(recoveryError));
+          if (!mutation.isCurrent() || isSilentApiError(recoveryError)) return false;
+          reportRequisitionActionError(recoveryError);
+          setFailure(toRequisitionFailure(recoveryError, false));
           return false;
         }
       }
@@ -1048,7 +1089,7 @@ function RequisitionBody({
     successTitle: t('requisitions.requisition.printed-title'),
     successDescription: t('requisitions.requisition.printed'),
     errorTitle: t('requisitions.requisition.print-error-title'),
-    errorDescription: t('requisitions.requisition.print-error'),
+    errorDescription: t('error.description'),
     refusedDescription: t('requisitions.requisition.print-refused'),
   });
   const pending = busy || print.isPending;
@@ -1084,7 +1125,7 @@ function RequisitionBody({
     );
   }, [data.record, data.accessEpoch, record, dirty, editor]);
   const guard = useDiscardGuard(dirty, {
-    pending,
+    pending: pending || (refreshingSaved && !editor.device.deviceAvailable),
     allowLeave: () => finished.current,
     flushBeforeLeave: editor.device.deviceAvailable
       ? async () => {
@@ -1211,148 +1252,139 @@ function RequisitionBody({
         failure: copyFailure,
       }}
     >
-      <Workspace width="wide">
-        <WorkspaceHeader>
-          <RequisitionHeading record={record} />
-          <WorkspaceActions>
-            <RequisitionPrint
-              print={print}
-              disabled={editingBlocked || !!serverStatus || editor.locked}
-            />
-          </WorkspaceActions>
-        </WorkspaceHeader>
-        <WorkspaceContent>
-          <RequisitionCopyNotice
-            representation="single"
-            local={isDeviceAccess(record)}
-            id={record.id}
-            result={copyResult}
-            failure={copyFailure}
+      <RequisitionWorkspace
+        heading={<RequisitionHeading record={record} />}
+        actions={
+          <RequisitionPrint
+            print={print}
+            disabled={editingBlocked || !!serverStatus || editor.locked}
           />
-          {serverStatus && (
-            <Alert variant="info">
-              <AlertTitle>{t('requisitions.edit.key-used-title')}</AlertTitle>
-              <AlertDescription>
-                {t('requisitions.edit.error.key-used')}{' '}
-                {t(REQUISITION_STATUS[serverStatus].labelKey)}
-              </AlertDescription>
-              <AlertAction>
-                <RequisitionUpdate
-                  tone="info"
-                  pending={pending}
-                  onUpdate={() => {
-                    setFailure(null);
-                    setAction('update');
+        }
+      >
+        <RequisitionCopyNotice
+          representation="single"
+          local={isDeviceAccess(record)}
+          id={record.id}
+          result={copyResult}
+          failure={copyFailure}
+        />
+        {serverStatus && (
+          <Alert variant="info">
+            <AlertTitle>{t('requisitions.edit.key-used-title')}</AlertTitle>
+            <AlertDescription>
+              {t('requisitions.edit.error.key-used')} {t(REQUISITION_STATUS[serverStatus].labelKey)}
+            </AlertDescription>
+            <AlertAction>
+              <RequisitionUpdate
+                tone="info"
+                pending={pending}
+                onUpdate={() => {
+                  setFailure(null);
+                  setAction('update');
+                }}
+              />
+            </AlertAction>
+          </Alert>
+        )}
+        {(editor.device.outdated || loaderOutdated) && (
+          <RequisitionOutdatedAlert>
+            <div className="flex flex-wrap gap-2">
+              <ActionTooltip reason={online ? undefined : t('offline.action-description')}>
+                <Button
+                  variant="warning"
+                  disabled={pending || !online}
+                  focusableWhenDisabled={!online}
+                  onClick={() => {
+                    needsReconcile.current = true;
+                    void run('sync');
                   }}
-                />
-              </AlertAction>
-            </Alert>
-          )}
-          {synced && !dirty && (
-            <p role="note" className="text-muted-foreground text-sm">
-              {t('requisitions.edit.synced-title')}
-            </p>
-          )}
-          {(editor.device.outdated || loaderOutdated) && (
-            <RequisitionOutdatedAlert>
-              <div className="flex flex-wrap gap-2">
-                <ActionTooltip reason={online ? undefined : t('offline.action-description')}>
-                  <Button
-                    variant="warning"
-                    disabled={pending || !online}
-                    focusableWhenDisabled={!online}
-                    onClick={() => {
-                      needsReconcile.current = true;
-                      void run('sync');
-                    }}
-                  >
-                    {t('requisitions.merge.recover')}
-                  </Button>
-                </ActionTooltip>
-                <RequisitionUpdate
-                  tone="warning"
-                  pending={pending}
-                  onUpdate={() => {
-                    setFailure(null);
-                    setAction('update');
-                  }}
-                />
-              </div>
-            </RequisitionOutdatedAlert>
-          )}
+                >
+                  {t('requisitions.merge.recover')}
+                </Button>
+              </ActionTooltip>
+              <RequisitionUpdate
+                tone="warning"
+                pending={pending}
+                onUpdate={() => {
+                  setFailure(null);
+                  setAction('update');
+                }}
+              />
+            </div>
+          </RequisitionOutdatedAlert>
+        )}
 
-          <div className="flex flex-col gap-4">
-            <QueryBoundary
-              resetKey={record.id}
-              errorComponent={SectionError}
-              pendingFallback={<RequisitionHeaderSkeleton record={record} />}
-            >
-              <RequisitionHeader record={record} />
-            </QueryBoundary>
-            <QueryBoundary
-              resetKey={record.id}
-              errorComponent={SectionError}
-              pendingFallback={
-                <RequisitionCommentsSkeleton record={record} canComment={policy.comments} />
-              }
-            >
-              <RequisitionComments
-                pending={editingBlocked || editor.locked}
-                editor={policy.comments ? editor : undefined}
+        <div className="flex flex-col gap-4">
+          <QueryBoundary
+            resetKey={record.id}
+            errorComponent={SectionError}
+            pendingFallback={<RequisitionHeaderSkeleton record={record} />}
+          >
+            <RequisitionHeader record={record} />
+          </QueryBoundary>
+          <QueryBoundary
+            resetKey={record.id}
+            errorComponent={SectionError}
+            pendingFallback={
+              <RequisitionCommentsSkeleton record={record} canComment={policy.comments} />
+            }
+          >
+            <RequisitionComments
+              pending={editingBlocked || editor.locked}
+              editor={policy.comments ? editor : undefined}
+              record={record}
+              history={search.history}
+              rejection={search.rejection}
+              comment={search.comment}
+              onHistory={() => void openDialog({ history: true })}
+              onRejection={() => void openDialog({ rejection: true })}
+              onComment={() => void openDialog({ comment: true })}
+              onClose={closeDialog}
+            />
+          </QueryBoundary>
+          <QueryBoundary
+            resetKey={record.id}
+            errorComponent={SectionError}
+            pendingFallback={
+              <RequisitionTabsPending
                 record={record}
-                history={search.history}
-                rejection={search.rejection}
-                comment={search.comment}
-                onHistory={() => void openDialog({ history: true })}
-                onRejection={() => void openDialog({ rejection: true })}
-                onComment={() => void openDialog({ comment: true })}
-                onClose={closeDialog}
-              />
-            </QueryBoundary>
-            <QueryBoundary
-              resetKey={record.id}
-              errorComponent={SectionError}
-              pendingFallback={
-                <RequisitionTabsPending
-                  record={record}
-                  tab={search.tab}
-                  showNonFullSupply={!!program.showNonFullSupplyTab}
-                  editing={{ ...policy, deviceAvailable: editor.device.deviceAvailable }}
-                  supplyingStock={
-                    policy.approver &&
-                    !!record.template.columnsMap.supplyingFacilityStockOnHand?.isDisplayed
-                  }
-                  unit={unit}
-                  hideSkipped={hidesSkipped(record.template, search.tab)}
-                  canSwitch={canSwitch}
-                />
-              }
-            >
-              <RequisitionPolicyTabs
-                data={{ ...data, record: gridRecord }}
-                policy={policy}
-                pending={editingBlocked}
-                editor={editor}
-                onAddProduct={() => void openDialog({ addProduct: true })}
-                unit={unit}
-                setUnit={setUnit}
-                canSwitch={canSwitch}
                 tab={search.tab}
-                onTabChange={(tab) =>
-                  updateSearch({
-                    tab: tab === defaultRequisitionTab(record.template) ? undefined : tab,
-                    detailPage: undefined,
-                  })
+                search={{ product: search.product, skipped: search.skipped }}
+                showNonFullSupply={!!program.showNonFullSupplyTab}
+                editing={{ ...policy, deviceAvailable: editor.device.deviceAvailable }}
+                supplyingStock={
+                  policy.approver &&
+                  !!record.template.columnsMap.supplyingFacilityStockOnHand?.isDisplayed
                 }
-                search={search}
-                onSearchChange={updateSearch}
-                onAdjustments={onAdjustments}
-                onCloseAdjustments={closeDialog}
+                unit={unit}
+                canSwitch={canSwitch}
               />
-            </QueryBoundary>
-          </div>
-        </WorkspaceContent>
-      </Workspace>
+            }
+          >
+            <RequisitionPolicyTabs
+              data={{ ...data, record: gridRecord }}
+              policy={policy}
+              pending={editingBlocked}
+              editor={editor}
+              onAddProduct={() => void openDialog({ addProduct: true })}
+              unit={unit}
+              setUnit={setUnit}
+              canSwitch={canSwitch}
+              tab={search.tab}
+              onTabChange={(tab) =>
+                updateSearch({
+                  tab: tab === defaultRequisitionTab(record.template) ? undefined : tab,
+                  detailPage: undefined,
+                })
+              }
+              search={search}
+              onSearchChange={updateSearch}
+              onAdjustments={onAdjustments}
+              onCloseAdjustments={closeDialog}
+            />
+          </QueryBoundary>
+        </div>
+      </RequisitionWorkspace>
       <RequisitionFooter
         policy={policy}
         pending={pending}
@@ -1478,10 +1510,17 @@ function RequisitionBody({
             }
             if (!target) return;
             const tab = target.fullSupply ? 'fullSupply' : 'nonFullSupply';
-            const lines = filterLines(
-              currentLines().filter((model) => model.fullSupply === target.fullSupply),
-              { hideSkipped: hidesSkipped(record.template, tab) },
+            document.dispatchEvent(
+              new CustomEvent('requisition-lines-refresh', {
+                detail: { requisitionId: record.id },
+              }),
             );
+            const tabLines = currentLines().filter(
+              (model) => model.fullSupply === target.fullSupply,
+            );
+            const lines = filterLines(tabLines, {
+              hidden: hidesSkipped(record.template, tab) ? skippedLineIds(tabLines) : undefined,
+            });
             const page =
               Math.floor(
                 lines.findIndex((model) => model.line.id === target.id) / (search.detailSize ?? 10),
@@ -1642,6 +1681,8 @@ function RequisitionPolicyTabs({
             approver: policy.approver,
             patientsEditable: policy.patientsEditable,
             skipLines: policy.skipLines,
+            skippedFilter: policy.skippedFilter,
+            productFilter: policy.productFilter,
             addFullSupplyProduct: policy.addFullSupplyProduct,
             addNonFullSupplyProduct: policy.addNonFullSupplyProduct,
           }
@@ -1654,6 +1695,8 @@ function RequisitionPolicyTabs({
       policy.approver,
       policy.patientsEditable,
       policy.skipLines,
+      policy.skippedFilter,
+      policy.productFilter,
       policy.addFullSupplyProduct,
       policy.addNonFullSupplyProduct,
     ],
@@ -1742,11 +1785,8 @@ function useRequisitionPolicy(data: RequisitionData) {
           ),
         )
         .map(({ id }) => id);
-  const { data: unskip } = useQuery({
-    ...unskipSettingOptions(),
-    enabled: needsUnskipSetting(record),
-  });
-  const context = capabilityContext(record, access, program, unskip?.unskipRequisition);
+  const unskip = unskipSetting(useQuery(unskipSettingOptions()));
+  const context = capabilityContext(record, access, program, unskip);
   const policies = (currentNodes.length ? currentNodes : [undefined]).map((currentNodeId) =>
     requisitionCapabilities({ ...context, currentNodeId }),
   );
@@ -1809,17 +1849,16 @@ function PrintPending() {
   );
 }
 function RequisitionPending() {
+  const detailKey = requisitionDetailKey(Route.useParams().requisitionId);
   useReloadForUser(
     useLoginData((state) => state.referenceDataUserId),
-    requisitionOptions(Route.useParams().requisitionId).queryKey,
+    detailKey,
   );
   const queryClient = useQueryClient();
   const quantity = useQuantityUnit();
   const search = Route.useSearch();
   const userId = useLoginData((state) => state.referenceDataUserId);
-  const record = queryClient.getQueryData(
-    requisitionOptions(Route.useParams().requisitionId).queryKey,
-  );
+  const record = queryClient.getQueryData<RequisitionRecord>(detailKey);
   const permissions = userId
     ? queryClient.getQueryData(permissionsOptions(userId).queryKey)
     : undefined;
@@ -1828,30 +1867,22 @@ function RequisitionPending() {
   const pending = record && permissions && pendingPolicy(record, { permissions }, program, unskip);
   return (
     <>
-      <Workspace width="wide">
-        <WorkspaceHeader>
-          <RequisitionHeadingSkeleton />
-          <WorkspaceActions>
-            <PrintPending />
-          </WorkspaceActions>
-        </WorkspaceHeader>
-        <WorkspaceContent>
-          <div aria-busy className="flex flex-col gap-4">
-            <RequisitionHeaderSkeleton record={record} />
-            <RequisitionCommentsSkeleton record={record} canComment={pending?.policy.comments} />
-            <RequisitionTabsPending
-              record={record}
-              tab={search.tab}
-              showNonFullSupply={pending?.showNonFullSupply}
-              editing={pending?.editing}
-              supplyingStock={pending?.supplyingStock}
-              unit={quantity.unit}
-              canSwitch={quantity.canSwitch}
-              hideSkipped={!!record && hidesSkipped(record.template, search.tab)}
-            />
-          </div>
-        </WorkspaceContent>
-      </Workspace>
+      <RequisitionWorkspace heading={<RequisitionHeadingSkeleton />} actions={<PrintPending />}>
+        <div aria-busy className="flex flex-col gap-4">
+          <RequisitionHeaderSkeleton record={record} />
+          <RequisitionCommentsSkeleton record={record} canComment={pending?.policy.comments} />
+          <RequisitionTabsPending
+            record={record}
+            tab={search.tab}
+            search={{ product: search.product, skipped: search.skipped }}
+            showNonFullSupply={pending?.showNonFullSupply}
+            editing={pending?.editing}
+            supplyingStock={pending?.supplyingStock}
+            unit={quantity.unit}
+            canSwitch={quantity.canSwitch}
+          />
+        </div>
+      </RequisitionWorkspace>
       {pending && <RequisitionPendingFooter policy={pending.policy} />}
     </>
   );
@@ -1866,7 +1897,7 @@ function capabilityContext(
   record: RequisitionRecord,
   access: PendingAccess,
   program: Program | undefined,
-  unskipWhenApproving = false,
+  unskip: UnskipSetting = {},
 ) {
   const grants = access.permissions.grants
     .filter(
@@ -1883,7 +1914,7 @@ function capabilityContext(
         }
       : record.program,
     grants,
-    unskipWhenApproving,
+    ...unskip,
     approvalNodes: approvalNodesFor(access, record.program.id),
     isSplit: !!record.extraData?.originalRequisition,
   };
@@ -1892,10 +1923,10 @@ function pendingPolicy(
   record: RequisitionRecord,
   access: PendingAccess,
   program: Program | undefined,
-  unskipWhenApproving = false,
+  unskip: UnskipSetting = {},
 ) {
   const policy = requisitionCapabilities({
-    ...capabilityContext(record, access, program, unskipWhenApproving),
+    ...capabilityContext(record, access, program, unskip),
     currentNodeId: record.supervisoryNode,
   });
   const editing: PendingEditing = { ...policy, deviceAvailable: isSecureOrigin };
@@ -1918,12 +1949,34 @@ function RequisitionPendingFooter({
   if (!policy.editable) return null;
   return <RequisitionFooter policy={policy} pending disabled onAction={() => {}} />;
 }
+const BACK_LABELS = {
+  '/requisitions/initiate': 'requisitions.requisition.back-initiate',
+  '/requisitions/approve': 'requisitions.requisition.back-approve',
+  '/requisitions/view': 'requisitions.requisition.back',
+} as const;
+
 function DetailError(props: ErrorComponentProps) {
   useReloadForUser(
     useLoginData((state) => state.referenceDataUserId),
-    requisitionOptions(Route.useParams().requisitionId).queryKey,
+    requisitionDetailKey(Route.useParams().requisitionId),
   );
-  return <RequisitionError {...props} search={Route.useSearch()} />;
+  const { t } = useTranslation();
+  const router = useRouter();
+  const target = requisitionReturnTarget(router.state.location.state, Route.useSearch());
+  return (
+    <RecordError
+      {...props}
+      width="wide"
+      backLink={<Link {...target} />}
+      labels={{
+        back: t(BACK_LABELS[target.to]),
+        title: t('requisitions.requisition.error-title'),
+        description: t('requisitions.requisition.error-description'),
+        notFoundTitle: t('requisitions.requisition.not-found-title'),
+        notFoundDescription: t('requisitions.requisition.not-found-description'),
+      }}
+    />
+  );
 }
 function SectionError(props: ErrorComponentProps) {
   const { t } = useTranslation();
@@ -1936,9 +1989,16 @@ function SectionError(props: ErrorComponentProps) {
   );
 }
 
-function needsUnskipSetting(record: RequisitionRecord) {
-  return ['AUTHORIZED', 'IN_APPROVAL'].includes(record.status);
+type UnskipSetting = { unskipWhenApproving?: boolean; unskipSettingFailed?: boolean };
+function unskipSetting({
+  data,
+  isError,
+}: {
+  data?: { unskipRequisition: boolean };
+  isError: boolean;
+}): UnskipSetting {
+  return { unskipWhenApproving: data?.unskipRequisition, unskipSettingFailed: isError };
 }
 function useCachedUnskipSetting() {
-  return useQuery({ ...unskipSettingOptions(), enabled: false }).data?.unskipRequisition;
+  return unskipSetting(useQuery({ ...unskipSettingOptions(), enabled: false }));
 }

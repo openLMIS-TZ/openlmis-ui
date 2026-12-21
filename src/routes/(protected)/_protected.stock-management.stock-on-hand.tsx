@@ -31,7 +31,7 @@ import {
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
 import { permissionsOptions } from '@/features/auth/api/queries';
-import { requirePermissions } from '@/features/auth/lib/access';
+import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import {
@@ -84,6 +84,7 @@ import { isOnline, useOnline } from '@/lib/online';
 import { hasProgramGrant, type ProgramGrant, programGrants } from '@/lib/permissions';
 import type { QuantityUnit } from '@/lib/quantity';
 import type { SearchChange } from '@/lib/table-search';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { readStockOnHandOnDevice } from '@/routes/-home-stock-read';
 
 const stockPickerQueries = (userId: string, online = isOnline()) =>
@@ -100,13 +101,14 @@ const NO_DIALOGS = {} satisfies Partial<StockOnHandSearch>;
 const noop = () => {};
 
 export const Route = createFileRoute('/(protected)/_protected/stock-management/stock-on-hand')({
+  staticData: { rights: [RIGHT] },
   validateSearch: stockOnHandSearchSchema,
   // The inactive box only filters the page shown, so it never reloads.
   loaderDeps: ({ search: { includeInactive: _includeInactive, ...search } }) => ({ search }),
-  loader: async ({ context: { queryClient }, deps: { search } }) => {
+  loader: async ({ route, context: { queryClient }, deps: { search } }) => {
     queryClient.prefetchQuery(deploymentTimeZoneOptions());
     const userId = useLoginData.getState().referenceDataUserId;
-    const permissions = await requirePermissions(queryClient, RIGHT);
+    const permissions = await requireRouteRights(queryClient, route);
     if (!userId || useLoginData.getState().referenceDataUserId !== userId) return;
     const [user, programs, facilities] = stockPickerQueries(userId);
     queryClient.prefetchQuery(user);
@@ -373,13 +375,15 @@ function StockOnHandBody({
 
   return (
     <>
-      <FacilityProgramSelector
-        applied={applied}
-        programUnavailable={programUnavailable}
-        onDraftChange={setDraft}
-        onSearch={onSearch}
-        options={options}
-      />
+      <div data-tour={TOUR_ANCHORS.stockOnHandPicker}>
+        <FacilityProgramSelector
+          applied={applied}
+          programUnavailable={programUnavailable}
+          onDraftChange={setDraft}
+          onSearch={onSearch}
+          options={options}
+        />
+      </div>
       <StockOnHandOutcome
         applied={applied}
         columnView={columnView}
@@ -533,38 +537,40 @@ function StockOnHandList({
         search={search}
         unit={unit}
       />
-      <QueryBoundary
-        errorComponent={({ error, reset }) => (
-          <ListError
-            description={t('stock-on-hand.error-description')}
-            error={error}
-            reset={reset}
-            title={t('stock-on-hand.error-title')}
-          />
-        )}
-        pendingFallback={
-          <StockOnHandResultsSkeleton
+      <div className="flex flex-col gap-4" data-tour={TOUR_ANCHORS.stockOnHandResults}>
+        <QueryBoundary
+          errorComponent={({ error, reset }) => (
+            <ListError
+              description={t('stock-on-hand.error-description')}
+              error={error}
+              reset={reset}
+              title={t('stock-on-hand.error-title')}
+            />
+          )}
+          pendingFallback={
+            <StockOnHandResultsSkeleton
+              cards={columnView.cards}
+              columns={columnView.visibility}
+              search={search}
+            />
+          }
+          resetKey={JSON.stringify(query)}
+        >
+          <StockOnHandResults
+            pendingEvents={pendingEvents}
+            readOnDevice={readStockOnHandOnDevice}
             cards={columnView.cards}
+            collapsedKey={collapsedKey}
+            facilityId={selection.facilityId}
+            key={collapsedKey}
             columns={columnView.visibility}
+            onSearchChange={onSearchChange}
+            programId={selection.programId}
             search={search}
+            unit={unit}
           />
-        }
-        resetKey={JSON.stringify(query)}
-      >
-        <StockOnHandResults
-          pendingEvents={pendingEvents}
-          readOnDevice={readStockOnHandOnDevice}
-          cards={columnView.cards}
-          collapsedKey={collapsedKey}
-          facilityId={selection.facilityId}
-          key={collapsedKey}
-          columns={columnView.visibility}
-          onSearchChange={onSearchChange}
-          programId={selection.programId}
-          search={search}
-          unit={unit}
-        />
-      </QueryBoundary>
+        </QueryBoundary>
+      </div>
     </div>
   );
 }
@@ -619,15 +625,17 @@ function StockOnHandPrintButton({
       program: label(program),
     }),
     errorTitle: t('stock-on-hand.print-error-title'),
-    errorDescription: t('stock-on-hand.print-error'),
+    errorDescription: t('error.description'),
     refusedDescription: t('stock-on-hand.print-refused'),
   });
   const offline = print.offline;
   const disabledReason = print.disabledReason;
+  const disabled = offline || !page || page.totalElements === 0 || print.isPending;
   return (
     <ActionTooltip reason={disabledReason}>
       <Button
-        disabled={offline || !page || page.totalElements === 0 || print.isPending}
+        data-tour={disabled ? undefined : TOUR_ANCHORS.stockOnHandPrint}
+        disabled={disabled}
         onClick={print.print}
         focusableWhenDisabled={offline}
         aria-description={disabledReason}

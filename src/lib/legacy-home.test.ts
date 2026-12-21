@@ -8,3 +8,7 @@ it.each([
 ])('returns the parent of app base %s', (base, home) => {
   expect(legacyHome(base)).toBe(home);
 });
+
+it('uses the configured address without adding a slash', () => {
+  expect(legacyHome('/v2/', '/legacy')).toBe('/legacy');
+});

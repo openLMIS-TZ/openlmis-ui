@@ -32,8 +32,11 @@ import { Route } from '@/routes/(protected)/_protected.stock-management.transact
 import { httpError, networkError } from '@/test-utils/http-error';
 
 vi.mock('@/features/auth/api/api', () => ({ fetchPermissionStrings: vi.fn() }));
-vi.mock('@/features/reference-data/api/api', () => ({
+vi.mock('@/lib/locale-settings-api', () => ({
   fetchCurrencySettings: vi.fn(async () => ({ timeZoneId: 'Pacific/Auckland' })),
+}));
+
+vi.mock('@/features/reference-data/api/api', () => ({
   storedTimeZone: vi.fn(() => null),
   fetchUserRecord: vi.fn(),
   fetchUserPrograms: vi.fn(),
@@ -87,6 +90,7 @@ function renderRoute(path: string, renderOptions: Pick<RenderOptions, 'onCaughtE
     validateSearch: Route.options.validateSearch as never,
     loaderDeps: Route.options.loaderDeps as never,
     loader: Route.options.loader as never,
+    staticData: Route.options.staticData,
     component: Route.options.component as never,
     pendingComponent: Route.options.pendingComponent as never,
   });

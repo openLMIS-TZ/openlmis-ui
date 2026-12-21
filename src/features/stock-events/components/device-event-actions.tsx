@@ -35,6 +35,7 @@ export function DeviceEventActions({
       ? [
           {
             id: 'retry',
+            opensDialog: false,
             icon: <RotateCwIcon />,
             label: t('offline-events.retry-refused'),
             disabled: retry.pending || !canSend,
@@ -68,7 +69,11 @@ export function DeviceEventActions({
   ];
   return (
     <>
-      <RowActions actions={actions} label={t('offline-events.actions-label', { event: label })} />
+      <RowActions
+        variant="menu"
+        actions={actions}
+        label={t('offline-events.actions-label', { event: label })}
+      />
       {removing && (
         <DeviceEventRemoval
           event={removing}

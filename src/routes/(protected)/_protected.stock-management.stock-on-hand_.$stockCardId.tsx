@@ -40,7 +40,7 @@ import {
   WorkspaceIcon,
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
-import { ForbiddenError, requirePermissions } from '@/features/auth/lib/access';
+import { ForbiddenError, requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import { useLoginData } from '@/features/auth/store/login-data';
 import { deploymentTimeZoneOptions } from '@/features/reference-data/api/queries';
@@ -71,6 +71,7 @@ import { openReport } from '@/lib/open-report';
 import { hasProgramGrant } from '@/lib/permissions';
 import type { QuantityUnit } from '@/lib/quantity';
 import { withShownReversals } from '@/lib/stock-labels';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { readStockCardOnDevice } from '@/routes/-home-stock-read';
 import { stockCardAccess } from '@/routes/-stock-card-access';
 
@@ -102,21 +103,22 @@ export const Route = createFileRoute(
 )({
   validateSearch: stockCardSearchSchema,
   staticData: {
+    rights: [RIGHT],
     crumbKey: 'stock-card.crumb',
     crumbParentSearch: (search) => stockOnHandSearchSchema.parse(search),
   },
   preload: false,
-  loader: async ({ context: { queryClient }, params, cause }) => {
+  loader: async ({ route, context: { queryClient }, params, cause }) => {
     queryClient.prefetchQuery(deploymentTimeZoneOptions());
     const userId = useLoginData.getState().referenceDataUserId;
     const options = stockCardOptions(params.stockCardId, readStockCardOnDevice, isOnline(), () =>
-      stockCardAccess(queryClient),
+      stockCardAccess(queryClient, route),
     );
     const state = queryClient.getQueryState(options.queryKey);
     const userChanged = () => !userId || useLoginData.getState().referenceDataUserId !== userId;
     const [permissions, card] =
       (await Promise.all([
-        requirePermissions(queryClient, RIGHT),
+        requireRouteRights(queryClient, route),
         cause === 'stay' && !state?.error && !state?.isInvalidated
           ? queryClient.ensureQueryData(options)
           : queryClient.fetchQuery({ ...options, staleTime: 0 }),
@@ -190,7 +192,7 @@ function StockCardPage() {
           )}
           <DataTableToolbar align="end">
             {canSwitch && (
-              <div className="flex-1 @2xl/main:flex-none">
+              <div className="flex-1 @2xl/main:flex-none" data-tour={TOUR_ANCHORS.stockCardUnit}>
                 <QuantityUnitToggle unit={unit} onUnitChange={setUnit} />
               </div>
             )}
@@ -207,15 +209,17 @@ function StockCardPage() {
               />
             </DataTableCard>
           ) : (
-            <StockCardLines
-              cards={cards}
-              card={data.card}
-              search={search}
-              onSearchChange={updateSearch}
-              unit={unit}
-              columnVisibility={columnView.visibility}
-              eventSearch={eventSearch}
-            />
+            <div data-tour={TOUR_ANCHORS.stockCardLines}>
+              <StockCardLines
+                cards={cards}
+                card={data.card}
+                search={search}
+                onSearchChange={updateSearch}
+                unit={unit}
+                columnVisibility={columnView.visibility}
+                eventSearch={eventSearch}
+              />
+            </div>
           )}
         </div>
       </WorkspaceContent>
@@ -271,7 +275,7 @@ function StockCardPrint({
     successTitle: t('stock-card.printed-title'),
     successDescription: t('stock-card.printed', { product: card.orderable.fullProductName }),
     errorTitle: t('stock-card.print-error-title'),
-    errorDescription: t('stock-card.print-error'),
+    errorDescription: t('error.description'),
     refusedDescription: t('stock-card.print-refused'),
   });
   const offline = print.offline;
@@ -279,6 +283,7 @@ function StockCardPrint({
   return (
     <ActionTooltip reason={disabledReason}>
       <Button
+        data-tour={offline || print.isPending ? undefined : TOUR_ANCHORS.stockCardPrint}
         size="lg"
         disabled={offline || print.isPending}
         onClick={print.print}

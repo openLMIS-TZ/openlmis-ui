@@ -32,8 +32,8 @@ import { useInCards } from '@/components/display/card-actions';
 import { DialogNotFound } from '@/components/display/dialog-parts';
 import { TableCards, TableCardsSkeleton } from '@/components/display/table-cards';
 import { formatDateValue, formatTimestamp } from '@/components/form/date-value';
-import { DatePicker } from '@/components/form/form-fields';
 import { FormDialog } from '@/components/form-dialog/form-dialog';
+import { DateFilter } from '@/components/pickers/date-filter';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -88,6 +88,7 @@ import {
   toPaginationState,
   useTableSearchState,
 } from '@/lib/table-search';
+import { offlineEventsTab, TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const tabs = ['pending', 'errors', 'synced'] as const;
 const sharedHideable = [
@@ -288,13 +289,19 @@ export function OfflineEventsPage({
               })
             }
           >
-            <TabsList size="lg" wrap="column" aria-label={t('offline-events.tabs-label')}>
+            <TabsList
+              size="lg"
+              wrap="column"
+              aria-label={t('offline-events.tabs-label')}
+              data-tour={TOUR_ANCHORS.offlineEventsTabs}
+            >
               {tabs.map((value) => {
                 const count = local.events?.filter((event) => tabOf(event) === value).length ?? 0;
                 return (
                   <TabsTrigger
                     key={value}
                     value={value}
+                    data-tour={offlineEventsTab(value)}
                     id={`${panelId}-${value}`}
                     aria-controls={panelId}
                     aria-label={t(`offline-events.tab-${value}-label`, { count })}
@@ -339,10 +346,9 @@ export function OfflineEventsPage({
                         )
                       }
                     />
-                    <DatePicker
+                    <DateFilter
                       id="offline-events-start-date"
                       label={t('offline-events.start-date')}
-                      placeholder={t('offline-events.start-date')}
                       value={search.startDate ?? ''}
                       latest={search.endDate}
                       clearLabel={t('data-table.clear-filter', {
@@ -355,10 +361,9 @@ export function OfflineEventsPage({
                         )
                       }
                     />
-                    <DatePicker
+                    <DateFilter
                       id="offline-events-end-date"
                       label={t('offline-events.end-date')}
-                      placeholder={t('offline-events.end-date')}
                       value={search.endDate ?? ''}
                       earliest={search.startDate}
                       clearLabel={t('data-table.clear-filter', {
@@ -611,9 +616,9 @@ function OfflineEventsTable({
           ]),
       {
         id: 'actions',
-        header: '',
+        header: t('stock-events.actions'),
         cell: ({ row }) => <ActionsCell event={row.original} />,
-        meta: { className: 'w-12', skeleton: 'control' },
+        meta: { className: 'w-24', skeleton: 'control' },
       },
     ],
     [t, tab, defaultSort, i18n.language, timeZone],
@@ -757,7 +762,12 @@ function OfflineEventsTable({
           onRemoved={() => onRemoved(selected.localEventId)}
         />
       )}
-      <div ref={listRef} tabIndex={-1} className="min-w-0 outline-none">
+      <div
+        ref={listRef}
+        tabIndex={-1}
+        className="min-w-0 outline-none"
+        data-tour={TOUR_ANCHORS.offlineEventsList}
+      >
         {cards ? (
           <TableCards
             table={table}

@@ -37,6 +37,7 @@ import {
 } from '@/features/requisition-templates/lib/template-validation';
 import { orEmpty } from '@/lib/empty-value';
 import type { TemplateColumn } from '@/lib/requisition-template';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { cn } from '@/lib/utils';
 
 type Props = { form: TemplateEditorForm; column: TemplateColumn };
@@ -116,6 +117,7 @@ const DragHandle = memo(function DragHandle({
         {...attributes}
         {...listeners}
         aria-label={label}
+        data-tour={TOUR_ANCHORS.editorReorder}
       >
         <GripVerticalIcon />
       </Button>
@@ -157,7 +159,7 @@ function useColumnFields({ form, column }: Props, cards: boolean) {
     label,
     error: error && (
       <p id={errorId} className="text-destructive/80 text-sm">
-        {t(error.key, error.values)}
+        {t(error.key, error.values ?? {})}
       </p>
     ),
     display: (
@@ -235,7 +237,19 @@ function useColumnFields({ form, column }: Props, cards: boolean) {
     ),
     sourceText: source ? t(SOURCE_KEYS[source]) : '',
     periodsField: definition.name === 'averageConsumption' && (
-      <form.AppField name="numberOfPeriodsToAverage">
+      <form.AppField
+        name="numberOfPeriodsToAverage"
+        listeners={{
+          onChange: ({ fieldApi }) => {
+            if (fieldApi.state.meta.errorMap.onServer) {
+              fieldApi.setMeta((meta) => ({
+                ...meta,
+                errorMap: { ...meta.errorMap, onServer: undefined },
+              }));
+            }
+          },
+        }}
+      >
         {(field) => (
           <field.NumberField
             layout="inline"

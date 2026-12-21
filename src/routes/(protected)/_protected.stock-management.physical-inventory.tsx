@@ -14,12 +14,15 @@ import { startPhysicalInventory } from '@/features/stock-events/api/physical-inv
 import { physicalInventoryDraftOptions } from '@/features/stock-events/api/physical-inventory-queries';
 import { useReloadOnConnectivityChange } from '@/hooks/use-reload-on-connectivity-change';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
+import { apiErrorText, isApiTimeout, isSilentApiError } from '@/lib/api-error';
 import { recordLabel } from '@/lib/facility-program-selection';
 import { isOfflineError } from '@/lib/http';
 import { queryKeys } from '@/lib/key-factory';
 import { requireOnline } from '@/lib/local-data';
 import { useOnline } from '@/lib/online';
+import { reportApiError } from '@/lib/report-error';
 import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
+import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import {
   loadStockEventPrograms,
   type ProgramsTableProps,
@@ -36,10 +39,12 @@ const copy = {
   actions: 'physical-inventory.actions',
 } as const;
 
+const RIGHT = RIGHTS.stockInventoriesEdit;
+
 export const Route = createFileRoute('/(protected)/_protected/stock-management/physical-inventory')(
   {
-    loader: ({ context: { queryClient } }) =>
-      loadStockEventPrograms(queryClient, RIGHTS.stockInventoriesEdit),
+    staticData: { rights: [RIGHT] },
+    loader: ({ route, context: { queryClient } }) => loadStockEventPrograms(queryClient, route),
     pendingComponent: () => <StockEventProgramsPending copy={copy} />,
     component: PhysicalInventoryPage,
   },
@@ -49,12 +54,7 @@ function PhysicalInventoryPage() {
   useReloadOnConnectivityChange(queryKeys.physicalInventories.all);
   const { userId, permissions } = Route.useLoaderData();
   return (
-    <StockEventProgramPicker
-      userId={userId}
-      permissions={permissions}
-      copy={copy}
-      right={RIGHTS.stockInventoriesEdit}
-    >
+    <StockEventProgramPicker userId={userId} permissions={permissions} copy={copy} right={RIGHT}>
       {(table) => <ProgramsTable {...table} />}
     </StockEventProgramPicker>
   );
@@ -105,14 +105,16 @@ function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsT
         params: { programId: draft.programId },
       });
     },
-    onError: (error) =>
-      toast.error(t('physical-inventory.start-error-title'), {
-        description: t(
-          isOfflineError(error)
-            ? 'offline.action-description'
-            : 'physical-inventory.start-error-description',
-        ),
-      }),
+    onError: (error) => {
+      if (isSilentApiError(error)) return;
+      reportApiError(error);
+      const description =
+        isOfflineError(error) && !isApiTimeout(error)
+          ? t('offline.action-description')
+          : apiErrorText(error, 'error.description', t);
+      if (description !== null)
+        toast.error(t('physical-inventory.start-error-title'), { description });
+    },
   });
   const rows = programs.map((program, index) => {
     const result = drafts[index];
@@ -121,7 +123,7 @@ function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsT
       id: program.id,
       label: recordLabel(program),
       status: result.isPending ? (
-        <div className="h-4 w-20">
+        <div aria-busy className="h-4 w-20">
           <Skeleton fill />
         </div>
       ) : result.isError ? (
@@ -171,25 +173,31 @@ function ProgramsTable({ programs, hasHomeFacility, facilityId = '' }: ProgramsT
           }}
         />
       )}
-      <StockProgramPicker
-        rows={rows}
-        hasHomeFacility={hasHomeFacility}
-        statusLabel={t('physical-inventory.status')}
-        actionsLabel={t('physical-inventory.actions')}
-        onAction={(row) => {
-          const result = drafts[programs.findIndex((program) => program.id === row.id)];
-          if (result.isError) {
-            void result.refetch();
-            return;
-          }
-          if (result.data)
-            void navigate({
-              to: '/stock-management/physical-inventory/$programId',
-              params: { programId: row.id },
-            });
-          else if (online) mutation.mutate(row.id);
-        }}
-      />
+      <div
+        data-tour={
+          hasHomeFacility && rows.length ? TOUR_ANCHORS.physicalInventoryPrograms : undefined
+        }
+      >
+        <StockProgramPicker
+          rows={rows}
+          hasHomeFacility={hasHomeFacility}
+          statusLabel={t('physical-inventory.status')}
+          actionsLabel={t('physical-inventory.actions')}
+          onAction={(row) => {
+            const result = drafts[programs.findIndex((program) => program.id === row.id)];
+            if (result.isError) {
+              void result.refetch();
+              return;
+            }
+            if (result.data)
+              void navigate({
+                to: '/stock-management/physical-inventory/$programId',
+                params: { programId: row.id },
+              });
+            else if (online) mutation.mutate(row.id);
+          }}
+        />
+      </div>
     </>
   );
 }
