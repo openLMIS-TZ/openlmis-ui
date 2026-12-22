@@ -14,7 +14,7 @@ export function useLiveGridLine(model: GridModel, editing: GridEditing) {
   const calculation = editing.calculation;
   return useMemo(() => {
     if (!calculation) return { model, errors: undefined };
-    const { record, months, patients } = calculation;
+    const { record, months, days, patients } = calculation;
     const source = record.requisitionLineItems.find((line) => line.id === model.line.id);
     if (!source) return { model, errors: undefined };
     const current = applyRequisitionDraft(
@@ -31,7 +31,16 @@ export function useLiveGridLine(model: GridModel, editing: GridEditing) {
     const line = calculateLine(next, current, months, patients);
     const errors =
       changes || showAll
-        ? validateLine(next, current, months, changes, editing.editableColumns, patients, line)
+        ? validateLine(
+            next,
+            current,
+            months,
+            changes,
+            editing.editableColumns,
+            patients,
+            line,
+            days,
+          )
         : {};
     return { model: { ...next, line }, errors: Object.keys(errors).length ? errors : undefined };
   }, [model, changes, showAll, calculation, editing.editableColumns]);

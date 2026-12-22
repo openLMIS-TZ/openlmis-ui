@@ -92,6 +92,11 @@ describe('server display calculations', () => {
         .adjustedConsumption,
     ).toBe(7);
   });
+  it('counts stockout days beyond 30 a month as a complete stockout', () => {
+    expect(calculate({ totalConsumedQuantity: 7, totalStockoutDays: 31 }).adjustedConsumption).toBe(
+      7,
+    );
+  });
   it.each(['INITIATED', 'REJECTED', 'SUBMITTED'])(
     'uses requested quantity even with its column hidden in %s',
     (status) => {

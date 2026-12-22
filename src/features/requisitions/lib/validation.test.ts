@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { column, line, product, record } from '@/features/requisitions/lib/fixtures/builders';
 import { buildLines } from '@/features/requisitions/lib/lines';
 import type { RequisitionLineItem } from '@/features/requisitions/lib/requisition';
-import { validateRequisition } from '@/features/requisitions/lib/validation';
+import { periodDays, validateRequisition } from '@/features/requisitions/lib/validation';
 
 const names = [
   'beginningBalance',
@@ -23,6 +23,7 @@ function validate(
     calculated?: string[];
     hidden?: string[];
     months?: number;
+    days?: number;
   } = {},
 ) {
   const req = record({
@@ -60,6 +61,7 @@ function validate(
     ]),
     {
       monthsInPeriod: options.months ?? 1,
+      daysInPeriod: options.days,
     },
   );
 }
@@ -129,6 +131,20 @@ it('limits stockout days to the period and non-full validation to its subset', (
   expect(
     validate({ beginningBalance: null, totalStockoutDays: 61 }, { fullSupply: false }).lines,
   ).toEqual({});
+});
+it('counts the calendar days of a period, both ends included', () => {
+  expect(periodDays({ startDate: '2023-06-01', endDate: '2023-07-31' })).toBe(61);
+  expect(periodDays({ startDate: '2024-02-01', endDate: '2024-02-29' })).toBe(29);
+  expect(periodDays({ startDate: '2024-02-01' })).toBeUndefined();
+});
+it('limits stockout days to the calendar days of the period when they are known', () => {
+  expect(validate({ totalStockoutDays: 61 }, { months: 2, days: 61 }).lines).toEqual({});
+  expect(
+    validate({ totalStockoutDays: 62 }, { months: 2, days: 61 }).lines.line.totalStockoutDays,
+  ).toBe('requisitions.edit.validation.stockout-days');
+  expect(
+    validate({ totalStockoutDays: 29 }, { months: 1, days: 28 }).lines.line.totalStockoutDays,
+  ).toBe('requisitions.edit.validation.stockout-days');
 });
 it.each([1.5, 2147483648, Number.NaN])('rejects invalid whole numbers: %s', (requestedQuantity) => {
   expect(validate({ requestedQuantity }).lines.line.requestedQuantity).toBeTruthy();

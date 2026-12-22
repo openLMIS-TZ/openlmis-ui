@@ -31,8 +31,14 @@ type RequisitionValidation = {
 };
 type ValidationOptions = {
   monthsInPeriod: number;
+  daysInPeriod?: number;
   columns?: readonly string[];
 };
+
+export function periodDays(period: { startDate?: string; endDate?: string }) {
+  if (!period.startDate || !period.endDate) return undefined;
+  return Math.round((Date.parse(period.endDate) - Date.parse(period.startDate)) / 86_400_000) + 1;
+}
 const empty = (value: unknown) => value == null || (typeof value === 'string' && !value.trim());
 
 export function validateRequisition(
@@ -49,6 +55,9 @@ export function validateRequisition(
       options.monthsInPeriod,
       changes[model.line.id],
       options.columns,
+      undefined,
+      undefined,
+      options.daysInPeriod,
     );
     if (Object.keys(errors).length) result.lines[model.line.id] = errors;
   }
@@ -65,6 +74,7 @@ export function validateLine(
   columnFilter?: readonly string[],
   patients?: PatientsData,
   calculated?: RequisitionLineItem,
+  daysInPeriod?: number,
 ) {
   const errors: Record<string, ParseKeys> = {};
   const line = calculated ?? calculateLine(model, record, monthsInPeriod, patients);
@@ -130,7 +140,7 @@ export function validateLine(
       (line.stockOnHand ?? 0) + (line.totalConsumedQuantity ?? 0) !== stock
     )
       errors[name] = 'requisitions.edit.validation.balance';
-    if (name === 'totalStockoutDays' && Number(value) > 30 * monthsInPeriod)
+    if (name === 'totalStockoutDays' && Number(value) > (daysInPeriod ?? 30 * monthsInPeriod))
       errors[name] = 'requisitions.edit.validation.stockout-days';
     if (name === 'remarks' && typeof value === 'string' && value.length > 250)
       errors[name] = 'requisitions.edit.validation.remarks-length';

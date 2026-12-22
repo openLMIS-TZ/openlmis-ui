@@ -119,7 +119,7 @@ export function calculateLine(
       line.adjustedConsumption = adjustedConsumption(
         line.totalConsumedQuantity ?? 0,
         30 * monthsInPeriod,
-        line.totalStockoutDays ?? 0,
+        Math.min(line.totalStockoutDays ?? 0, 30 * monthsInPeriod),
         template.columnsMap.additionalQuantityRequired?.isDisplayed
           ? (line.additionalQuantityRequired ?? 0)
           : 0,

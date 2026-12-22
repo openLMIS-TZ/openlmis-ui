@@ -145,7 +145,7 @@ import { requisitionSearchSchema } from '@/features/requisitions/lib/search-faci
 import { defaultRequisitionTab, hidesSkipped } from '@/features/requisitions/lib/template';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 import { hasUnsyncedRequisitionDraft } from '@/features/requisitions/lib/unsynced-device-work';
-import { validateRequisition } from '@/features/requisitions/lib/validation';
+import { periodDays, validateRequisition } from '@/features/requisitions/lib/validation';
 import { useDeploymentTimeZone } from '@/hooks/use-deployment-time-zone';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { usePrintReport } from '@/hooks/use-print-report';
@@ -1172,6 +1172,7 @@ function RequisitionBody({
         models,
         {
           monthsInPeriod: period.durationInMonths ?? 1,
+          daysInPeriod: periodDays(period),
           columns: policy.approver ? policy.editableColumns : undefined,
         },
         editor.draft.lines,
