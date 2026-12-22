@@ -87,6 +87,20 @@ it('picks the BUQ program among the user programs', () => {
   ).toEqual({ ...READY, granted: PREPARE });
 });
 
+it('finds the BUQ program whatever the case of its code', () => {
+  const lower = { ...BUQ, code: 'buq' };
+  expect(
+    buqAccess({
+      home: HOME,
+      programs: [lower],
+      permissions: parsePermissions(['PREPARE_BUQ|f1|g1']),
+      rights: PREPARE,
+      support: { activeOn: TODAY },
+    }),
+  ).toEqual({ ...READY, granted: PREPARE });
+  expect(approveAccess([lower])).toEqual({ kind: 'ready', programId: 'g1' });
+});
+
 it('refuses a home grant held for another program or another right', () => {
   expect(
     buqAccess({

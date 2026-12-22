@@ -3,6 +3,8 @@ import { hasProgramGrant, type Permissions } from '@/lib/permissions';
 
 export const BUQ_CODE = 'BUQ';
 
+const isBuqProgram = ({ code }: { code: string }) => code.toUpperCase() === BUQ_CODE;
+
 type HomeFacility = {
   id: string;
   name: string | null;
@@ -50,7 +52,7 @@ export function buqAccess({
   support: BuqSupport;
 }): BuqAccess {
   if (!home) return { kind: 'no-home' };
-  const program = programs.find(({ code }) => code === BUQ_CODE);
+  const program = programs.find(isBuqProgram);
   if (!program) return { kind: 'no-program' };
   const supported = home.supportedPrograms?.some(
     ({ id, supportActive, supportStartDate }) =>
@@ -76,6 +78,6 @@ export function buqAccess({
 type ApproveAccess = { kind: 'ready'; programId: string } | { kind: 'no-program' };
 
 export function approveAccess(programs: readonly ProgramRecord[]): ApproveAccess {
-  const program = programs.find(({ code }) => code === BUQ_CODE);
+  const program = programs.find(isBuqProgram);
   return program ? { kind: 'ready', programId: program.id } : { kind: 'no-program' };
 }
