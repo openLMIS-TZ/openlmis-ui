@@ -3,6 +3,10 @@ ARG BASE_PATH=/v2
 
 FROM node:24-alpine AS build
 ARG BASE_PATH
+# Optional deployment branding defaults; empty keeps the OpenLMIS name, logo and blue theme.
+ARG APP_NAME=
+ARG DEFAULT_LOGO=
+ARG DEFAULT_THEME_PRESET=
 WORKDIR /app
 
 RUN corepack enable
@@ -14,7 +18,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
-ENV VITE_BASE_PATH=$BASE_PATH
+ENV VITE_BASE_PATH=$BASE_PATH \
+  VITE_APP_NAME=$APP_NAME \
+  VITE_DEFAULT_LOGO=$DEFAULT_LOGO \
+  VITE_DEFAULT_THEME_PRESET=$DEFAULT_THEME_PRESET
 RUN pnpm build
 
 # Built only when targeted (`docker build --target verify`), never in a normal build.
@@ -43,6 +50,6 @@ RUN chmod +x /opt/openlmis/entrypoint.sh
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --spider -q http://localhost/healthz || exit 1
+  CMD wget --spider -q http://127.0.0.1/healthz || exit 1
 
 ENTRYPOINT ["/opt/openlmis/entrypoint.sh"]

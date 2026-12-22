@@ -20,9 +20,11 @@ import type {
   SupportedLanguage,
   TextDirection,
 } from '@/lib/types';
+import { withTzNav } from '@/lib/tz-nav';
 
 export const appConfig = {
-  BRAND: 'OpenLMIS',
+  /** Build-time deployment name (`VITE_APP_NAME`); administrators can still override it in Settings. */
+  BRAND: import.meta.env.VITE_APP_NAME?.trim() || 'OpenLMIS',
 } as const;
 
 export const SUPPORTED_LANGUAGES = [
@@ -42,7 +44,8 @@ export function getTextDirection(language: string | undefined): TextDirection {
 }
 
 // Drives both the sidebar and the command palette.
-export const NAV_GROUPS: NavGroup[] = [
+// Tanzania: `withTzNav` (src/lib/tz-nav.ts) orders the menu like TanzaniaUI.
+export const NAV_GROUPS: NavGroup[] = withTzNav([
   {
     items: [
       { titleKey: 'home.title', to: '/home', icon: HouseIcon },
@@ -195,7 +198,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
-];
+]);
 
 const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
 

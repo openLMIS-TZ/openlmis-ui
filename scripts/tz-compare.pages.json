@@ -1,0 +1,26 @@
+[
+  { "name": "home", "legacy": "/#!/home", "v2": "/home" },
+  { "name": "requisitions-view", "legacy": "/#!/requisitions/view", "v2": "/requisitions/view" },
+  {
+    "name": "requisitions-approve",
+    "legacy": "/#!/requisitions/approvalList",
+    "v2": "/requisitions/approve"
+  },
+  {
+    "name": "requisitions-convert",
+    "legacy": "/#!/requisitions/convertToOrder",
+    "v2": "/requisitions/convert"
+  },
+  { "name": "orders-view", "legacy": "/#!/orders/view", "v2": "/orders/view" },
+  { "name": "pod-manage", "legacy": "/#!/orders/manage", "v2": "/orders/proof-of-delivery" },
+  {
+    "name": "admin-facilities",
+    "legacy": "/#!/administration/facilities",
+    "v2": "/administration/facilities"
+  },
+  {
+    "name": "admin-templates",
+    "legacy": "/#!/administration/requisitionTemplates",
+    "v2": "/administration/requisition-templates"
+  }
+]

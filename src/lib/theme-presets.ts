@@ -85,11 +85,16 @@ export const THEME_PRESETS = {
 
 export type ThemePresetName = keyof typeof THEME_PRESETS;
 
-export const DEFAULT_THEME_PRESET: ThemePresetName = 'blue';
-
 function isThemePresetName(name: string | null): name is ThemePresetName {
   return name !== null && Object.hasOwn(THEME_PRESETS, name);
 }
+
+const DEPLOYMENT_THEME_PRESET = import.meta.env.VITE_DEFAULT_THEME_PRESET?.trim() ?? null;
+
+/** Build-time preset (`VITE_DEFAULT_THEME_PRESET`), else blue; administrators can still pick another. */
+export const DEFAULT_THEME_PRESET: ThemePresetName = isThemePresetName(DEPLOYMENT_THEME_PRESET)
+  ? DEPLOYMENT_THEME_PRESET
+  : 'blue';
 
 export function presetName(name: string | null): ThemePresetName {
   return isThemePresetName(name) ? name : DEFAULT_THEME_PRESET;
