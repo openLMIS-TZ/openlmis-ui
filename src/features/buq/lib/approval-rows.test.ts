@@ -96,3 +96,9 @@ it('names a forecast whose period is outside the BUQ schedule by its target year
   );
   expect(row?.periodName).toBe('2017');
 });
+it('finds the region by its level name when the level code differs', () => {
+  const region = { ...REGION, name: 'Rukwa', level: { code: 'reg', name: 'Region' } };
+  const facility = { ...FACILITIES[0], geographicZone: { ...DISTRICT, parent: region } };
+  const [row] = approvalRows([forecast('b1', 'f1', 'p1', [])], [facility], PERIODS);
+  expect(row?.region).toBe('Rukwa');
+});
