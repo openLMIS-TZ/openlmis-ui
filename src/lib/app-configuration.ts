@@ -6,7 +6,8 @@ const CACHE_KEY = 'openlmis-ui.app-configuration';
 const LOAD_TIMEOUT_MS = 3000;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
-export const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}olmis.png`;
+/** Build-time logo file under `public/` (`VITE_DEFAULT_LOGO`); administrators can still upload one. */
+export const DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL}${import.meta.env.VITE_DEFAULT_LOGO?.trim() || 'olmis.png'}`;
 
 export const APPEARANCES = ['light', 'dark', 'system'] as const;
 
