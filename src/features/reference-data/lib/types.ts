@@ -191,6 +191,7 @@ export type ApprovedProduct = {
   orderable: Orderable;
   meta?: { versionNumber?: number };
   maxPeriodsOfStock?: number | null;
+  minPeriodsOfStock?: number | null;
 };
 
 export type OrderableFulfills = Record<

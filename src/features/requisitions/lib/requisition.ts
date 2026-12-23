@@ -28,7 +28,10 @@ export type RequisitionProduct = Pick<
   | 'programs'
 >;
 
-export type RequisitionApprovedProduct = Pick<ApprovedProduct, 'id' | 'meta' | 'maxPeriodsOfStock'>;
+export type RequisitionApprovedProduct = Pick<
+  ApprovedProduct,
+  'id' | 'meta' | 'maxPeriodsOfStock' | 'minPeriodsOfStock'
+>;
 
 export type RequisitionReason = {
   id: string;
