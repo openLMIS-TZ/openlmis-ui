@@ -19,7 +19,6 @@ const patientOverrideStatuses = new Set([
   'RELEASED',
   'RELEASED_WITHOUT_ORDER',
 ]);
-const ratioScale = 10n ** 1000n;
 
 const patientsByRecord = new WeakMap<
   Requisition,
@@ -54,23 +53,10 @@ function adjustedConsumption(
   stockout: number,
   additional: number,
 ): number {
-  if (consumed === 0) return 0;
-  const availableDays = days - stockout;
-  if (availableDays === 0) return consumed;
-  const numerator = BigInt(days) * ratioScale;
+  const availableDays = Math.max(days - stockout, 1);
+  const numerator = BigInt(consumed) * BigInt(days);
   const denominator = BigInt(availableDays);
-  const quotient = numerator / denominator;
-  const remainder = numerator % denominator;
-  const ratio =
-    quotient +
-    (2n * (remainder < 0n ? -remainder : remainder) >=
-    (denominator < 0n ? -denominator : denominator)
-      ? denominator < 0n
-        ? -1n
-        : 1n
-      : 0n);
-  const scaled = BigInt(consumed) * ratio;
-  const result = scaled / ratioScale + (scaled % ratioScale > 0n ? 1n : 0n);
+  const result = numerator / denominator + (numerator % denominator > 0n ? 1n : 0n);
   return Number(result) + Math.max(additional, 0);
 }
 
@@ -119,7 +105,7 @@ export function calculateLine(
       line.adjustedConsumption = adjustedConsumption(
         line.totalConsumedQuantity ?? 0,
         30 * monthsInPeriod,
-        line.totalStockoutDays ?? 0,
+        Math.min(line.totalStockoutDays ?? 0, 30 * monthsInPeriod),
         template.columnsMap.additionalQuantityRequired?.isDisplayed
           ? (line.additionalQuantityRequired ?? 0)
           : 0,

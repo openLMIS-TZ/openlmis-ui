@@ -17,7 +17,12 @@ export type GridModel = RequisitionLine & { canSkip: boolean };
 export type GridRow = { id: string; category?: string; model?: GridModel };
 
 export type GridEditing = {
-  calculation?: { record: RequisitionRecord; months: number; patients: PatientsData };
+  calculation?: {
+    record: RequisitionRecord;
+    months: number;
+    days?: number;
+    patients: PatientsData;
+  };
   patientsEditable?: boolean;
   approver?: boolean;
   editor: RequisitionEditor;

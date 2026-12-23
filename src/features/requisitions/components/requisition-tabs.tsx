@@ -30,7 +30,7 @@ import {
 import type { GridEditing, GridSearch } from '@/features/requisitions/lib/requisition-grid-types';
 import { defaultRequisitionTab, type RequisitionTab } from '@/features/requisitions/lib/template';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
-import { validateLine } from '@/features/requisitions/lib/validation';
+import { periodDays, validateLine } from '@/features/requisitions/lib/validation';
 import { useCardLayout } from '@/hooks/use-card-view';
 import type { QuantityUnit } from '@/lib/quantity';
 import type { SearchChange } from '@/lib/table-search';
@@ -100,9 +100,11 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
   const patientErrors = editing?.patientsEditable
     ? validatePatients(patientData, showAllErrors, true)
     : {};
+  const daysInPeriod = periodDays(period);
   const cacheContext = useRef({
     record,
     months: period.durationInMonths,
+    days: daysInPeriod,
     editable: editing?.editable,
     approver: editing?.approver,
     columns: editing?.editableColumns,
@@ -133,6 +135,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
     if (
       cacheContext.current.record !== record ||
       cacheContext.current.months !== period.durationInMonths ||
+      cacheContext.current.days !== daysInPeriod ||
       cacheContext.current.editable !== editing?.editable ||
       cacheContext.current.approver !== editing?.approver ||
       cacheContext.current.columns !== editing?.editableColumns
@@ -141,6 +144,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
       cacheContext.current = {
         record,
         months: period.durationInMonths,
+        days: daysInPeriod,
         editable: editing?.editable,
         approver: editing?.approver,
         columns: editing?.editableColumns,
@@ -177,6 +181,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
                 editing.approver ? editing.editableColumns : undefined,
                 patientData,
                 line,
+                daysInPeriod,
               )
             : {};
           entry = {
@@ -220,6 +225,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
     sources,
     current,
     period.durationInMonths,
+    daysInPeriod,
     editing?.editable,
     editing?.editableColumns,
     editing?.approver,
@@ -232,10 +238,15 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
       editing?.approver
         ? {
             ...editing,
-            calculation: { record, months: period.durationInMonths ?? 1, patients: patientData },
+            calculation: {
+              record,
+              months: period.durationInMonths ?? 1,
+              days: daysInPeriod,
+              patients: patientData,
+            },
           }
         : editing,
-    [editing, record, period.durationInMonths, patientData],
+    [editing, record, period.durationInMonths, daysInPeriod, patientData],
   );
   const patients = record.template.patientsTabEnabled;
   const tabs: { value: RequisitionTab; label: string }[] = [

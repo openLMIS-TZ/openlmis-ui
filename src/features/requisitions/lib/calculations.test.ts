@@ -25,6 +25,7 @@ function calculate(
   overrides = {},
   r: Partial<Requisition> = {},
   p: Partial<RequisitionProduct> = {},
+  months = 1,
 ) {
   const requisition = record({ template, requisitionLineItems: [line(overrides)], ...r });
   const model = buildLines(
@@ -33,7 +34,7 @@ function calculate(
     [{ id: 'approved', meta: { versionNumber: 1 }, maxPeriodsOfStock: 2.5 }],
   )[0];
   if (!model) throw new Error('Missing model');
-  return calculateLine(model, requisition, 1);
+  return calculateLine(model, requisition, months);
 }
 
 describe('server display calculations', () => {
@@ -83,14 +84,35 @@ describe('server display calculations', () => {
         .averageConsumption,
     ).toBe(4);
   });
-  it('does not add a spurious dose at an exact rational boundary or add Z during complete stockout', () => {
+  it('does not add a spurious dose at an exact rational boundary', () => {
     expect(calculate({ totalConsumedQuantity: 7, totalStockoutDays: 23 }).adjustedConsumption).toBe(
       30,
     );
+  });
+  it('adds a shown additional quantity even when nothing was consumed, as TanzaniaUI does', () => {
+    const withAdditional = {
+      ...template,
+      columnsMap: {
+        ...template.columnsMap,
+        additionalQuantityRequired: column('additionalQuantityRequired', 0, {
+          source: 'USER_INPUT',
+        }),
+      },
+    };
     expect(
-      calculate({ totalConsumedQuantity: 7, totalStockoutDays: 30, additionalQuantityRequired: 12 })
-        .adjustedConsumption,
-    ).toBe(7);
+      calculate(
+        { totalConsumedQuantity: 0, totalStockoutDays: 30, additionalQuantityRequired: 800 },
+        { template: withAdditional },
+      ).adjustedConsumption,
+    ).toBe(800);
+  });
+  it('counts a complete stockout as one available day, as TanzaniaUI does', () => {
+    expect(calculate({ totalConsumedQuantity: 7, totalStockoutDays: 30 }).adjustedConsumption).toBe(
+      210,
+    );
+    expect(calculate({ totalConsumedQuantity: 7, totalStockoutDays: 31 }).adjustedConsumption).toBe(
+      210,
+    );
   });
   it.each(['INITIATED', 'REJECTED', 'SUBMITTED'])(
     'uses requested quantity even with its column hidden in %s',
@@ -238,10 +260,14 @@ describe('server display calculations', () => {
       convertedQuantityToIssue: 7,
     });
   });
-  it('matches the server ratio rounding, including its 1000-place division before ceiling', () => {
+  it('keeps an exact adjusted consumption exact, as TanzaniaUI does', () => {
     expect(
       calculate({ totalConsumedQuantity: 11, totalStockoutDays: 19 }).adjustedConsumption,
-    ).toBe(31);
+    ).toBe(30);
+    expect(
+      calculate({ totalConsumedQuantity: 1890, totalStockoutDays: 25 }, {}, {}, 2)
+        .adjustedConsumption,
+    ).toBe(3240);
   });
 });
 
