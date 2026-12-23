@@ -30,7 +30,14 @@ function calculate(
   const model = buildLines(
     requisition,
     [product(p)],
-    [{ id: 'approved', meta: { versionNumber: 1 }, maxPeriodsOfStock: 2.5 }],
+    [
+      {
+        id: 'approved',
+        meta: { versionNumber: 1 },
+        maxPeriodsOfStock: 2.5,
+        minPeriodsOfStock: 2.5,
+      },
+    ],
   )[0];
   if (!model) throw new Error('Missing model');
   return calculateLine(model, requisition, 1);
@@ -68,6 +75,22 @@ describe('server display calculations', () => {
     });
     expect(input.totalConsumedQuantity).toBe(5);
   });
+  it('sets H to adjusted consumption times the minimum periods of stock, as TanzaniaUI does', () => {
+    const requisition = record({
+      template,
+      requisitionLineItems: [line({ totalConsumedQuantity: 5 })],
+    });
+    const [model] = buildLines(
+      requisition,
+      [product()],
+      [{ id: 'approved', meta: { versionNumber: 1 }, maxPeriodsOfStock: 4, minPeriodsOfStock: 2 }],
+    );
+    if (!model) throw new Error('Missing model');
+    expect(calculateLine(model, requisition, 1)).toMatchObject({
+      adjustedConsumption: 5,
+      maximumStockQuantity: 10,
+    });
+  });
   it('uses zero N at C=0, current-period ceil(N/2), historical averages and half-up H', () => {
     expect(
       calculate({ totalConsumedQuantity: 0, additionalQuantityRequired: 50 }).adjustedConsumption,
@@ -77,7 +100,7 @@ describe('server display calculations', () => {
         { totalConsumedQuantity: 5 },
         { template: { ...template, enableAvgConsumptionForCurrentPeriod: true } },
       ),
-    ).toMatchObject({ averageConsumption: 3, maximumStockQuantity: 8 });
+    ).toMatchObject({ averageConsumption: 3, maximumStockQuantity: 13 });
     expect(
       calculate({ totalConsumedQuantity: 5, previousAdjustedConsumptions: [3, 2] })
         .averageConsumption,
@@ -433,7 +456,7 @@ it('leaves Doses Per Patient empty when the program entry has no value', () => {
   ).toBe(0);
 });
 
-it('preserves stock-card average consumption and derives H and I from it', () => {
+it('preserves stock-card average consumption and derives H and I from adjusted consumption', () => {
   const requisition = record({
     template: {
       populateStockOnHandFromStockCards: true,
@@ -453,13 +476,13 @@ it('preserves stock-card average consumption and derives H and I from it', () =>
   const model = buildLines(
     requisition,
     [product()],
-    [{ id: 'approved', meta: { versionNumber: 1 }, maxPeriodsOfStock: 3 }],
+    [{ id: 'approved', meta: { versionNumber: 1 }, maxPeriodsOfStock: 3, minPeriodsOfStock: 3 }],
   )[0];
   if (!model) throw new Error('Missing model');
   expect(calculateLine(model, requisition, 1)).toMatchObject({
     averageConsumption: 50,
-    maximumStockQuantity: 150,
-    calculatedOrderQuantity: 145,
+    maximumStockQuantity: 30,
+    calculatedOrderQuantity: 25,
   });
 });
 

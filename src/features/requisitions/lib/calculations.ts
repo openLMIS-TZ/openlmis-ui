@@ -135,7 +135,7 @@ export function calculateLine(
           );
     }
     const maxStock = () =>
-      maximumStock(line.averageConsumption ?? 0, model.approvedProduct?.maxPeriodsOfStock ?? 0);
+      maximumStock(line.adjustedConsumption ?? 0, model.approvedProduct?.minPeriodsOfStock ?? 0);
     if (displayed('maximumStockQuantity') && calculated('maximumStockQuantity'))
       line.maximumStockQuantity = maxStock();
     if (displayed('calculatedOrderQuantity') && calculated('calculatedOrderQuantity'))
