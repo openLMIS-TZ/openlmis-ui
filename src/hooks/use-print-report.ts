@@ -22,8 +22,9 @@ type PrintReportOptions = PrintAccess & {
   beforeRequest?: () => Promise<boolean>;
   request: (language: string) => Promise<Blob>;
   onReport: () => ReportDelivery;
-  successTitle: string;
-  successDescription: string;
+  /** Left out where the notice would cover the Print button; the opened report shows the success. */
+  successTitle?: string;
+  successDescription?: string;
   errorTitle: string;
   errorDescription: string;
   refusedDescription: string;
@@ -75,7 +76,7 @@ export function usePrintReport(options: PrintReportOptions) {
       }
     },
     onSuccess: (delivered, sent) => {
-      if (!delivered || !sent.isCurrent()) return;
+      if (!delivered || !sent.isCurrent() || !sent.successTitle) return;
       toast.success(sent.successTitle, { description: sent.successDescription });
     },
     onError: (error, sent) => {

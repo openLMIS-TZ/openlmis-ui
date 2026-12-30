@@ -3461,8 +3461,6 @@
   "requisitions.requisition.print-error-title": "Could Not Print Requisition",
   "requisitions.requisition.print-loading": "Preparing the requisition for printing.",
   "requisitions.requisition.print-refused": "You do not have permission to print this requisition.",
-  "requisitions.requisition.printed": "The requisition is ready to print.",
-  "requisitions.requisition.printed-title": "Requisition Ready",
   "requisitions.requisition.priority": "Priority Drugs And Medical Supplies",
   "requisitions.requisition.product": "Product",
   "requisitions.requisition.products": "Requisition Products",

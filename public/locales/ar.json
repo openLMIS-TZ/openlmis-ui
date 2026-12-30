@@ -3461,8 +3461,6 @@
   "requisitions.requisition.print-error-title": "تعذرت طباعة الطلب",
   "requisitions.requisition.print-loading": "جارٍ تجهيز الطلب للطباعة.",
   "requisitions.requisition.print-refused": "ليس لديك إذن لطباعة هذا الطلب.",
-  "requisitions.requisition.printed": "الطلب جاهز للطباعة.",
-  "requisitions.requisition.printed-title": "الطلب جاهز",
   "requisitions.requisition.priority": "الأدوية والمستلزمات الطبية ذات الأولوية",
   "requisitions.requisition.product": "المنتج",
   "requisitions.requisition.products": "منتجات الطلب",

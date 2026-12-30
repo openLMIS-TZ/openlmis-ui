@@ -3461,8 +3461,6 @@
   "requisitions.requisition.print-error-title": "Não Foi Possível Imprimir a Requisição",
   "requisitions.requisition.print-loading": "A preparar a requisição para impressão.",
   "requisitions.requisition.print-refused": "Não tem permissão para imprimir esta requisição.",
-  "requisitions.requisition.printed": "A requisição está pronta para imprimir.",
-  "requisitions.requisition.printed-title": "Requisição Pronta",
   "requisitions.requisition.priority": "Medicamentos e Materiais Médicos Prioritários",
   "requisitions.requisition.product": "Produto",
   "requisitions.requisition.products": "Produtos Da Requisição",
