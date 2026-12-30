@@ -1007,6 +1007,19 @@ it('keeps edits and makes no reads when closing a forbidden Sync', async () => {
   queryClient.clear();
 });
 
+it('opens the printed requisition without a notice over the Print button', async () => {
+  const { base, queryClient } = await openEditor();
+  const notice = vi.spyOn(toast, 'success');
+  vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+  const report = new Blob(['pdf']);
+  vi.spyOn(client, 'get').mockResolvedValue({ data: report, headers: {} });
+  fireEvent.click(screen.getByRole('button', { name: 'requisitions.requisition.print' }));
+  await waitFor(() =>
+    expect(vi.mocked(openReport).mock.results.at(-1)?.value.deliver).toHaveBeenCalledWith(report),
+  );
+  expect(notice).not.toHaveBeenCalled();
+  queryClient.clear();
+});
 it('shows only the save error dialog when saving before Print fails', async () => {
   const { queryClient } = await openEditor();
   const errorToast = vi.spyOn(toast, 'error');

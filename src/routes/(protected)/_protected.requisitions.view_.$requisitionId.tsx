@@ -1086,8 +1086,6 @@ function RequisitionBody({
     request: (lang) => fetchRequisitionReport(record.id, { showInDoses: unit === 'DOSES', lang }),
     onReport: () =>
       openReport(`requisition_${record.id}.pdf`, t('requisitions.requisition.print-loading')),
-    successTitle: t('requisitions.requisition.printed-title'),
-    successDescription: t('requisitions.requisition.printed'),
     errorTitle: t('requisitions.requisition.print-error-title'),
     errorDescription: t('error.description'),
     refusedDescription: t('requisitions.requisition.print-refused'),

@@ -3461,8 +3461,6 @@
   "requisitions.requisition.print-error-title": "Impossible d’Imprimer la Réquisition",
   "requisitions.requisition.print-loading": "Préparation de la réquisition pour l’impression.",
   "requisitions.requisition.print-refused": "Vous n’avez pas la permission d’imprimer cette réquisition.",
-  "requisitions.requisition.printed": "La réquisition est prête à être imprimée.",
-  "requisitions.requisition.printed-title": "Réquisition Prête",
   "requisitions.requisition.priority": "Médicaments et Fournitures Médicales Prioritaires",
   "requisitions.requisition.product": "Produit",
   "requisitions.requisition.products": "Produits De La Réquisition",
