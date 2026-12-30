@@ -3,6 +3,7 @@ import type { ParseKeys } from 'i18next';
 import { requisitionFailureText, toRequisitionFailure } from '@/features/requisitions/lib/failure';
 
 import { isSilentApiError } from '@/lib/api-error';
+import { isOfflineError } from '@/lib/http';
 
 const MESSAGES: Record<string, ParseKeys> = {
   'requisition.error.facilityDoesNotSupportProgram':
@@ -15,6 +16,8 @@ const MESSAGES: Record<string, ParseKeys> = {
     'requisitions.initiate.error.no-emergency-period',
   'requisition.error.requisitionTemplateNotFound': 'requisitions.initiate.error.no-template',
   'requisition.error.validation.idempotencyKey.alreadyUsed': 'requisitions.initiate.error.key-used',
+  'requisition.error.validation.idempotencyKey.requestInProgress':
+    'requisitions.initiate.error.still-processing',
 };
 export function initiateFailureMessage(
   error: unknown,
@@ -24,6 +27,12 @@ export function initiateFailureMessage(
   if (isSilentApiError(error)) return null;
   const key = isAxiosError(error) ? error.response?.data?.messageKey : undefined;
   if (typeof key === 'string' && MESSAGES[key]) return t(MESSAGES[key]);
+  if (write) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    if (isOfflineError(error) || (status && status >= 502 && status <= 504))
+      return t('requisitions.initiate.error.unreachable');
+    if (status && status >= 500) return t('requisitions.initiate.error.server');
+  }
   const failure = toRequisitionFailure(error, write);
   if (failure.kind === 'forbidden') return t('no-access.description');
   return failure.kind === 'server' || failure.kind === 'request'
