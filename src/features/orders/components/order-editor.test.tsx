@@ -117,7 +117,7 @@ describe('order editor workflow', () => {
     const { user } = setup();
     fireEvent.change(quantity(), { target: { value: '25' } });
     await user.click(screen.getByRole('tab', { name: /Facility b/ }));
-    expect(quantity()).toHaveValue('10');
+    expect(quantity()).toHaveValue('100');
     await user.click(screen.getByRole('tab', { name: /Facility a/ }));
     expect(quantity()).toHaveValue('25');
     expect(screen.getAllByRole('combobox', { name: 'orders.edit.select-product' })).toHaveLength(1);
@@ -131,7 +131,7 @@ describe('order editor workflow', () => {
           {
             id: 'line-a',
             orderable: { id: 'product', meta: { versionNumber: 2 } },
-            orderedQuantity: 25,
+            orderedQuantity: 3,
           },
         ],
       }),
@@ -143,7 +143,7 @@ describe('order editor workflow', () => {
     await act(async () =>
       deferred.resolve({
         ...creatingOrder('a'),
-        orderLineItems: [{ ...creatingOrder('a').orderLineItems[0], orderedQuantity: 25 }],
+        orderLineItems: [{ ...creatingOrder('a').orderLineItems[0], orderedQuantity: 3 }],
       }),
     );
     await waitFor(() =>
@@ -173,15 +173,15 @@ describe('order editor workflow', () => {
     await user.click(await screen.findByRole('option', { name: 'Medicine' }));
     await user.click(screen.getByRole('button', { name: 'orders.add' }));
     fireEvent.change(quantity(), { target: { value: '35' } });
-    await act(async () => response.resolve(creatingOrder('a', 25)));
+    await act(async () => response.resolve(creatingOrder('a', 3)));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'orders.edit.save-draft' })).toBeEnabled(),
     );
-    vi.mocked(saveOrder).mockResolvedValue(creatingOrder('a', 35));
+    vi.mocked(saveOrder).mockResolvedValue(creatingOrder('a', 4));
     await user.click(screen.getByRole('button', { name: 'orders.edit.save-draft' }));
     await waitFor(() => expect(saveOrder).toHaveBeenCalledTimes(2));
     expect(vi.mocked(saveOrder).mock.calls[1][0].orderLineItems).toEqual([
-      { orderable: { id: 'product', meta: { versionNumber: 2 } }, orderedQuantity: 35 },
+      { orderable: { id: 'product', meta: { versionNumber: 2 } }, orderedQuantity: 4 },
     ]);
   });
   it('requires every tab to be valid, summarizes both, and removes only a successful send', async () => {
@@ -221,7 +221,7 @@ describe('order editor workflow', () => {
           {
             id: 'line-b',
             orderable: { id: 'product', meta: { versionNumber: 2 } },
-            orderedQuantity: 15,
+            orderedQuantity: 2,
           },
         ],
       }),

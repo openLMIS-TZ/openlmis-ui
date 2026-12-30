@@ -33,12 +33,12 @@ import {
 import { cachedOrderBalance, orderStockOnHandOptions } from '@/features/orders/api/queries';
 import { OrderStockBalance, OrderStockError } from '@/features/orders/components/order-stock';
 import { useRemovalFocus } from '@/features/orders/hooks/use-removal-focus';
-import { type DraftLine, validQuantity } from '@/features/orders/lib/order-draft';
+import { type DraftLine, linePacks, validQuantity } from '@/features/orders/lib/order-draft';
 import type { Order } from '@/features/orders/lib/types';
 import { productLabel } from '@/features/reference-data/lib/products';
 import { useCardLayout } from '@/hooks/use-card-view';
 import { orEmpty } from '@/lib/empty-value';
-import { packsToShip, type QuantityUnit } from '@/lib/quantity';
+import type { QuantityUnit } from '@/lib/quantity';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 import { toWholeNumber } from '@/lib/whole-number';
 
@@ -59,12 +59,7 @@ export function PackHint({ line }: { line: DraftLine }) {
     line.product.netContent === 1
   )
     return null;
-  const packs = packsToShip(
-    toWholeNumber(line.quantity.doses),
-    line.product.netContent,
-    line.product.packRoundingThreshold ?? 0,
-    line.product.roundToZero ?? false,
-  );
+  const packs = linePacks(line);
   return (
     <span className="block text-muted-foreground text-xs">
       {t('orders.edit.packs-hint', { packs, doses: packs * line.product.netContent })}
