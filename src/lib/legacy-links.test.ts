@@ -26,6 +26,8 @@ it.each([
   ['requisitions/convertToOrder', '/v2/requisitions/convert'],
   ['requisitions/approvalList', '/v2/requisitions/approve'],
   [`stockmanagement/stockCardSummaries/${ID}`, `/v2/stock-management/stock-on-hand/${ID}`],
+  ['orders/msd-status/ORDER-A1', '/v2/orders/view/msd-status/ORDER-A1'],
+  ['orders/msd-status/ORDER-A1/invoices', '/v2/orders/view/msd-status/ORDER-A1?tab=invoices'],
   [`pod/${ID}`, `/v2/orders/proof-of-delivery/${ID}`],
   [
     `requisitions/initiate?facility=${ID}&program=${OTHER}&emergency=true&supervised=false`,

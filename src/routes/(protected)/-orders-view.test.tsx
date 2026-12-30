@@ -17,6 +17,7 @@ import {
   viewSupplierFacilitiesOptions,
 } from '@/features/orders/api/queries';
 import { toOrderParams } from '@/features/orders/lib/order-search';
+import { fetchMsdOrderStatuses } from '@/features/orders/msd/api/api';
 import { deploymentTimeZoneOptions, programsOptions } from '@/features/reference-data/api/queries';
 import { parsePermissions } from '@/lib/permissions';
 import { Route } from '@/routes/(protected)/_protected.orders.view';
@@ -31,11 +32,13 @@ vi.mock('@/features/reference-data/api/api', () => ({
     throw new Error('Programs unavailable');
   }),
 }));
+vi.mock('@/features/orders/msd/api/api', () => ({ fetchMsdOrderStatuses: vi.fn() }));
 const supplier = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 const requester = '33333333-3333-4333-8333-333333333333';
 const permissions = parsePermissions([`ORDERS_VIEW|${supplier}`, `ORDERS_VIEW|${other}`]);
 beforeEach(() => {
+  vi.mocked(fetchMsdOrderStatuses).mockResolvedValue([]);
   vi.mocked(requireRouteRights).mockResolvedValue(permissions);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 1440,
@@ -107,6 +110,21 @@ function setup(failedPrograms = false, page?: number) {
   );
   return { router, invalidate };
 }
+it('links each order to what MSD reported for it', async () => {
+  vi.mocked(fetchMsdOrderStatuses).mockResolvedValue([
+    { orderNumber: 'ORDER-A', status: 'STOCK_OUT_NOTIFIED' },
+  ]);
+  setup();
+  const text = await screen.findByText('msd-status.status.stock-out');
+  expect(text.closest('a')).toHaveAttribute('href', '/orders/view/msd-status/ORDER-A');
+  expect(fetchMsdOrderStatuses).toHaveBeenCalledWith(['ORDER-A']);
+});
+it('still lists the orders when the MSD status cannot be read', async () => {
+  vi.mocked(fetchMsdOrderStatuses).mockRejectedValue(new Error('down'));
+  setup();
+  await screen.findByText('msd-status.status.unavailable');
+  expect(screen.getByText('ORDER-A')).toBeInTheDocument();
+});
 it.each(['clear', 'change'])(
   'hides the toolbar and results after supplier %s and drops the old requester on Search',
   async (action) => {

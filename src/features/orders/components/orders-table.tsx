@@ -38,6 +38,9 @@ import {
   type ViewOrdersSearch,
 } from '@/features/orders/lib/order-search';
 import type { OrderSummary } from '@/features/orders/lib/types';
+import { MsdStatusLink } from '@/features/orders/msd/components/msd-status-badge';
+import { useMsdStatuses } from '@/features/orders/msd/hooks/use-msd-statuses';
+import type { MsdOrderStatus } from '@/features/orders/msd/lib/types';
 import { useDeploymentTimeZone } from '@/hooks/use-deployment-time-zone';
 import { usePagedTableSearch } from '@/hooks/use-page-start';
 import { tableValue } from '@/lib/empty-value';
@@ -54,6 +57,7 @@ const VIEW_ORDER_COLUMNS = [
   ['startDate', 'orders.view.columns.start-date'],
   ['endDate', 'orders.view.columns.end-date'],
   ['status', 'orders.view.columns.status'],
+  ['msdStatus', 'msd-status.msd-status'],
   ['emergency', 'orders.view.columns.emergency'],
   ['createdDate', 'orders.view.columns.created-date'],
   ['lastUpdatedDate', 'orders.view.columns.last-updated-date'],
@@ -184,6 +188,7 @@ function orderColumns({
   timeZone,
   actions,
   actionsKey,
+  msdStatus,
 }: {
   kind: OrderKind;
   columns: readonly (readonly [string, ParseKeys])[];
@@ -192,6 +197,7 @@ function orderColumns({
   timeZone: string;
   actions?: (order: OrderSummary) => ReactNode;
   actionsKey: ParseKeys;
+  msdStatus?: (order: OrderSummary) => ReactNode;
 }) {
   return helper.columns([
     ...columns.map(([id, key]) =>
@@ -202,7 +208,10 @@ function orderColumns({
         sortDescFirst: id === 'createdDate',
         meta: { label: t(key) },
         header: ({ column }) => <DataTableColumnHeader column={column} title={t(key)} />,
-        cell: ({ row }) => orderListCell(id, row.original, language, timeZone, t, kind),
+        cell: ({ row }) =>
+          id === 'msdStatus'
+            ? msdStatus?.(row.original)
+            : orderListCell(id, row.original, language, timeZone, t, kind),
       }),
     ),
     ...(actions
@@ -237,7 +246,13 @@ function useResultsTable<T extends ViewOrdersSearch>(
     data,
     rowCount,
     stale,
-  }: Props<T> & { data: OrderSummary[]; rowCount: number; stale: boolean },
+    msdStatuses,
+  }: Props<T> & {
+    data: OrderSummary[];
+    rowCount: number;
+    stale: boolean;
+    msdStatuses?: ReadonlyMap<string, MsdOrderStatus> | 'loading' | 'unavailable';
+  },
   timeZone: string,
 ) {
   const { t, i18n } = useTranslation();
@@ -250,6 +265,19 @@ function useResultsTable<T extends ViewOrdersSearch>(
         language: i18n.language,
         timeZone,
         actionsKey: ORDER_LIST_KINDS[kind].actionsKey,
+        msdStatus: ({ orderCode }) =>
+          orderCode &&
+          msdStatuses && (
+            <MsdStatusLink
+              orderNumber={orderCode}
+              search={search}
+              status={
+                typeof msdStatuses === 'string'
+                  ? msdStatuses
+                  : (msdStatuses.get(orderCode) ?? 'NONE')
+              }
+            />
+          ),
         actions: (order) =>
           kind === 'pod' ? (
             <PodRowButtons order={order} search={search} disabled={stale} />
@@ -259,7 +287,7 @@ function useResultsTable<T extends ViewOrdersSearch>(
             <OrderRowButtons order={order} search={search} access={access} disabled={stale} />
           ),
       }),
-    [kind, t, i18n.language, timeZone, search, access, stale],
+    [kind, t, i18n.language, timeZone, search, access, stale, msdStatuses],
   );
   const { pageStart, searchState } = usePagedTableSearch({
     cards,
@@ -284,6 +312,9 @@ export function OrdersTable<T extends ViewOrdersSearch>(props: Props<T>) {
   const { t } = useTranslation();
   const deferred = useDeferredValue(props.search);
   const { data: page } = useSuspenseQuery(ordersSearchOptions(toOrderParams(deferred, props.kind)));
+  const msdStatuses = useMsdStatuses(
+    props.kind === undefined || props.kind === 'view' ? page.content : NO_ROWS,
+  );
   const timeZone = useDeploymentTimeZone();
   const stale = deferred !== props.search;
   const { table, pageStart } = useResultsTable(
@@ -293,6 +324,7 @@ export function OrdersTable<T extends ViewOrdersSearch>(props: Props<T>) {
       data: page.content,
       rowCount: page.totalElements,
       stale,
+      msdStatuses,
     },
     timeZone,
   );
