@@ -3437,6 +3437,8 @@
   "requisitions.requisition.facility": "المنشأة",
   "requisitions.requisition.full-supply": "منتجات الإمداد الكامل",
   "requisitions.requisition.full-supply-subtotal": "منتجات الإمداد الكامل",
+  "requisitions.requisition.hfr-code": "رمز HFR",
+  "requisitions.requisition.hfr-code-missing": "غير موجود",
   "requisitions.requisition.history": "سجل الطلب",
   "requisitions.requisition.history-author": "الكاتب",
   "requisitions.requisition.history-comment": "التعليق",

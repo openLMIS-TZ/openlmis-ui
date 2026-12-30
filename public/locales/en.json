@@ -3437,6 +3437,8 @@
   "requisitions.requisition.facility": "Facility",
   "requisitions.requisition.full-supply": "Full Supply Products",
   "requisitions.requisition.full-supply-subtotal": "Full Supply Products",
+  "requisitions.requisition.hfr-code": "HFR Code",
+  "requisitions.requisition.hfr-code-missing": "Missing",
   "requisitions.requisition.history": "Requisition History",
   "requisitions.requisition.history-author": "Author",
   "requisitions.requisition.history-comment": "Comment",

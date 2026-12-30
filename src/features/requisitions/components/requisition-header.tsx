@@ -41,6 +41,9 @@ export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
           <RecordSummaryField label={t('requisitions.requisition.facility')}>
             {facility.code} - {facility.name}
           </RecordSummaryField>
+          <RecordSummaryField label={t('requisitions.requisition.hfr-code')}>
+            {facility.extraData?.hfrCode || t('requisitions.requisition.hfr-code-missing')}
+          </RecordSummaryField>
           <RecordSummaryField label={t('requisitions.requisition.operated-by')}>
             {orEmpty(facility.operator?.name)}
           </RecordSummaryField>
