@@ -3442,6 +3442,7 @@
   "requisitions.requisition.history-comment": "Comment",
   "requisitions.requisition.history-date": "Date",
   "requisitions.requisition.history-description": "View status changes and comments for this requisition.",
+  "requisitions.requisition.last-saved": "Last Saved",
   "requisitions.requisition.no-comments": "No Comments",
   "requisitions.requisition.no-history": "No Status Changes",
   "requisitions.requisition.no-matching-products": "No Matching Products",

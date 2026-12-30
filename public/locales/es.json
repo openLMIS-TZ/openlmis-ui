@@ -3442,6 +3442,7 @@
   "requisitions.requisition.history-comment": "Comentario",
   "requisitions.requisition.history-date": "Fecha",
   "requisitions.requisition.history-description": "Ver los cambios de estado y los comentarios de esta requisición.",
+  "requisitions.requisition.last-saved": "Último Guardado",
   "requisitions.requisition.no-comments": "Sin Comentarios",
   "requisitions.requisition.no-history": "Sin Cambios De Estado",
   "requisitions.requisition.no-matching-products": "No Hay Productos Coincidentes",
