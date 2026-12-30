@@ -24,9 +24,14 @@ export type BuqStatusChange = { status: BuqStatus; occurredDate: string };
 
 export type BuqForApproval = Buq & { statusChanges: BuqStatusChange[] };
 
-export type FinalApprovalItem = {
-  bottomUpQuantification: Buq;
+/** The approved forms of one facility type in one zone added up, or those of one facility. */
+export type ZoneCosts = {
   calculatedGroupsCosts: Record<string, string>;
+  bottomUpQuantificationIds: string[];
+  dataSourceId: string;
+  dataSourceFacility?: boolean;
+  dataSourceName: string | null;
+  facilityType: string;
 };
 
 export type SupervisedZones = Record<string, Record<string, Record<string, string[]>>>;

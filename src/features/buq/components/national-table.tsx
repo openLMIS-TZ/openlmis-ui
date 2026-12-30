@@ -10,10 +10,12 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   InfoIcon,
+  ListTreeIcon,
   Loader2Icon,
+  SearchXIcon,
   StampIcon,
 } from 'lucide-react';
-import { type RefObject, useDeferredValue, useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -61,7 +63,7 @@ import {
   withoutIds,
 } from '@/components/valid-assignments/selection';
 import { type FinalApprovalSearch, finalApproveBuqs } from '@/features/buq/api/api';
-import { buqsForFinalApprovalOptions } from '@/features/buq/api/queries';
+import { zoneCostsOptions } from '@/features/buq/api/queries';
 import { buqStatusBadge } from '@/features/buq/components/buq-status-badge';
 import { type BuqTableSelection, useBuqTable } from '@/features/buq/components/use-buq-table';
 import { formatMoney } from '@/features/buq/lib/money';
@@ -71,13 +73,12 @@ import {
   type CostTotals,
   costTotals,
   type NationalRow,
-  nationalFacilityIds,
   nationalRows,
 } from '@/features/buq/lib/national';
 import type { BuqTableProps, NationalSearch } from '@/features/buq/lib/search';
 import {
   currencySettingsOptions,
-  facilitiesByIdsOptions,
+  geographicZonesOptions,
 } from '@/features/reference-data/api/queries';
 import type { CurrencySettings } from '@/features/reference-data/lib/types';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
@@ -140,6 +141,9 @@ function ReviewAction({ row, listSearch }: { row: NationalRow; listSearch: Natio
     />
   );
   const names = { facility: row.facilityName, type: row.facilityType };
+  if (row.zoneId) {
+    return <ZoneAction at={row.zoneId} listSearch={listSearch} name={names} />;
+  }
   const name = t('buq.national.review-label', names);
   if (cards) {
     return (
@@ -164,11 +168,53 @@ function ReviewAction({ row, listSearch }: { row: NationalRow; listSearch: Natio
   );
 }
 
+function ZoneAction({
+  at,
+  name,
+  listSearch,
+}: {
+  at: string;
+  name: { facility: string; type: string };
+  listSearch: NationalSearch;
+}) {
+  const { t } = useTranslation();
+  const cards = useInCards();
+  const link = (
+    <Link
+      search={{ ...listSearch, at, page: undefined, facility: undefined }}
+      to="/buq/national-approval"
+    />
+  );
+  const label = t('buq.national.open-zone-label', name);
+  if (cards) {
+    return (
+      <CardActions
+        actions={[
+          {
+            id: 'open',
+            icon: <ListTreeIcon />,
+            label: t('buq.national.open-zone'),
+            name: label,
+            link,
+          },
+        ]}
+        label={t('buq.national.actions-for', name)}
+      />
+    );
+  }
+  return (
+    <Button aria-label={label} nativeButton={false} render={link} size="sm" variant="outline">
+      {t('buq.national.open-zone')}
+    </Button>
+  );
+}
+
 function createColumns(
   t: TFunction,
   currency: CurrencySettings | undefined,
   info: boolean,
   listSearch: NationalSearch,
+  nameLabel: ParseKeys,
 ) {
   const text = (id: 'facilityName' | 'facilityType', label: ParseKeys, className: string) =>
     columnHelper.accessor(id, {
@@ -193,7 +239,7 @@ function createColumns(
       cell: ({ getValue }) => buqStatusBadge(t, getValue()),
       meta: { label: t('buq.create.status') },
     }),
-    text('facilityName', 'buq.approve.facility-name', 'min-w-48 w-64'),
+    text('facilityName', nameLabel, 'min-w-48 w-64'),
     text('facilityType', 'buq.approve.facility-type', 'min-w-32 w-40'),
     ...COST_GROUP_IDS.map((id) =>
       columnHelper.accessor((row) => row.costs[id], {
@@ -216,6 +262,8 @@ function createColumns(
 }
 
 type NationalTableProps = BuqTableProps & {
+  /** The heading of the first text column: a facility, district or region. */
+  nameLabel?: ParseKeys;
   search: NationalSearch;
   visibility: ColumnVisibilityState;
 };
@@ -225,15 +273,15 @@ const noop = () => {};
 
 function useNationalTable(
   rows: readonly NationalRow[],
-  { visibility, ...props }: NationalTableProps,
+  { visibility, nameLabel = 'buq.approve.facility-name', ...props }: NationalTableProps,
   currency?: CurrencySettings,
   selection?: BuqTableSelection,
 ) {
   const { t } = useTranslation();
   const info = !!selection;
   const columns = useMemo(
-    () => createColumns(t, currency, info, props.search),
-    [t, currency, info, props.search],
+    () => createColumns(t, currency, info, props.search, nameLabel),
+    [t, currency, info, props.search, nameLabel],
   );
   return useBuqTable(rows, columns, props, visibility, selection);
 }
@@ -256,7 +304,7 @@ function NationalSummary({ totals, currency }: { totals: CostTotals; currency: C
 export function NationalResultsSkeleton({
   cards,
   ...props
-}: Pick<NationalTableProps, 'cards' | 'search' | 'visibility'>) {
+}: Pick<NationalTableProps, 'cards' | 'nameLabel' | 'search' | 'visibility'>) {
   const { t } = useTranslation();
   const { table } = useNationalTable(NO_ROWS, { ...props, onSearchChange: noop, cards: false });
   return (
@@ -284,14 +332,20 @@ export function NationalResults({
   ...props
 }: NationalTableProps & { query: FinalApprovalSearch; selectionSlot: HTMLElement | null }) {
   const { t } = useTranslation();
-  const listOptions = buqsForFinalApprovalOptions(query);
-  const { data: items } = useSuspenseQuery(listOptions);
-  const shownItems = useDeferredValue(items);
-  const facilityIds = useMemo(() => nationalFacilityIds(shownItems), [shownItems]);
-  const { data: facilities } = useSuspenseQuery(facilitiesByIdsOptions(facilityIds));
+  const { data: costs } = useSuspenseQuery(zoneCostsOptions(query));
+  const { data: zones } = useSuspenseQuery(geographicZonesOptions());
   const { data: currency } = useSuspenseQuery(currencySettingsOptions());
-  const rows = useMemo(() => nationalRows(shownItems, facilities), [shownItems, facilities]);
-  const totals = useMemo(() => costTotals(shownItems), [shownItems]);
+  const wanted = props.search.facility?.trim().toLowerCase() ?? '';
+  const shownCosts = useMemo(
+    () =>
+      costs.filter(
+        ({ dataSourceName }) => dataSourceName?.toLowerCase().includes(wanted) ?? !wanted,
+      ),
+    [costs, wanted],
+  );
+  const filtered = costs.length > 0;
+  const rows = useMemo(() => nationalRows(shownCosts, zones), [shownCosts, zones]);
+  const totals = useMemo(() => costTotals(shownCosts), [shownCosts]);
   const scope = JSON.stringify(query);
   const [stored, setPicked] = useFilterScoped<Picked>(scope, NOTHING_PICKED);
   const [confirming, setConfirming] = useFilterScoped<Picked | undefined>(scope, undefined);
@@ -312,11 +366,18 @@ export function NationalResults({
   const footer = !isPastLastPage && rows.length > 0 && <DataTablePagination table={table} />;
   const empty = !isPastLastPage && (
     <DataTableEmpty
-      description={t('buq.national.empty-description')}
-      icon={<ClipboardCheckIcon />}
+      description={t(filtered ? 'buq.national.no-facility' : 'buq.national.empty-description')}
+      icon={filtered ? <SearchXIcon /> : <ClipboardCheckIcon />}
       title={t('buq.empty')}
     />
   );
+  const pickedBuqs = () =>
+    new Map(
+      rows.flatMap(({ id, buqIds }) => {
+        const name = picked.get(id);
+        return name === undefined ? [] : buqIds.map((buqId): [string, string] => [buqId, name]);
+      }),
+    );
   const selectAll = () => setPicked(new Map(names), scope);
   return (
     <section
@@ -361,7 +422,7 @@ export function NationalResults({
                 short={t('buq.national.select-all-short')}
               />
             </Button>
-            <Button onClick={() => setConfirming(picked, scope)} size="lg">
+            <Button onClick={() => setConfirming(pickedBuqs(), scope)} size="lg">
               <SelectionBarLabel
                 full={t('buq.national.final-approval')}
                 short={t('buq.national.final-approval-short')}
@@ -374,7 +435,15 @@ export function NationalResults({
         focusAfterApproval={listRef}
         listQuery={query}
         onApproved={(ids, retry) => {
-          setPicked(withoutIds(picked, ids), scope);
+          const approved = new Set(ids);
+          const done = rows.filter(({ buqIds }) => buqIds.every((id) => approved.has(id)));
+          setPicked(
+            withoutIds(
+              picked,
+              done.map(({ id }) => id),
+            ),
+            scope,
+          );
           if (retry && confirming) setConfirming(withoutIds(confirming, ids), scope);
         }}
         onClose={() => setConfirming(undefined, scope)}
@@ -405,11 +474,10 @@ function FinalApproveDialog({
   const approve = useSessionMutation({
     onError: reportApiError,
     mutationFn: async (ids: string[]) => {
-      const fresh = await queryClient.fetchQuery({
-        ...buqsForFinalApprovalOptions(listQuery),
-        staleTime: 0,
-      });
-      const listed = new Set(fresh.map(({ bottomUpQuantification }) => bottomUpQuantification.id));
+      const fresh = await queryClient.fetchQuery({ ...zoneCostsOptions(listQuery), staleTime: 0 });
+      const listed = new Set(
+        fresh.flatMap(({ bottomUpQuantificationIds }) => bottomUpQuantificationIds),
+      );
       const waiting = ids.filter((id) => listed.has(id));
       const result = await finalApproveBuqs(waiting);
       return { ...result, skipped: ids.length - waiting.length };

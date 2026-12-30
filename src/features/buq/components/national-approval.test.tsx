@@ -7,14 +7,13 @@ import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   fetchBuqPeriods,
-  fetchBuqsForFinalApproval,
   fetchSupervisedZones,
+  fetchZoneCosts,
   finalApproveBuqs,
 } from '@/features/buq/api/api';
 import { NationalApproval } from '@/features/buq/components/national-approval';
 import type { NationalSearch } from '@/features/buq/lib/search';
-import type { FinalApprovalItem } from '@/features/buq/lib/types';
-import { fetchFacilitiesByIds } from '@/features/reference-data/api/api';
+import type { ZoneCosts } from '@/features/buq/lib/types';
 import {
   currencySettingsOptions,
   geographicZonesOptions,
@@ -25,15 +24,10 @@ import { renderPage } from '@/test-utils/render-page';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/features/reference-data/api/api', async (importOriginal) => ({
-  ...(await importOriginal()),
-  fetchFacilitiesByIds: vi.fn(),
-}));
-
 vi.mock('@/features/buq/api/api', () => ({
   fetchBuqPeriods: vi.fn(),
-  fetchBuqsForFinalApproval: vi.fn(),
   fetchSupervisedZones: vi.fn(),
+  fetchZoneCosts: vi.fn(),
   finalApproveBuqs: vi.fn(),
 }));
 
@@ -44,41 +38,30 @@ const zone = (id: string, name: string, level: string) => ({
   level: { name: level },
 });
 
-const item = (id: string, facilityId: string): FinalApprovalItem => ({
-  bottomUpQuantification: {
-    id,
-    facilityId,
-    programId: 'g1',
-    processingPeriodId: 'p17',
-    targetYear: 2018,
-    status: 'APPROVED',
-  },
+const item = (index: number): ZoneCosts => ({
   calculatedGroupsCosts: { Pharmaceuticals: '10.00 USD', Others: '5.00 USD' },
+  bottomUpQuantificationIds: [`b${index}`],
+  dataSourceId: `f${index}`,
+  dataSourceName: `Facility ${String(index).padStart(2, '0')}`,
+  dataSourceFacility: true,
+  facilityType: 'Health Center',
 });
 
-const ITEMS = Array.from({ length: 12 }, (_, index) => item(`b${index}`, `f${index}`));
-const FACILITIES = ITEMS.map(({ bottomUpQuantification: { facilityId } }, index) => ({
-  id: facilityId,
-  code: facilityId,
-  name: `Facility ${index}`,
-  active: true,
-  enabled: true,
-  type: { id: 't1', code: 'health_center', name: 'Health Center' },
-  geographicZone: zone('cu', 'Cuamba', 'District'),
-}));
+const ITEMS = Array.from({ length: 12 }, (_, index) => item(index));
 
 const rowBox = (index: number) =>
   screen.findAllByRole('checkbox', { name: /buq\.national\.row/ }).then((boxes) => boxes[index]);
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(fetchSupervisedZones).mockResolvedValue({ mz: { ni: { cu: [] } } });
+  vi.mocked(fetchSupervisedZones).mockResolvedValue({
+    mz: { ni: { cu: [], li: [], na: ['mu'] } },
+  });
   vi.mocked(fetchBuqPeriods).mockResolvedValue([
     { id: 'p16', name: 'July 2016 - June 2017', startDate: '2016-07-01', endDate: '2017-06-30' },
     { id: 'p17', name: 'July 2017 - June 2018', startDate: '2017-07-01', endDate: '2018-06-30' },
   ]);
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS);
-  vi.mocked(fetchFacilitiesByIds).mockResolvedValue(FACILITIES);
+  vi.mocked(fetchZoneCosts).mockResolvedValue(ITEMS);
 });
 
 let searchFor: (search: NationalSearch) => void = () => {};
@@ -108,6 +91,9 @@ function renderNational(search: NationalSearch = {}, stateful = false) {
     zone('mz', 'Mozambique', 'Country'),
     zone('ni', 'Niassa', 'Region'),
     zone('cu', 'Cuamba', 'District'),
+    zone('li', 'Lichinga', 'District'),
+    zone('na', 'Nampula', 'Region'),
+    zone('mu', 'Murrupula', 'District'),
   ]);
   queryClient.setQueryData(currencySettingsOptions().queryKey, {
     currencyCode: 'USD',
@@ -147,7 +133,13 @@ it('starts on the first group and latest period, and enables Search only with bo
   expect(search).toBeEnabled();
   await user.click(search);
 
-  expect(onSearchChange).toHaveBeenCalledWith({ zone: 'ni', period: 'p17', page: undefined });
+  expect(onSearchChange).toHaveBeenCalledWith({
+    zone: 'ni',
+    period: 'p17',
+    page: undefined,
+    at: undefined,
+    facility: undefined,
+  });
 });
 
 it('keeps Search off while the period is missing', async () => {
@@ -163,10 +155,10 @@ it('keeps Search off while the period is missing', async () => {
 it('keeps Final Approval off until a row is picked, and Select All picks every page', async () => {
   const user = userEvent.setup();
   vi.mocked(finalApproveBuqs).mockResolvedValue({
-    approved: ITEMS.map(({ bottomUpQuantification: { id } }) => id),
+    approved: ITEMS.flatMap(({ bottomUpQuantificationIds }) => bottomUpQuantificationIds),
     error: undefined,
   });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   expect(await screen.findByRole('button', { name: 'buq.national.final-approval' })).toBeDisabled();
   await user.click(await rowBox(0));
@@ -185,11 +177,11 @@ it('keeps Final Approval off until a row is picked, and Select All picks every p
 it('sends only the picked reports still waiting in a fresh read of the list', async () => {
   const user = userEvent.setup();
   vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: ['b1'], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
   await user.click(await rowBox(1));
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS.slice(1));
+  vi.mocked(fetchZoneCosts).mockResolvedValue(ITEMS.slice(1));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
   await user.click(
     within(await screen.findByRole('alertdialog')).getByRole('button', {
@@ -206,10 +198,10 @@ it('sends only the picked reports still waiting in a fresh read of the list', as
 it('tells the user when every picked report had already left the list', async () => {
   const user = userEvent.setup();
   vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: [], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS.slice(1));
+  vi.mocked(fetchZoneCosts).mockResolvedValue(ITEMS.slice(1));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
   await user.click(
     within(await screen.findByRole('alertdialog')).getByRole('button', {
@@ -227,7 +219,7 @@ it('keeps the confirmation open with the server message when approval fails', as
   vi.mocked(finalApproveBuqs).mockRejectedValue(
     httpError(400, { messageKey: 'buq.error', message: 'Approval refused by the server.' }),
   );
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
@@ -243,7 +235,7 @@ it('keeps the confirmation open and only the unapproved rows picked when a later
     approved: ['b0'],
     error: httpError(400, { messageKey: 'buq.error', message: 'Approval refused by the server.' }),
   });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
   await user.click(await rowBox(1));
@@ -269,14 +261,14 @@ const approveIn = async (user: ReturnType<typeof userEvent.setup>) =>
   );
 
 it('shows the totals of every listed report and each cost under its own group', async () => {
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue([
+  vi.mocked(fetchZoneCosts).mockResolvedValue([
     ...ITEMS,
     {
-      ...item('b12', 'f0'),
+      ...item(12),
       calculatedGroupsCosts: { 'Medical supplies': '7.00 USD', Vaccines: '1.00 USD' },
     },
   ]);
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   const summary = await screen.findByRole('region', { name: 'buq.national.summary' });
   expect(within(summary).getByText('$120.00')).toBeInTheDocument();
@@ -288,16 +280,14 @@ it('shows the totals of every listed report and each cost under its own group', 
 it('drops the approved reports from the list and moves focus to it', async () => {
   const user = userEvent.setup();
   vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: ['b0'], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
-  vi.mocked(fetchBuqsForFinalApproval)
-    .mockResolvedValueOnce(ITEMS)
-    .mockResolvedValue(ITEMS.slice(1));
+  vi.mocked(fetchZoneCosts).mockResolvedValueOnce(ITEMS).mockResolvedValue(ITEMS.slice(1));
   await approveIn(user);
 
-  await waitFor(() => expect(screen.queryByText('Facility 0')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Facility 00')).not.toBeInTheDocument());
   await waitFor(() => expect(document.body).not.toHaveFocus());
   expect(document.activeElement).toContainElement(
     screen.getByRole('region', { name: 'buq.national.summary' }),
@@ -307,10 +297,10 @@ it('drops the approved reports from the list and moves focus to it', async () =>
 it('moves focus to the list when nothing was left to approve', async () => {
   const user = userEvent.setup();
   vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: [], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS.slice(1));
+  vi.mocked(fetchZoneCosts).mockResolvedValue(ITEMS.slice(1));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
   await approveIn(user);
 
@@ -322,25 +312,9 @@ it('moves focus to the list when nothing was left to approve', async () => {
   });
 });
 
-it('keeps the rows on screen while the facilities of a refreshed list load', async () => {
-  const user = userEvent.setup();
-  vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: ['b0'], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
-
-  await user.click(await rowBox(0));
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS.slice(1));
-  vi.mocked(fetchFacilitiesByIds).mockReturnValue(new Promise(() => {}));
-  await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
-  await approveIn(user);
-
-  await waitFor(() => expect(fetchFacilitiesByIds).toHaveBeenCalledTimes(2));
-  expect(screen.getAllByRole('checkbox', { name: /buq\.national\.row/ })).not.toHaveLength(0);
-  expect(screen.getByText('Facility 1')).toBeInTheDocument();
-});
-
 it('asks for Search when the picked group differs from the shown list', async () => {
   const user = userEvent.setup();
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await rowBox(0);
   await user.click(screen.getByRole('combobox', { name: /buq\.national\.group/ }));
@@ -352,15 +326,15 @@ it('asks for Search when the picked group differs from the shown list', async ()
 
 it('clears the picks and closes the confirmation when another group is searched', async () => {
   const user = userEvent.setup();
-  renderNational({ zone: 'ni', period: 'p17' }, true);
+  renderNational({ zone: 'li', period: 'p17' }, true);
 
   await user.click(await rowBox(0));
   await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
   await screen.findByRole('alertdialog');
-  act(() => searchFor({ zone: 'mz', period: 'p17' }));
+  act(() => searchFor({ zone: 'cu', period: 'p17' }));
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-  await waitFor(() => expect(fetchBuqsForFinalApproval).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(fetchZoneCosts).toHaveBeenCalledTimes(2));
   expect(await rowBox(0)).not.toBeChecked();
 });
 
@@ -379,7 +353,7 @@ it('retries only the reports a failed batch left, and skips none of them', async
   vi.mocked(finalApproveBuqs)
     .mockResolvedValueOnce({ approved: ['b0'], error: httpError(500) })
     .mockResolvedValue({ approved: ['b1'], error: undefined });
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await user.click(await rowBox(0));
   await user.click(await rowBox(1));
@@ -387,7 +361,7 @@ it('retries only the reports a failed batch left, and skips none of them', async
   await approveIn(user);
   const dialog = await screen.findByRole('alertdialog');
   expect(await within(dialog).findByText('Approve 1')).toBeInTheDocument();
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue(ITEMS.slice(1));
+  vi.mocked(fetchZoneCosts).mockResolvedValue(ITEMS.slice(1));
   await approveIn(user);
 
   await waitFor(() =>
@@ -403,7 +377,7 @@ it('retries only the reports a failed batch left, and skips none of them', async
 
 it('shows the results after Search even when the URL went back to the same choice', async () => {
   const user = userEvent.setup();
-  renderNational({ zone: 'mz', period: 'p17' }, true);
+  renderNational({ zone: 'cu', period: 'p17' }, true);
 
   await rowBox(0);
   await user.click(screen.getByRole('combobox', { name: /buq\.national\.group/ }));
@@ -416,20 +390,76 @@ it('shows the results after Search even when the URL went back to the same choic
 
 it('reads the list again when Search repeats the shown choice', async () => {
   const user = userEvent.setup();
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   await rowBox(0);
   await user.click(screen.getByRole('button', { name: 'facility-program.search' }));
 
-  await waitFor(() => expect(fetchBuqsForFinalApproval).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(fetchZoneCosts).toHaveBeenCalledTimes(2));
 });
 
 it('opens each forecast from its own row', async () => {
-  renderNational({ zone: 'mz', period: 'p17' });
+  renderNational({ zone: 'cu', period: 'p17' });
 
   const reviews = await screen.findAllByRole('button', { name: 'buq.national.review-label' });
   expect(reviews[1]).toHaveAttribute(
     'href',
     expect.stringMatching(/\/buq\/national-approval\/b1$/),
   );
+});
+
+const REGIONS = [
+  {
+    calculatedGroupsCosts: { Pharmaceuticals: '30.00 USD' },
+    bottomUpQuantificationIds: ['b1', 'b2'],
+    dataSourceId: 'na',
+    dataSourceName: 'Nampula',
+    facilityType: 'Dispensary',
+  },
+  {
+    calculatedGroupsCosts: { Pharmaceuticals: '4.00 USD' },
+    bottomUpQuantificationIds: ['b3'],
+    dataSourceId: 'na',
+    dataSourceName: 'Nampula',
+    facilityType: 'Hospital',
+  },
+];
+
+it('adds the costs up by region and approves every form of a picked row', async () => {
+  const user = userEvent.setup();
+  vi.mocked(finalApproveBuqs).mockResolvedValue({ approved: ['b1', 'b2'], error: undefined });
+  vi.mocked(fetchZoneCosts).mockResolvedValue(REGIONS);
+  renderNational({ zone: 'mz', period: 'p17' });
+
+  await user.click(await rowBox(0));
+  const open = screen.getAllByRole('button', { name: 'buq.national.open-zone-label' });
+  expect(open[0]).toHaveAttribute('href', expect.stringMatching(/at=na/));
+  await user.click(screen.getByRole('button', { name: /final-approval-short/ }));
+  await approveIn(user);
+
+  await waitFor(() => expect(finalApproveBuqs).toHaveBeenCalledWith(['b1', 'b2']));
+});
+
+it('lists the facilities of an opened district, with the way back up', async () => {
+  renderNational({ zone: 'mz', period: 'p17', at: 'mu' });
+
+  expect(await screen.findByText('Facility 01')).toBeInTheDocument();
+  expect(fetchZoneCosts).toHaveBeenCalledWith({
+    programId: 'g1',
+    periodId: 'p17',
+    zoneId: 'mu',
+  });
+  const trail = within(screen.getByRole('navigation', { name: 'buq.national.trail' }));
+  expect(trail.getByRole('link', { name: 'Nampula' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/at=na/),
+  );
+  expect(trail.getByText('Murrupula')).toBeInTheDocument();
+});
+
+it('finds a facility by name', async () => {
+  renderNational({ zone: 'cu', period: 'p17', facility: 'facility 11' });
+
+  expect(await screen.findByText('Facility 11')).toBeInTheDocument();
+  expect(screen.queryByText('Facility 01')).not.toBeInTheDocument();
 });

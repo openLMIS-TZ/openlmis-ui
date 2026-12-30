@@ -1,10 +1,7 @@
-import type { BuqStatus, FinalApprovalItem, SupervisedZones } from '@/features/buq/lib/types';
-import { facilityTypeName } from '@/features/reference-data/lib/facility-types';
-import type { Facility, GeographicZone } from '@/features/reference-data/lib/types';
+import type { BuqStatus, SupervisedZones, ZoneCosts } from '@/features/buq/lib/types';
+import type { GeographicZone } from '@/features/reference-data/lib/types';
 
 type NamedZone = Pick<GeographicZone, 'id' | 'name' | 'level'>;
-
-type NationalFacility = Pick<Facility, 'id' | 'name' | 'type'>;
 
 export type CostGroupId = 'pharmaceuticals' | 'medical' | 'radiology' | 'diagnostics' | 'dental';
 
@@ -31,6 +28,10 @@ export type NationalRow = {
   facilityName: string;
   facilityType: string;
   status: BuqStatus;
+  /** The forms this row gives final approval to. */
+  buqIds: readonly string[];
+  /** Set when the row stands for a zone, to open it. */
+  zoneId?: string;
   costs: Record<CostGroupId, number | null>;
 };
 
@@ -78,29 +79,34 @@ function parseCost(text: string | undefined) {
   return amount == null ? null : Number(amount);
 }
 
+const rowCosts = (costs: Record<string, string>) =>
+  byGroup((id) => parseCost(costs[GROUP_NAMES[id]]));
+
 export function nationalRows(
-  items: readonly FinalApprovalItem[],
-  facilities: readonly NationalFacility[],
+  zoneCosts: readonly ZoneCosts[],
+  zones: readonly NamedZone[],
 ): NationalRow[] {
-  const byId = new Map(facilities.map((facility) => [facility.id, facility]));
-  return items.map(({ bottomUpQuantification: buq, calculatedGroupsCosts }) => {
-    const facility = byId.get(buq.facilityId);
-    return {
-      id: buq.id,
-      facilityName: facility?.name ?? '',
-      facilityType: facility ? facilityTypeName(facility.type) : '',
-      status: buq.status,
-      costs: byGroup((id) => parseCost(calculatedGroupsCosts[GROUP_NAMES[id]])),
-    };
-  });
+  const names = new Map(zones.map(({ id, name }) => [id, name]));
+  return zoneCosts
+    .map((row) => ({
+      id: row.dataSourceFacility
+        ? (row.bottomUpQuantificationIds[0] ?? row.dataSourceId)
+        : `${row.dataSourceId}|${row.facilityType}`,
+      facilityName: row.dataSourceName ?? names.get(row.dataSourceId) ?? '',
+      facilityType: row.facilityType,
+      status: 'APPROVED' as const,
+      buqIds: row.bottomUpQuantificationIds,
+      zoneId: row.dataSourceFacility ? undefined : row.dataSourceId,
+      costs: rowCosts(row.calculatedGroupsCosts),
+    }))
+    .toSorted(
+      (a, b) =>
+        a.facilityName.localeCompare(b.facilityName) ||
+        a.facilityType.localeCompare(b.facilityType),
+    );
 }
 
-export const nationalFacilityIds = (items: readonly FinalApprovalItem[]) =>
-  [
-    ...new Set(items.map(({ bottomUpQuantification }) => bottomUpQuantification.facilityId)),
-  ].toSorted();
-
-export function costTotals(items: readonly FinalApprovalItem[]): CostTotals {
+export function costTotals(items: readonly Pick<ZoneCosts, 'calculatedGroupsCosts'>[]): CostTotals {
   const named = new Map(COST_GROUP_IDS.map((id) => [GROUP_NAMES[id], id]));
   const units = new Map<CostGroupId | 'others', number>();
   for (const { calculatedGroupsCosts } of items) {

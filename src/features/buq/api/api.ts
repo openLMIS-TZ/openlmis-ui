@@ -8,10 +8,10 @@ import type {
   BuqPeriod,
   BuqPreparation,
   BuqRejection,
-  FinalApprovalItem,
   PreparedBuq,
   SupervisedZones,
   TakenPeriod,
+  ZoneCosts,
 } from '@/features/buq/lib/types';
 import { client } from '@/integrations/axios';
 import { BY_IDS_BATCH } from '@/lib/fetch-by-ids';
@@ -158,16 +158,14 @@ export async function fetchSupervisedZones(programId: string) {
 
 export type FinalApprovalSearch = { programId: string; periodId: string; zoneId: string };
 
-export async function fetchBuqsForFinalApproval({
-  programId,
-  periodId,
-  zoneId,
-}: FinalApprovalSearch) {
-  const { data } = await client.get<Page<FinalApprovalItem>>(
-    '/bottomUpQuantifications/forFinalApproval',
+/** Costs of the forms waiting for final approval, by zone and facility type, or by facility in a district. */
+export async function fetchZoneCosts({ programId, periodId, zoneId }: FinalApprovalSearch) {
+  const { data } = await client.post<ZoneCosts[]>(
+    '/bottomUpQuantifications/costCalculation',
+    {},
     { params: { programId, processingPeriodId: periodId, geographicZoneId: zoneId } },
   );
-  return data.content;
+  return data;
 }
 
 export async function finalApproveBuqs(ids: readonly string[]) {

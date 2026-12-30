@@ -9,14 +9,12 @@ import {
   buqForecastOptions,
   buqPeriodsOptions,
   buqsForApprovalOptions,
-  buqsForFinalApprovalOptions,
   fetchFinalApprovalIds,
   openBuqsOptions,
   supervisedZonesOptions,
 } from '@/features/buq/api/queries';
 import { approveAccess, type BuqAccess, buqAccess } from '@/features/buq/lib/access';
 import { approvalFacilityIds } from '@/features/buq/lib/approval-rows';
-import { nationalFacilityIds } from '@/features/buq/lib/national';
 import {
   buqRemarksOptions,
   buqSourcesOfFundsOptions,
@@ -117,7 +115,6 @@ export async function loadApproveAccess(
 export async function loadNationalAccess(
   queryClient: QueryClient,
   route: RouteWithRights,
-  { zone, period }: { zone?: string; period?: string },
   cause: 'enter' | 'stay' | 'preload',
 ) {
   const { scope, userId } = currentUser();
@@ -133,21 +130,6 @@ export async function loadNationalAccess(
     queryClient.prefetchQuery(supervisedZonesOptions(access.programId));
     queryClient.prefetchQuery(geographicZonesOptions());
     queryClient.prefetchQuery(currencySettingsOptions());
-    if (zone && period) {
-      void queryClient
-        .fetchQuery(
-          buqsForFinalApprovalOptions({
-            programId: access.programId,
-            periodId: period,
-            zoneId: zone,
-          }),
-        )
-        .then((items) => {
-          assertSessionScope(scope);
-          return queryClient.prefetchQuery(facilitiesByIdsOptions(nationalFacilityIds(items)));
-        })
-        .catch(noop);
-    }
   }
   return access;
 }
@@ -199,7 +181,7 @@ export async function loadNationalForecast(
   cause: 'enter' | 'stay' | 'preload',
 ) {
   const { scope } = currentUser();
-  const access = await loadNationalAccess(queryClient, route, {}, cause);
+  const access = await loadNationalAccess(queryClient, route, cause);
   if (access.kind !== 'ready') return { ...access, zoneIds: NO_ZONES };
   const [forecast, zones] = await Promise.all([
     loadForecast(queryClient, id, cause),

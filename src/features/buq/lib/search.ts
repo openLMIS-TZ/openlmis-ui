@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { type DefaultSort, type SearchChange, tableSearchSchema } from '@/lib/table-search';
+import {
+  type DefaultSort,
+  type SearchChange,
+  tableSearchSchema,
+  textFilterSchema,
+} from '@/lib/table-search';
 
 export const DEFAULT_BUQ_SORT: DefaultSort = { id: 'targetYear', desc: false };
 
@@ -11,6 +16,8 @@ export const buqListSearchSchema = tableSearchSchema(['targetYear']).omit({
 export type BuqListSearch = z.infer<typeof buqListSearchSchema>;
 
 export const nationalSearchSchema = buqListSearchSchema.extend({
+  at: z.string().optional().catch(undefined),
+  facility: textFilterSchema,
   zone: z.string().optional().catch(undefined),
   period: z.string().optional().catch(undefined),
 });
