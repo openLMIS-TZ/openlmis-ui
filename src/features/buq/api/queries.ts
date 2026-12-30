@@ -5,11 +5,11 @@ import {
   fetchBuqForecast,
   fetchBuqPeriods,
   fetchBuqsForApproval,
-  fetchBuqsForFinalApproval,
   fetchMostRecentRejection,
   fetchOpenBuqs,
   fetchSupervisedZones,
   fetchTakenPeriods,
+  fetchZoneCosts,
 } from '@/features/buq/api/api';
 import { BUQ_CODE } from '@/features/buq/lib/access';
 import type { BuqPeriod } from '@/features/buq/lib/types';
@@ -45,10 +45,10 @@ export const buqApproveStatsOptions = (programId: string) =>
     queryFn: () => fetchApproveStats(programId),
   });
 
-export const buqsForFinalApprovalOptions = (search: FinalApprovalSearch) =>
+export const zoneCostsOptions = (search: FinalApprovalSearch) =>
   queryOptions({
-    queryKey: queryKeys.buq.list({ national: search }),
-    queryFn: () => fetchBuqsForFinalApproval(search),
+    queryKey: queryKeys.buq.list({ zoneCosts: search }),
+    queryFn: () => fetchZoneCosts(search),
   });
 
 export const supervisedZonesOptions = (programId: string) =>
@@ -91,10 +91,10 @@ export async function fetchFinalApprovalIds(
   const lists = await Promise.all(
     zoneIds.map((zoneId) =>
       queryClient.fetchQuery({
-        ...buqsForFinalApprovalOptions({ programId, periodId, zoneId }),
+        ...zoneCostsOptions({ programId, periodId, zoneId }),
         staleTime: 0,
       }),
     ),
   );
-  return lists.flat().map(({ bottomUpQuantification }) => bottomUpQuantification.id);
+  return lists.flat().flatMap(({ bottomUpQuantificationIds }) => bottomUpQuantificationIds);
 }

@@ -25,9 +25,8 @@ export const Route = createFileRoute('/(protected)/_protected/buq/national-appro
   staticData: { rights: [RIGHTS.mohApproval, RIGHTS.poralgApproval] },
   preload: false,
   validateSearch: nationalSearchSchema,
-  loaderDeps: ({ search: { zone, period } }) => ({ zone, period }),
-  loader: ({ route, context: { queryClient }, deps, cause }) =>
-    loadNationalAccess(queryClient, route, deps, cause),
+  loader: ({ route, context: { queryClient }, cause }) =>
+    loadNationalAccess(queryClient, route, cause),
   pendingComponent: NationalPending,
   component: NationalPage,
 });

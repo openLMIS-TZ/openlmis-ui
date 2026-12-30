@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { costTotals, groupOptions, nationalRows } from '@/features/buq/lib/national';
-import type { FinalApprovalItem } from '@/features/buq/lib/types';
+import type { ZoneCosts } from '@/features/buq/lib/types';
 
 const zone = (id: string, name: string, level: string) => ({ id, name, level: { name: level } });
 
@@ -34,38 +34,30 @@ describe('groupOptions', () => {
   });
 });
 
-const item = (
-  id: string,
-  facilityId: string,
-  costs: Record<string, string>,
-): FinalApprovalItem => ({
-  bottomUpQuantification: {
-    id,
-    facilityId,
-    programId: 'g',
-    processingPeriodId: 'p',
-    targetYear: 2018,
-    status: 'APPROVED',
-  },
-  calculatedGroupsCosts: costs,
+const costs = (
+  dataSourceId: string,
+  dataSourceName: string | null,
+  facilityType: string,
+  bottomUpQuantificationIds: string[],
+  calculatedGroupsCosts: Record<string, string> = {},
+): ZoneCosts => ({
+  calculatedGroupsCosts,
+  bottomUpQuantificationIds,
+  dataSourceId,
+  dataSourceName,
+  facilityType,
 });
 
-const FACILITIES = [
-  { id: 'f1', name: 'Cuamba', type: { id: 't1', code: 'hc', name: 'Health Center' } },
-  { id: 'f2', name: 'Lichinga', type: { id: 't2', code: 'dh', name: 'District Hospital' } },
-];
-
-it('joins each forecast to its facility and reads the five legacy groups', () => {
-  const rows = nationalRows(
-    [
-      item('b1', 'f1', { Pharmaceuticals: '194.70 USD', 'Dental supplies': '0.00 USD' }),
-      item('b2', 'gone', {}),
-    ],
-    FACILITIES,
-  );
-  expect(rows).toEqual([
+it('gives a facility a row of its own form and reads the five legacy groups', () => {
+  const facility = costs('f1', 'Cuamba', 'Health Center', ['b1'], {
+    Pharmaceuticals: '194.70 USD',
+    'Dental supplies': '0.00 USD',
+  });
+  expect(nationalRows([{ ...facility, dataSourceFacility: true }], ZONES)).toEqual([
     {
       id: 'b1',
+      buqIds: ['b1'],
+      zoneId: undefined,
       facilityName: 'Cuamba',
       facilityType: 'Health Center',
       status: 'APPROVED',
@@ -77,30 +69,21 @@ it('joins each forecast to its facility and reads the five legacy groups', () =>
         dental: 0,
       },
     },
-    {
-      id: 'b2',
-      facilityName: '',
-      facilityType: '',
-      status: 'APPROVED',
-      costs: {
-        pharmaceuticals: null,
-        medical: null,
-        radiology: null,
-        diagnostics: null,
-        dental: null,
-      },
-    },
   ]);
 });
 
 it('sums every forecast exactly, with any other group in Others', () => {
   const totals = costTotals([
-    item('b1', 'f1', {
+    costs('f1', 'Cuamba', 'Hospital', ['b1'], {
       Pharmaceuticals: '0.10 USD',
       'Medical supplies': '582.80 USD',
       Others: '1834.06 USD',
     }),
-    item('b2', 'f2', { Pharmaceuticals: '0.20 USD', Vaccines: '10.01 USD', Others: '0.00 USD' }),
+    costs('f2', 'Lichinga', 'Hospital', ['b2'], {
+      Pharmaceuticals: '0.20 USD',
+      Vaccines: '10.01 USD',
+      Others: '0.00 USD',
+    }),
   ]);
   expect(totals).toEqual({
     pharmaceuticals: 0.3,
@@ -110,4 +93,21 @@ it('sums every forecast exactly, with any other group in Others', () => {
     dental: 0,
     others: 1844.07,
   });
+});
+
+it('gives each zone and facility type a row with all its forms, sorted by name', () => {
+  const rows = nationalRows(
+    [
+      costs('ni', 'Niassa', 'Hospital', ['b1']),
+      costs('ni', 'Niassa', 'Dispensary', ['b2', 'b3']),
+      costs('ca', null, 'Dispensary', ['b4']),
+    ],
+    ZONES,
+  );
+  expect(rows.map((row) => [row.facilityName, row.facilityType, row.buqIds, row.zoneId])).toEqual([
+    ['Cabo Delgado', 'Dispensary', ['b4'], 'ca'],
+    ['Niassa', 'Dispensary', ['b2', 'b3'], 'ni'],
+    ['Niassa', 'Hospital', ['b1'], 'ni'],
+  ]);
+  expect(new Set(rows.map(({ id }) => id)).size).toBe(3);
 });

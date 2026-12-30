@@ -8,18 +8,18 @@ import {
   authorizeBuqForecast,
   fetchBuqForecast,
   fetchBuqsForApproval,
-  fetchBuqsForFinalApproval,
+  fetchZoneCosts,
   finalApproveBuqForecast,
   rejectBuqForecast,
   saveBuqForecast,
   submitBuqForecast,
 } from '@/features/buq/api/api';
-import { buqForecastOptions, buqsForFinalApprovalOptions } from '@/features/buq/api/queries';
+import { buqForecastOptions, zoneCostsOptions } from '@/features/buq/api/queries';
 import { ForecastForm } from '@/features/buq/components/forecast-editor';
 import type { ProductInfo } from '@/features/buq/lib/forecast';
 import type { ForecastMode } from '@/features/buq/lib/forecast-actions';
 import type { ForecastSearch } from '@/features/buq/lib/search';
-import type { BuqForecast, BuqLineItem } from '@/features/buq/lib/types';
+import type { BuqForecast, BuqLineItem, ZoneCosts } from '@/features/buq/lib/types';
 import { rejectionReasonsOptions } from '@/features/reference-data/api/queries';
 import { httpError } from '@/test-utils/http-error';
 import { renderPage } from '@/test-utils/render-page';
@@ -28,7 +28,7 @@ vi.mock('@/features/buq/api/api', () => ({
   BuqMovedError: class extends Error {},
   fetchBuqForecast: vi.fn(),
   fetchBuqsForApproval: vi.fn(),
-  fetchBuqsForFinalApproval: vi.fn(),
+  fetchZoneCosts: vi.fn(),
   finalApproveBuqForecast: vi.fn(),
   saveBuqForecast: vi.fn(),
   submitBuqForecast: vi.fn(),
@@ -369,6 +369,13 @@ it('rejects nothing once the forecast was approved elsewhere', async () => {
 });
 
 const APPROVED: BuqForecast = { ...AUTHORIZED, status: 'APPROVED' };
+const WAITING: ZoneCosts = {
+  calculatedGroupsCosts: {},
+  bottomUpQuantificationIds: ['b1'],
+  dataSourceId: 'z9',
+  dataSourceName: 'Region',
+  facilityType: 'Dispensary',
+};
 const NATIONAL: ForecastMode = { kind: 'national', programId: 'g1', zoneIds: ['z1'] };
 
 const giveFinalApproval = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -381,8 +388,8 @@ it('gives final approval to this forecast only and returns to the summary', asyn
   const user = userEvent.setup();
   const onDone = vi.fn();
   vi.mocked(fetchBuqForecast).mockResolvedValue(APPROVED);
-  vi.mocked(fetchBuqsForFinalApproval).mockImplementation(async ({ zoneId }) =>
-    zoneId === 'z2' ? [{ bottomUpQuantification: APPROVED, calculatedGroupsCosts: {} }] : [],
+  vi.mocked(fetchZoneCosts).mockImplementation(async ({ zoneId }) =>
+    zoneId === 'z2' ? [WAITING] : [],
   );
   vi.mocked(finalApproveBuqForecast).mockResolvedValue({ ...APPROVED, status: 'APPROVED_BY_NQT' });
   await renderEditor({ forecast: APPROVED, mode: { ...NATIONAL, zoneIds: ['z1', 'z2'] }, onDone });
@@ -392,7 +399,7 @@ it('gives final approval to this forecast only and returns to the summary', asyn
 
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(vi.mocked(finalApproveBuqForecast).mock.calls[0]?.[0]).toMatchObject({ id: 'b1' });
-  expect(fetchBuqsForFinalApproval).toHaveBeenCalledWith({
+  expect(fetchZoneCosts).toHaveBeenCalledWith({
     programId: 'g1',
     periodId: 'p1',
     zoneId: 'z1',
@@ -402,11 +409,11 @@ it('gives final approval to this forecast only and returns to the summary', asyn
 it('gives no final approval once the forecast left the final approval list', async () => {
   const user = userEvent.setup();
   vi.mocked(fetchBuqForecast).mockResolvedValue(APPROVED);
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue([]);
+  vi.mocked(fetchZoneCosts).mockResolvedValue([]);
   const queryClient = await renderEditor({ forecast: APPROVED, mode: NATIONAL });
   queryClient.setQueryData(
-    buqsForFinalApprovalOptions({ programId: 'g1', periodId: 'p1', zoneId: 'z1' }).queryKey,
-    [{ bottomUpQuantification: APPROVED, calculatedGroupsCosts: {} }],
+    zoneCostsOptions({ programId: 'g1', periodId: 'p1', zoneId: 'z1' }).queryKey,
+    [WAITING],
   );
 
   await giveFinalApproval(user);
@@ -418,9 +425,7 @@ it('gives no final approval once the forecast left the final approval list', asy
 it('sends one final approval when Approve is pressed twice at once', async () => {
   const user = userEvent.setup();
   vi.mocked(fetchBuqForecast).mockResolvedValue(APPROVED);
-  vi.mocked(fetchBuqsForFinalApproval).mockResolvedValue([
-    { bottomUpQuantification: APPROVED, calculatedGroupsCosts: {} },
-  ]);
+  vi.mocked(fetchZoneCosts).mockResolvedValue([WAITING]);
   vi.mocked(finalApproveBuqForecast).mockResolvedValue({ ...APPROVED, status: 'APPROVED_BY_NQT' });
   await renderEditor({ forecast: APPROVED, mode: NATIONAL });
 
