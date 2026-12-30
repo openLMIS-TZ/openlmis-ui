@@ -8,6 +8,7 @@ const SCREENS: Record<string, LinkProps['to']> = {
   '/administration/dataImport': '/administration/data-import',
   '/administration/facilities': '/administration/facilities',
   '/administration/facilityTypes': '/administration/facility-types',
+  '/administration/facilityUpdates': '/administration/facility-updates',
   '/administration/geographicZones': '/administration/geographic-zones',
   '/administration/isa/manage': '/administration/ideal-stock-amounts',
   '/administration/lots': '/administration/lots',
