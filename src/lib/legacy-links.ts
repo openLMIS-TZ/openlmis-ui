@@ -101,6 +101,15 @@ const RECORDS: [RegExp, (id: string, rest: string) => LinkProps][] = [
       linkOptions({ to: '/requisitions/create-orders/$orderIds', params: { orderIds } }),
   ],
   [
+    /^\/orders\/msd-status\/([^/]+)(?:\/(.*))?$/,
+    (orderNumber, tab) =>
+      linkOptions({
+        to: '/orders/view/msd-status/$orderNumber',
+        params: { orderNumber },
+        search: { tab: (['invoices', 'proof-of-delivery'] as const).find((name) => name === tab) },
+      }),
+  ],
+  [
     record('/pod/:id'),
     (podId) => linkOptions({ to: '/orders/proof-of-delivery/$podId', params: { podId } }),
   ],
