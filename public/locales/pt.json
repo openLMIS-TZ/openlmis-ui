@@ -1968,6 +1968,7 @@
   "orders.pod.not-found-description": "Não foi encontrado um comprovativo de entrega acessível para este pedido.",
   "orders.pod.notes": "Notas",
   "orders.pod.notes-for": "Notas de {product}, {lot}",
+  "orders.pod.options-failed": "Não foi possível carregar as opções. Recarregue a página para tentar novamente.",
   "orders.pod.ordering-facility": "Instalação solicitante",
   "orders.pod.other-products": "Outros produtos",
   "orders.pod.pending-description": "Pesquise para mostrar os comprovativos de entrega do programa e das instalações selecionados.",

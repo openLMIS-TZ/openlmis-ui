@@ -1968,6 +1968,7 @@
   "orders.pod.not-found-description": "No accessible proof of delivery was found for this order.",
   "orders.pod.notes": "Notes",
   "orders.pod.notes-for": "Notes For {product}, {lot}",
+  "orders.pod.options-failed": "Could not load the options. Reload the page to try again.",
   "orders.pod.ordering-facility": "Ordering Facility",
   "orders.pod.other-products": "Other Products",
   "orders.pod.pending-description": "Search to show proofs of delivery for your selected program and facilities.",

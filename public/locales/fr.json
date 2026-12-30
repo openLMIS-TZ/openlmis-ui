@@ -1968,6 +1968,7 @@
   "orders.pod.not-found-description": "Aucune preuve de livraison accessible trouvée pour cette commande.",
   "orders.pod.notes": "Notes",
   "orders.pod.notes-for": "Notes pour {product}, {lot}",
+  "orders.pod.options-failed": "Impossible de charger les options. Rechargez la page pour réessayer.",
   "orders.pod.ordering-facility": "Établissement commanditaire",
   "orders.pod.other-products": "Autres produits",
   "orders.pod.pending-description": "Lancez la recherche pour afficher les preuves de livraison du programme et des établissements sélectionnés.",

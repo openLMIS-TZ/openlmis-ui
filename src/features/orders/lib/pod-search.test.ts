@@ -27,12 +27,15 @@ describe('POD list search', () => {
     expect(params.sort).toEqual(['orderCode,asc', 'createdDate,desc', 'id,asc']);
     expect(toPodParams({}).sort).toEqual(['createdDate,desc', 'id,asc']);
   });
-  it('adds sole choices even to supplier-only links, without replacing explicit selections', () => {
+  it('sends the chosen period', () => {
+    expect(toPodParams({ processingPeriodId: p }).processingPeriodId).toBe(p);
+  });
+  it('adds sole choices, but no facility once a depot is chosen', () => {
+    expect(solePodSearch({}, [p], [f])).toEqual({ programId: p, requestingFacilityId: f });
     expect(solePodSearch({ supplyingFacilityId: 's', page: 3 }, [p], [f])).toEqual({
       supplyingFacilityId: 's',
       page: 3,
       programId: p,
-      requestingFacilityId: f,
     });
     expect(solePodSearch({ programId: 'other', requestingFacilityId: f }, [p], [f])).toBeNull();
     expect(solePodSearch({}, [p, 'q'], [])).toBeNull();
@@ -42,6 +45,9 @@ describe('POD list search', () => {
     expect(refusedPodSearch({ programId: 'q' }, allowed)).toBe(true);
     expect(refusedPodSearch({ requestingFacilityId: 'x' }, allowed)).toBe(true);
     expect(refusedPodSearch({ supplyingFacilityId: 'x' }, allowed)).toBe(true);
+    expect(refusedPodSearch({ supplyingFacilityId: 's', requestingFacilityId: 'x' }, allowed)).toBe(
+      false,
+    );
     expect(refusedPodSearch({}, allowed)).toBe(false);
     expect(canSearchPods({ programId: p, supplyingFacilityId: 's' })).toBe(true);
     expect(canSearchPods({ programId: p })).toBe(false);

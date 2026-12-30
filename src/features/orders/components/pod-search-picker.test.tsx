@@ -37,3 +37,34 @@ it.each(['requestingFacilityId', 'supplyingFacilityId'] as const)(
     expect(onSearch).not.toHaveBeenCalled();
   },
 );
+it('searches by period and drops a facility the chosen depot does not serve', async () => {
+  const user = userEvent.setup();
+  const onSearch = vi.fn();
+  const props = {
+    applied: {
+      programId: 'program',
+      supplyingFacilityId: 'depot',
+      requestingFacilityId: 'facility',
+    },
+    supplying: [{ id: 'depot', name: 'Depot' }],
+    programs,
+    periods: [{ id: 'period', name: 'May - June 2024 (Group A)' }],
+    onSearch,
+    onDraftChange: vi.fn(),
+  };
+  const { rerender } = render(
+    <PodSearchPicker {...props} requesting={[]} requestingState="loading" />,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'orders.pod.columns.period' }));
+  await user.click(await screen.findByRole('option', { name: 'May - June 2024 (Group A)' }));
+  await user.click(screen.getByRole('button', { name: 'facility-program.search' }));
+  expect(onSearch).toHaveBeenLastCalledWith({ ...props.applied, processingPeriodId: 'period' });
+  rerender(<PodSearchPicker {...props} requesting={[{ id: 'other', name: 'Other' }]} />);
+  await user.click(screen.getByRole('button', { name: 'facility-program.search' }));
+  expect(onSearch).toHaveBeenLastCalledWith({
+    programId: 'program',
+    supplyingFacilityId: 'depot',
+    requestingFacilityId: undefined,
+    processingPeriodId: 'period',
+  });
+});

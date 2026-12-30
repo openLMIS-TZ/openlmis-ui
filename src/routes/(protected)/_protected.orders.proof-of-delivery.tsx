@@ -19,6 +19,7 @@ import {
   WorkspaceTitle,
 } from '@/components/workspace/workspace';
 import { requireRouteRights } from '@/features/auth/lib/access';
+import { startedPeriodsOptions } from '@/features/orders/api/pod-periods';
 import { ordersSearchOptions, viewSupplierFacilitiesOptions } from '@/features/orders/api/queries';
 import { OrdersError } from '@/features/orders/components/orders-error';
 import {
@@ -32,6 +33,7 @@ import {
   PodSearchPickerSkeleton,
   type PodSelection,
 } from '@/features/orders/components/pod-search-picker';
+import { usePodFilterOptions } from '@/features/orders/hooks/use-pod-filter-options';
 import {
   canSearchPods,
   type PodListSearch,
@@ -81,6 +83,7 @@ export const Route = createFileRoute('/(protected)/_protected/orders/proof-of-de
         ]),
       );
       queryClient.prefetchQuery(deploymentTimeZoneOptions());
+      queryClient.prefetchQuery(startedPeriodsOptions());
       if (canSearchPods(search))
         queryClient.prefetchQuery(ordersSearchOptions(toPodParams(search)));
     }
@@ -154,6 +157,7 @@ function PodPage() {
           search.programId,
           search.requestingFacilityId,
           search.supplyingFacilityId,
+          search.processingPeriodId,
         ])}
         search={search}
         data={data}
@@ -202,7 +206,12 @@ function PodBody({
   const pending =
     draft.programId !== search.programId ||
     draft.requestingFacilityId !== search.requestingFacilityId ||
-    draft.supplyingFacilityId !== search.supplyingFacilityId;
+    draft.supplyingFacilityId !== search.supplyingFacilityId ||
+    draft.processingPeriodId !== search.processingPeriodId;
+  const filterOptions = usePodFilterOptions(
+    facilities.filter(({ id }) => data.allowed.requestingFacilityIds.includes(id)),
+    draft.supplyingFacilityId,
+  );
   const ready = canSearchPods(search) && !pending;
   const skeleton = (
     <OrdersTableSkeleton
@@ -215,7 +224,11 @@ function PodBody({
   return (
     <Workspace width="large">
       <PodHeader
-        facility={facilities.find(({ id }) => id === search.requestingFacilityId)?.name}
+        facility={
+          [...facilities, ...filterOptions.requesting].find(
+            ({ id }) => id === search.requestingFacilityId,
+          )?.name
+        }
         program={data.programs.find(({ id }) => id === search.programId)?.name}
       />
       <WorkspaceContent>
@@ -223,9 +236,7 @@ function PodBody({
           <div data-tour={data.programs.length ? TOUR_ANCHORS.podPicker : undefined}>
             <PodSearchPicker
               applied={search}
-              requesting={facilities.filter(({ id }) =>
-                data.allowed.requestingFacilityIds.includes(id),
-              )}
+              {...filterOptions}
               supplying={facilities.filter(({ id }) =>
                 data.allowed.supplyingFacilityIds.includes(id),
               )}
