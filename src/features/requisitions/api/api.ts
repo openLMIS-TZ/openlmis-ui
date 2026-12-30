@@ -117,7 +117,7 @@ export async function fetchPeriodsForInitiate(params: InitiateQuery) {
 }
 
 export async function initiateRequisition(
-  params: InitiateQuery,
+  params: InitiateQuery & { periodId: string },
   attempt: RequisitionActionAttempt,
 ) {
   assertSessionScope(attempt.sessionScope);
@@ -128,6 +128,7 @@ export async function initiateRequisition(
       params: {
         program: params.programId,
         facility: params.facilityId,
+        suggestedPeriod: params.periodId,
         emergency: params.emergency,
       },
       headers: { 'Idempotency-Key': attempt.key },

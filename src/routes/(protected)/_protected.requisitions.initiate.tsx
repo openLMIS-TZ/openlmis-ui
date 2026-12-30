@@ -41,6 +41,7 @@ import {
   InitiatePeriodsSkeleton,
   InitiatePeriodsTable,
 } from '@/features/requisitions/components/initiate-periods-table';
+import { toRequisitionFailure } from '@/features/requisitions/lib/failure';
 import { type InitiateRow, initiateRows } from '@/features/requisitions/lib/initiate';
 import { initiateFailureMessage } from '@/features/requisitions/lib/initiate-failure';
 import {
@@ -318,35 +319,23 @@ function Periods({
     [periods.data, query.emergency, canCreate, facility.data, query.programId],
   );
   const [attempt] = useState(createRequisitionActionAttempt);
-  const unresolved = useRef(false);
+  // A key is kept until its outcome is certain, so pressing Proceed again returns the same requisition.
+  const keys = useRef(new Map<string, string>());
   const posting = useRef(false);
   const openingState = useMemo(
     () => returnState({ to: '/requisitions/initiate', search }),
     [search],
   );
-  const refresh = async () => {
-    await queryClient.fetchQuery({ ...periodsForInitiateOptions(query), retry: false });
-    assertSessionScope(attempt.sessionScope);
-    unresolved.current = false;
-    attempt.key = randomId();
-  };
   const mutation = useSessionMutation({
     retry: false,
-    mutationFn: async (_rowId: string) => {
+    mutationFn: async ({ id: periodId }: InitiateRow) => {
       requireOnline();
-      if (unresolved.current) {
-        await refresh();
-        return null;
-      }
-      return initiateRequisition(query, attempt);
+      const key = keys.current.get(periodId) ?? randomId();
+      keys.current.set(periodId, key);
+      return initiateRequisition({ ...query, periodId }, { ...attempt, key });
     },
-    onSuccess: async (record) => {
-      if (!record) {
-        toast.info(t('requisitions.initiate.refreshed'), {
-          description: t('requisitions.initiate.refreshed-description'),
-        });
-        return;
-      }
+    onSuccess: async (record, row) => {
+      keys.current.delete(row.id);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.requisitions.all,
         refetchType: 'none',
@@ -358,24 +347,17 @@ function Periods({
         state: openingState,
       });
     },
-    onError: async (error) => {
+    onError: async (error, row) => {
       if (isSilentApiError(error)) return;
       reportApiError(error);
-      if (unresolved.current) {
-        toast.error(t('requisitions.initiate.load-failed'), {
-          description: t('error.description'),
-        });
-        return;
-      }
       const status = isAxiosError(error) ? error.response?.status : undefined;
-      if (!status || status === 409 || status >= 500) {
-        unresolved.current = true;
-        try {
-          await refresh();
-        } catch {}
-      } else {
-        attempt.key = randomId();
-      }
+      const uncertain = !status || status === 409 || status >= 500;
+      if (!uncertain || toRequisitionFailure(error).kind === 'key-used')
+        keys.current.delete(row.id);
+      if (uncertain)
+        await queryClient
+          .fetchQuery({ ...periodsForInitiateOptions(query), retry: false })
+          .catch(() => undefined);
       assertSessionScope(attempt.sessionScope);
       const description = initiateFailureMessage(error, t);
       if (description !== null)
@@ -396,7 +378,7 @@ function Periods({
       return;
     }
     posting.current = true;
-    mutation.mutate(row.requisitionId ?? row.id);
+    mutation.mutate(row);
   };
   const openLink = useCallback(
     (id: string) => (
@@ -415,7 +397,7 @@ function Periods({
       onStart={onStart}
       openLink={openLink}
       disabled={mutation.isPending}
-      pending={mutation.isPending ? mutation.variables : undefined}
+      pending={mutation.isPending ? mutation.variables.id : undefined}
     />
   );
 }

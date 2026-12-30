@@ -105,7 +105,7 @@ it('applies Emergency and the picker selection to the URL, sending only safe per
   queryClient.clear();
 });
 it.each([1200, 390])(
-  'initiates from the %ipx layout without a suggested period and carries the return search',
+  'initiates from the %ipx layout in the chosen period and carries the return search',
   async (width) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
     const { router, queryClient } = renderRoute();
@@ -117,7 +117,7 @@ it.each([1200, 390])(
       '/v2/requisitions/initiate',
       {},
       {
-        params: { program: p, facility: f, emergency: false },
+        params: { program: p, facility: f, suggestedPeriod: period.id, emergency: false },
         headers: { 'Idempotency-Key': expect.any(String) },
         timeout: 0,
       },
@@ -162,7 +162,7 @@ it.each([
   );
   queryClient.clear();
 });
-it('refetches an uncertain outcome before another attempt and takes a fresh key', async () => {
+it('refetches after an uncertain outcome and tries again with the same key', async () => {
   let finish: (value: { data: (typeof period)[] }) => void = () => {};
   const { queryClient } = renderRoute(`${path}&emergency=true`);
   await screen.findByText('January');
@@ -191,8 +191,49 @@ it('refetches an uncertain outcome before another attempt and takes a fresh key'
   );
   await screen.findByText('Opened requisition');
   const calls = vi.mocked(client.post).mock.calls;
-  expect(calls[0]?.[2]?.headers?.['Idempotency-Key']).not.toBe(
+  expect(calls[0]?.[2]?.headers?.['Idempotency-Key']).toBe(
     calls[1]?.[2]?.headers?.['Idempotency-Key'],
+  );
+  queryClient.clear();
+});
+it('starts the requisition in the period whose Proceed was pressed, with a key of its own', async () => {
+  vi.mocked(client.get).mockResolvedValue({
+    data: [period, { ...period, id: 'second', name: 'February' }],
+  });
+  vi.mocked(client.post).mockRejectedValueOnce(httpError(503));
+  const { queryClient } = renderRoute(`${path}&emergency=true`);
+  await screen.findByText('February');
+  const buttons = () =>
+    screen.getAllByRole('button', { name: 'requisitions.initiate.proceed-label' });
+  await userEvent.click(buttons()[0]);
+  await waitFor(() => expect(buttons()[1]).toBeEnabled());
+  await userEvent.click(buttons()[1]);
+  await screen.findByText('Opened requisition');
+  const [first, second] = vi.mocked(client.post).mock.calls.map((call) => call[2]);
+  expect(first?.params).toMatchObject({ suggestedPeriod: period.id });
+  expect(second?.params).toMatchObject({ suggestedPeriod: 'second' });
+  expect(first?.headers?.['Idempotency-Key']).not.toBe(second?.headers?.['Idempotency-Key']);
+  queryClient.clear();
+});
+it.each([
+  [503, undefined, 'requisitions.initiate.error.unreachable'],
+  [500, undefined, 'requisitions.initiate.error.server'],
+  [
+    409,
+    'requisition.error.validation.idempotencyKey.requestInProgress',
+    'requisitions.initiate.error.still-processing',
+  ],
+])('explains a start that failed with %s', async (status, messageKey, description) => {
+  const errorToast = vi.spyOn(toast, 'error');
+  vi.mocked(client.post).mockRejectedValue(httpError(status, { messageKey, message: 'Raw' }));
+  const { queryClient } = renderRoute();
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'requisitions.initiate.proceed-label' }),
+  );
+  await waitFor(() =>
+    expect(errorToast).toHaveBeenCalledWith('requisitions.initiate.initiate-failed', {
+      description,
+    }),
   );
   queryClient.clear();
 });
@@ -238,7 +279,7 @@ it('offers no Proceed on a not-started period to a user without CREATE', async (
   ).not.toBeInTheDocument();
   queryClient.clear();
 });
-it('does not post again when reconciliation fails, and the next click only reconciles', async () => {
+it('tries again with the same key when the periods cannot be refetched either', async () => {
   const { queryClient } = renderRoute(`${path}&emergency=true`);
   await screen.findByText('January');
   vi.mocked(client.post).mockRejectedValueOnce(httpError(502));
@@ -255,18 +296,10 @@ it('does not post again when reconciliation fails, and the next click only recon
   await userEvent.click(
     screen.getByRole('button', { name: 'requisitions.initiate.proceed-label' }),
   );
-  await waitFor(() => expect(client.get).toHaveBeenCalledTimes(3));
-  expect(client.post).toHaveBeenCalledTimes(1);
-  await waitFor(() =>
-    expect(
-      screen.getByRole('button', { name: 'requisitions.initiate.proceed-label' }),
-    ).toBeEnabled(),
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'requisitions.initiate.proceed-label' }),
-  );
   await screen.findByText('Opened requisition');
   expect(client.post).toHaveBeenCalledTimes(2);
+  const calls = vi.mocked(client.post).mock.calls;
+  expect(calls[0]?.[2]?.headers).toEqual(calls[1]?.[2]?.headers);
   queryClient.clear();
 });
 it('adds a history entry and reloads periods on each repeated Search', async () => {
