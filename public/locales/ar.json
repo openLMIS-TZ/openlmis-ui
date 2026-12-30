@@ -2101,6 +2101,7 @@
   "orders.view.empty-own-description": "لا توجد طلبات لهذه المنشأة.",
   "orders.view.empty-title": "لم يتم العثور على أوامر",
   "orders.view.error-title": "تعذر تحميل الأوامر",
+  "orders.view.filters.geographic-zone": "المنطقة الجغرافية",
   "orders.view.filters.period-end": "نهاية فترة المعالجة",
   "orders.view.filters.period-start": "بداية فترة المعالجة",
   "orders.view.filters.program": "البرنامج",

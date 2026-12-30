@@ -2101,6 +2101,7 @@
   "orders.view.empty-own-description": "Il n’y a aucune commande pour cet établissement.",
   "orders.view.empty-title": "Aucune commande trouvée",
   "orders.view.error-title": "Impossible de charger les commandes",
+  "orders.view.filters.geographic-zone": "Zone géographique",
   "orders.view.filters.period-end": "Fin de la période de traitement",
   "orders.view.filters.period-start": "Début de la période de traitement",
   "orders.view.filters.program": "Programme",

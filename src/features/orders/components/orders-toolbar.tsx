@@ -12,6 +12,7 @@ import type { OrderKind } from '@/lib/order-status';
 import { FULFILL_STATUSES, ORDER_STATUS, VIEW_FILTER_STATUSES } from '@/lib/order-status';
 
 export const CLEARED_ORDER_FILTERS = {
+  geographicZoneId: undefined,
   requestingFacilityId: undefined,
   programId: undefined,
   status: undefined,
@@ -22,18 +23,20 @@ export const CLEARED_ORDER_FILTERS = {
 export const activeOrderFilterCount = (search: ViewOrdersSearch, ownFacility = false) =>
   [
     !ownFacility && search.requestingFacilityId,
+    !ownFacility && search.geographicZoneId,
     search.programId,
     search.status,
     search.periodStart,
     search.periodEnd,
   ].filter(Boolean).length;
 
-type FilterOption = { value: string; label: string };
+type FilterOption = { value: string; label: string; description?: string };
 export function OrdersToolbar({
   kind = 'view',
   search,
   facilities = [],
   programs = [],
+  zones = [],
   onFilterChange,
   sort,
   view,
@@ -41,11 +44,13 @@ export function OrdersToolbar({
   ownFacility = false,
   facilitiesDisabled = false,
   programsDisabled = false,
+  zonesDisabled = false,
 }: {
   kind?: Exclude<OrderKind, 'pod'>;
   search: ViewOrdersSearch;
   facilities?: FilterOption[];
   programs?: FilterOption[];
+  zones?: FilterOption[];
   onFilterChange: (patch: Partial<ViewOrdersSearch>) => void;
   sort?: ReactNode;
   view?: ReactNode;
@@ -53,6 +58,7 @@ export function OrdersToolbar({
   ownFacility?: boolean;
   facilitiesDisabled?: boolean;
   programsDisabled?: boolean;
+  zonesDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const statuses = kind === 'fulfill' ? FULFILL_STATUSES : VIEW_FILTER_STATUSES;
@@ -78,6 +84,16 @@ export function OrdersToolbar({
                 value={search.requestingFacilityId ?? ''}
                 options={facilities}
                 onValueChange={(value) => change({ requestingFacilityId: value || undefined })}
+              />
+            </fieldset>
+          )}
+          {kind === 'view' && !ownFacility && (
+            <fieldset disabled={zonesDisabled} className="min-w-0">
+              <DataTableComboboxFilter
+                label={t('orders.view.filters.geographic-zone')}
+                value={search.geographicZoneId ?? ''}
+                options={zones}
+                onValueChange={(value) => change({ geographicZoneId: value || undefined })}
               />
             </fieldset>
           )}

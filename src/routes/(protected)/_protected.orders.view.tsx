@@ -37,6 +37,7 @@ import {
   SupplierSearchPickerSkeleton,
 } from '@/features/orders/components/supplier-search-picker';
 import { useOrderFilterOptions } from '@/features/orders/hooks/use-order-filter-options';
+import { useZoneOptions } from '@/features/orders/hooks/use-zone-options';
 import type { OrderAccess } from '@/features/orders/lib/order-row-actions';
 import {
   invalidDateRange,
@@ -236,11 +237,13 @@ function OrdersBody({
   }
   const pending = draft !== null && draft !== supplier?.id;
   const { failedLookup, ...filters } = useOrderFilterOptions(supplier ? [supplier.id] : []);
+  const zoneOptions = useZoneOptions(!!supplier);
   const toolbar = (
     <OrdersToolbar
       disabled={!supplier || pending}
       search={search}
       {...filters}
+      {...zoneOptions}
       onFilterChange={(patch) => onSearchChange(patch, true)}
       view={
         supplier && !pending ? (
@@ -361,7 +364,11 @@ function OwnFacilityOrders({
     ? facilities[0]
     : facilities.find(({ id }) => id === search.requestingFacilityId);
   const { failedLookup, programs, programsDisabled } = useOrderFilterOptions([]);
-  const ownSearch = { ...search, requestingFacilityId: facility?.id };
+  const ownSearch = {
+    ...search,
+    requestingFacilityId: facility?.id,
+    geographicZoneId: undefined,
+  };
   const changeOwn: SearchChange<ViewOrdersSearch> = (change, replace, options) =>
     onSearchChange(
       (previous) => ({

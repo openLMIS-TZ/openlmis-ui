@@ -2101,6 +2101,7 @@
   "orders.view.empty-own-description": "There are no orders for this facility.",
   "orders.view.empty-title": "No Orders Found",
   "orders.view.error-title": "Could Not Load Orders",
+  "orders.view.filters.geographic-zone": "Geographic Zone",
   "orders.view.filters.period-end": "Processing Period End",
   "orders.view.filters.period-start": "Processing Period Start",
   "orders.view.filters.program": "Program",

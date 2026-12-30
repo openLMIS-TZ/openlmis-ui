@@ -2101,6 +2101,7 @@
   "orders.view.empty-own-description": "Não há encomendas para esta instalação.",
   "orders.view.empty-title": "Nenhum pedido encontrado",
   "orders.view.error-title": "Não foi possível carregar os pedidos",
+  "orders.view.filters.geographic-zone": "Zona geográfica",
   "orders.view.filters.period-end": "Fim do período de processamento",
   "orders.view.filters.period-start": "Início do período de processamento",
   "orders.view.filters.program": "Programa",
