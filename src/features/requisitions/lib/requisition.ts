@@ -92,6 +92,7 @@ export type Requisition = {
   id?: string;
   status: RequisitionStatus;
   emergency: boolean;
+  reportOnly?: boolean;
   template: RequisitionTemplate;
   program: RequisitionProgram;
   requisitionLineItems: readonly RequisitionLineItem[];

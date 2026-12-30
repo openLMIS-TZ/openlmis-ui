@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { productLabel } from '@/features/reference-data/lib/products';
 import { RequisitionInput } from '@/features/requisitions/components/requisition-input';
+import { isLockedBySkip, skipChange } from '@/features/requisitions/lib/additional-products';
 import { formatCurrency } from '@/features/requisitions/lib/currency';
 import type { LineDraft } from '@/features/requisitions/lib/draft';
 import type { RequisitionLine } from '@/features/requisitions/lib/lines';
@@ -252,7 +253,8 @@ function RequisitionEditCell({
     );
     return cards ? checkbox : <div className="flex justify-center">{checkbox}</div>;
   }
-  if (input)
+  if (input) {
+    const edit = { model, column: column.name, approver: !!editing.approver };
     return (
       <div className={cards ? 'w-full min-w-0' : 'w-full min-w-20 whitespace-normal'}>
         <RequisitionInput
@@ -263,7 +265,7 @@ function RequisitionEditCell({
           unit={unit}
           netContent={model.product?.netContent}
           cards={cards}
-          disabled={editing.pending || !!model.line.skipped}
+          disabled={editing.pending || isLockedBySkip(edit)}
           error={error}
           maxLength={
             column.name === 'requestedQuantityExplanation'
@@ -272,10 +274,16 @@ function RequisitionEditCell({
                 ? 250
                 : undefined
           }
-          onChange={(value) => editor.setLine(id, { [column.name]: value } as LineDraft)}
+          onChange={(value) =>
+            editor.setLine(id, {
+              [column.name]: value,
+              ...skipChange(edit, value, draft),
+            } as LineDraft)
+          }
         />
       </div>
     );
+  }
   if (
     editing.editable &&
     editing.editableColumns.includes(column.name) &&

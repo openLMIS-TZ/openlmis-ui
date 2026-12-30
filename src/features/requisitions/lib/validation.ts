@@ -72,11 +72,13 @@ export function validateLine(
   const columns = compileColumns(record.template, {
     status: record.status,
     emergency: record.emergency,
+    reportOnly: record.reportOnly,
     tab: model.fullSupply ? 'fullSupply' : 'nonFullSupply',
   });
   const shown = new Set(columns.map((column) => column.name));
   const hasCalculated =
     shown.has('calculatedOrderQuantity') || shown.has('calculatedOrderQuantityIsa');
+  const approving = record.status === 'AUTHORIZED' || record.status === 'IN_APPROVAL';
   const stock =
     (line.beginningBalance ?? 0) +
     (line.totalReceivedQuantity ?? 0) +
@@ -105,7 +107,8 @@ export function validateLine(
       input &&
       (!optional.has(name) ||
         (name === 'requestedQuantity' &&
-          (!model.fullSupply || record.emergency || !hasCalculated)));
+          !approving &&
+          (record.emergency || (model.fullSupply && !hasCalculated))));
     if (required && empty(value)) errors[name] = 'stock-events.required';
     else if ((name === 'stockOnHand' || name === 'totalConsumedQuantity') && Number(value) < 0)
       errors[name] = 'requisitions.edit.validation.negative';

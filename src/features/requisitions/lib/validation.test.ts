@@ -23,10 +23,14 @@ function validate(
     calculated?: string[];
     hidden?: string[];
     months?: number;
+    reportOnly?: boolean;
+    status?: 'IN_APPROVAL';
   } = {},
 ) {
   const req = record({
     emergency: options.emergency ?? false,
+    reportOnly: options.reportOnly,
+    ...(options.status && { status: options.status }),
     template: {
       populateStockOnHandFromStockCards: options.stockBased,
       columnsMap: Object.fromEntries(
@@ -95,11 +99,26 @@ it('requires requested quantity by supply, emergency and visible calculated colu
   expect(
     validate({ requestedQuantity: null }, { calculated: ['calculatedOrderQuantity'] }).lines,
   ).toEqual({});
-  for (const options of [{ fullSupply: false }, { emergency: true }])
+  for (const options of [{ emergency: true }, { emergency: true, fullSupply: false }])
     expect(
       validate({ requestedQuantity: null }, { ...options, calculated: ['calculatedOrderQuantity'] })
         .lines.line.requestedQuantity,
     ).toBe('stock-events.required');
+});
+it('allows a blank additional product in a regular requisition, and any blank request once approving', () => {
+  expect(validate({ requestedQuantity: null }, { fullSupply: false }).lines).toEqual({});
+  expect(
+    validate(
+      { requestedQuantity: null },
+      { fullSupply: false, emergency: true, status: 'IN_APPROVAL' },
+    ).lines,
+  ).toEqual({});
+});
+it('checks the stock of additional products in a report-only requisition', () => {
+  expect(
+    validate({ stockOnHand: null }, { fullSupply: false, reportOnly: true }).lines.line.stockOnHand,
+  ).toBe('stock-events.required');
+  expect(validate({ stockOnHand: null }, { fullSupply: false }).lines).toEqual({});
 });
 it('requires an explanation only for differing full-supply requests with both columns shown', () => {
   const values = { requestedQuantity: 2, calculatedOrderQuantity: 1 };
