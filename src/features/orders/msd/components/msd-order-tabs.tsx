@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { formatDateValue } from '@/components/form/date-value';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { fetchStockOutDocument } from '@/features/orders/msd/api/api';
 import { MsdLinesTable } from '@/features/orders/msd/components/msd-lines-table';
+import { useStockOutDocument } from '@/features/orders/msd/hooks/use-stock-out-document';
 import { msdLinesCsv } from '@/features/orders/msd/lib/csv';
 import {
   deliveryLines,
@@ -17,10 +17,7 @@ import {
 } from '@/features/orders/msd/lib/lines';
 import type { MsdLine, MsdOrder } from '@/features/orders/msd/lib/types';
 import { useCardLayout } from '@/hooks/use-card-view';
-import { usePrintReport } from '@/hooks/use-print-report';
 import { downloadFile } from '@/lib/download-file';
-import { openReport } from '@/lib/open-report';
-import { getSessionUserId } from '@/lib/session-scope';
 
 export const MSD_TABS = ['stock-out', 'invoices', 'proof-of-delivery'] as const;
 export type MsdTab = (typeof MSD_TABS)[number];
@@ -28,18 +25,7 @@ export type MsdTab = (typeof MSD_TABS)[number];
 function StockOutDocumentButton({ order }: { order: MsdOrder }) {
   const { t } = useTranslation();
   const id = order.stockOutNotificationId;
-  const print = usePrintReport({
-    serverAuthorized: true,
-    userId: getSessionUserId() ?? '',
-    request: () => fetchStockOutDocument(id ?? ''),
-    onReport: () =>
-      openReport(`${order.orderNumber}_out-of-stock.pdf`, t('msd-status.msd-document')),
-    successTitle: t('orders.print-success-title'),
-    successDescription: t('orders.print-success-description'),
-    errorTitle: t('msd-status.document-error-title'),
-    errorDescription: t('error.description'),
-    refusedDescription: t('msd-status.document-refused'),
-  });
+  const print = useStockOutDocument(id ?? '', order.orderNumber);
   return (
     <Button
       variant="outline"

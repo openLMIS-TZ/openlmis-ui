@@ -66,6 +66,7 @@ const SCREENS: Record<string, LinkProps['to']> = {
   '/stockmanagement/stockOnHandMobile': '/stock-management/stock-on-hand',
   '/stockmanagement/transactionHistory': '/stock-management/transaction-history',
   '/stockmanagement/unpack': '/stock-management/unpack',
+  '/userStockOutNotifications': '/orders/stock-out-notifications',
 };
 
 const SELECTION_SCREENS = new Set([

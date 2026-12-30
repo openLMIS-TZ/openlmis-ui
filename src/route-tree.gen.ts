@@ -55,6 +55,7 @@ import { Route as protectedProtectedBuqPrepareRouteImport } from './routes/(prot
 import { Route as protectedProtectedCceInventoryRouteImport } from './routes/(protected)/_protected.cce.inventory'
 import { Route as protectedProtectedOrdersFulfillmentRouteImport } from './routes/(protected)/_protected.orders.fulfillment'
 import { Route as protectedProtectedOrdersProofOfDeliveryRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery'
+import { Route as protectedProtectedOrdersStockOutNotificationsRouteImport } from './routes/(protected)/_protected.orders.stock-out-notifications'
 import { Route as protectedProtectedOrdersViewRouteImport } from './routes/(protected)/_protected.orders.view'
 import { Route as protectedProtectedProfileIndexRouteImport } from './routes/(protected)/_protected.profile.index'
 import { Route as protectedProtectedProfileNotificationsRouteImport } from './routes/(protected)/_protected.profile.notifications'
@@ -380,6 +381,12 @@ const protectedProtectedOrdersProofOfDeliveryRoute =
   protectedProtectedOrdersProofOfDeliveryRouteImport.update({
     id: '/orders/proof-of-delivery',
     path: '/orders/proof-of-delivery',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersStockOutNotificationsRoute =
+  protectedProtectedOrdersStockOutNotificationsRouteImport.update({
+    id: '/orders/stock-out-notifications',
+    path: '/orders/stock-out-notifications',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedOrdersViewRoute =
@@ -777,6 +784,7 @@ export interface FileRoutesByFullPath {
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -879,6 +887,7 @@ export interface FileRoutesByTo {
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -984,6 +993,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/(protected)/_protected/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/(protected)/_protected/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/(protected)/_protected/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/(protected)/_protected/orders/view': typeof protectedProtectedOrdersViewRoute
   '/(protected)/_protected/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/(protected)/_protected/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -1090,6 +1100,7 @@ export interface FileRouteTypes {
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
+    | '/orders/stock-out-notifications'
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
@@ -1192,6 +1203,7 @@ export interface FileRouteTypes {
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
+    | '/orders/stock-out-notifications'
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
@@ -1296,6 +1308,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/cce/inventory'
     | '/(protected)/_protected/orders/fulfillment'
     | '/(protected)/_protected/orders/proof-of-delivery'
+    | '/(protected)/_protected/orders/stock-out-notifications'
     | '/(protected)/_protected/orders/view'
     | '/(protected)/_protected/profile/notifications'
     | '/(protected)/_protected/profile/roles'
@@ -1685,6 +1698,13 @@ declare module '@tanstack/react-router' {
       path: '/orders/proof-of-delivery'
       fullPath: '/orders/proof-of-delivery'
       preLoaderRoute: typeof protectedProtectedOrdersProofOfDeliveryRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/stock-out-notifications': {
+      id: '/(protected)/_protected/orders/stock-out-notifications'
+      path: '/orders/stock-out-notifications'
+      fullPath: '/orders/stock-out-notifications'
+      preLoaderRoute: typeof protectedProtectedOrdersStockOutNotificationsRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/orders/view': {
@@ -2196,6 +2216,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedCceInventoryRoute: typeof protectedProtectedCceInventoryRoute
   protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
   protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
+  protectedProtectedOrdersStockOutNotificationsRoute: typeof protectedProtectedOrdersStockOutNotificationsRoute
   protectedProtectedOrdersViewRoute: typeof protectedProtectedOrdersViewRoute
   protectedProtectedRequisitionsApproveRoute: typeof protectedProtectedRequisitionsApproveRoute
   protectedProtectedRequisitionsConvertRoute: typeof protectedProtectedRequisitionsConvertRoute
@@ -2318,6 +2339,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedOrdersFulfillmentRoute,
   protectedProtectedOrdersProofOfDeliveryRoute:
     protectedProtectedOrdersProofOfDeliveryRoute,
+  protectedProtectedOrdersStockOutNotificationsRoute:
+    protectedProtectedOrdersStockOutNotificationsRoute,
   protectedProtectedOrdersViewRoute: protectedProtectedOrdersViewRoute,
   protectedProtectedRequisitionsApproveRoute:
     protectedProtectedRequisitionsApproveRoute,
