@@ -20,7 +20,7 @@ import {
 } from '@/features/buq/lib/search';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
 import { RIGHTS } from '@/lib/rights';
-import { loadViewedForecast } from '@/routes/-buq-access';
+import { loadViewedForecast, useBuqPermissions } from '@/routes/-buq-access';
 
 export const Route = createFileRoute('/(protected)/_protected/buq/view_/$id')({
   staticData: {
@@ -57,6 +57,7 @@ function ViewForecastPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const listSearch = useListSearch();
+  const permissions = useBuqPermissions();
   const { updateSearch, openDialog, closeDialog } =
     useSearchNavigation<ForecastSearch>(FORECAST_DIALOGS);
   const mode = useMemo<ForecastMode>(
@@ -75,6 +76,7 @@ function ViewForecastPage() {
         }
         onOpenDialog={(dialog) => openDialog({ dialog })}
         onSearchChange={updateSearch}
+        permissions={permissions}
         search={search}
       />
     </ForecastBoundary>

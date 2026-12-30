@@ -8,6 +8,7 @@ import {
   fetchBuqsForFinalApproval,
   fetchEveryOrderable,
   fetchFacilityBuqs,
+  fetchLatestQuantityEdit,
   fetchMostRecentRejection,
   fetchOpenBuqs,
   fetchSupervisedZones,
@@ -93,6 +94,12 @@ export const buqRejectionOptions = (id: string) =>
   queryOptions({
     queryKey: [...queryKeys.buq.detail(id), 'rejection'],
     queryFn: () => fetchMostRecentRejection(id),
+  });
+
+export const quantityEditOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.buq.detail(id), 'quantity-edit'],
+    queryFn: () => fetchLatestQuantityEdit(id),
   });
 
 export async function fetchFinalApprovalIds(

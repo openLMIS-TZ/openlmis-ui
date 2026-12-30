@@ -1,7 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { toDateValue } from '@/components/form/date-value';
+import { permissionsOptions } from '@/features/auth/api/queries';
 import { ForbiddenError, requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import {
@@ -164,6 +165,8 @@ export function useForecastRights(access: ShownBuqAccess) {
     [granted],
   );
 }
+
+export const useBuqPermissions = () => useQuery(permissionsOptions(getSessionUserId() ?? '')).data;
 
 export async function loadForecast(
   queryClient: QueryClient,

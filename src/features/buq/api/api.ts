@@ -1,5 +1,6 @@
 import type { AxiosRequestConfig } from 'axios';
 import type { forecastBody } from '@/features/buq/lib/forecast';
+import type { QuantityEdit } from '@/features/buq/lib/quantity-edit';
 import type {
   Buq,
   BuqApproveStats,
@@ -155,6 +156,19 @@ export async function rejectBuqForecast(id: string, rejection: BuqRejection) {
     rejection,
   );
   return data;
+}
+
+/** Changes the two quantities of a form past authorization, whose status stays as it is. */
+export async function editBuqQuantities(id: string, edit: QuantityEdit) {
+  const { data } = await client.post<BuqForecast>(`/bottomUpQuantifications/${id}/adjust`, edit);
+  return data;
+}
+
+export async function fetchLatestQuantityEdit(id: string) {
+  const { data } = await client.get<{ reason: string } | ''>(
+    `/bottomUpQuantifications/${id}/quantityAdjustment`,
+  );
+  return data || null;
 }
 
 export async function fetchBuqsForApproval(programId: string) {

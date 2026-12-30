@@ -6,10 +6,12 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import {
   approveBuqForecast,
   authorizeBuqForecast,
+  editBuqQuantities,
   fetchBuqForecast,
   fetchBuqsForApproval,
   fetchBuqsForFinalApproval,
   fetchEveryOrderable,
+  fetchLatestQuantityEdit,
   finalApproveBuqForecast,
   rejectBuqForecast,
   saveBuqForecast,
@@ -33,6 +35,8 @@ vi.mock('@/features/buq/api/api', () => ({
   fetchBuqsForApproval: vi.fn(),
   fetchBuqsForFinalApproval: vi.fn(),
   fetchEveryOrderable: vi.fn(),
+  fetchLatestQuantityEdit: vi.fn(),
+  editBuqQuantities: vi.fn(),
   downloadForecast: vi.fn(),
   finalApproveBuqForecast: vi.fn(),
   saveBuqForecast: vi.fn(),
@@ -97,6 +101,7 @@ const PRODUCTS: Record<string, ProductInfo> = Object.fromEntries(
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchBuqForecast).mockResolvedValue(FORECAST);
+  vi.mocked(fetchLatestQuantityEdit).mockResolvedValue(null);
   vi.mocked(fetchBuqsForApproval).mockResolvedValue([{ ...AUTHORIZED, statusChanges: [] }]);
 });
 
@@ -117,6 +122,12 @@ const extra = (id: string, name: string): Orderable => ({
 
 const ADDED = [extra('o20', 'Added One'), extra('o21', 'Added Two')];
 
+const VIEW_ONLY: ForecastMode = {
+  kind: 'create',
+  rights: { create: false, authorize: false },
+  skipAuthorization: false,
+};
+
 const CREATE: ForecastMode = {
   kind: 'create',
   rights: { create: true, authorize: false },
@@ -126,10 +137,12 @@ const CREATE: ForecastMode = {
 function Harness({
   forecast = FORECAST,
   mode = CREATE,
+  mayEdit = false,
   onDone = vi.fn(),
 }: {
   forecast?: BuqForecast;
   mode?: ForecastMode;
+  mayEdit?: boolean;
   onDone?: () => void;
 }) {
   const [search, setSearch] = useState<ForecastSearch>({});
@@ -161,6 +174,7 @@ function Harness({
       onAddProducts={setAdded}
       header={null}
       onCloseDialog={() => setSearch((previous) => ({ ...previous, dialog: undefined }))}
+      mayEdit={mayEdit}
       mode={mode}
       onDone={onDone}
       onOpenDialog={(dialog) => setSearch((previous) => ({ ...previous, dialog }))}
@@ -528,4 +542,96 @@ it('sends one final approval when Approve is pressed twice at once', async () =>
 
   await waitFor(() => expect(finalApproveBuqForecast).toHaveBeenCalled());
   expect(finalApproveBuqForecast).toHaveBeenCalledTimes(1);
+});
+
+const editButton = () => screen.queryByRole('button', { name: 'buq.edit-quantities.edit' });
+
+it('edits the quantities of an authorized form with a reason, sending the changed line only', async () => {
+  const user = userEvent.setup();
+  vi.mocked(fetchBuqForecast).mockResolvedValue(AUTHORIZED);
+  const saved: BuqForecast = {
+    ...AUTHORIZED,
+    bottomUpQuantificationLineItems: AUTHORIZED.bottomUpQuantificationLineItems.map((entry) =>
+      entry.id === 'l0'
+        ? { ...entry, verifiedAnnualAdjustedConsumption: 30, forecastedDemand: 30, totalCost: 30 }
+        : entry,
+    ),
+  };
+  vi.mocked(editBuqQuantities).mockResolvedValue(saved);
+  await renderEditor({ forecast: AUTHORIZED, mayEdit: true });
+
+  await user.click(screen.getByRole('button', { name: 'buq.edit-quantities.edit' }));
+  expect(screen.getByRole('button', { name: 'buq.forecast.save' })).toBeDisabled();
+  await user.clear(verified('Product A'));
+  await user.type(verified('Product A'), '30');
+  await user.click(screen.getByRole('button', { name: 'buq.forecast.save' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: 'buq.forecast.save' }));
+  expect(
+    await within(dialog).findByText('buq.edit-quantities.reason-required'),
+  ).toBeInTheDocument();
+  expect(editBuqQuantities).not.toHaveBeenCalled();
+  await user.type(within(dialog).getByRole('textbox'), ' Wrong pack size ');
+  await user.click(within(dialog).getByRole('button', { name: 'buq.forecast.save' }));
+
+  await waitFor(() =>
+    expect(editBuqQuantities).toHaveBeenCalledWith('b1', {
+      reason: 'Wrong pack size',
+      lineItems: [{ id: 'l0', verifiedAnnualAdjustedConsumption: 30, forecastedDemand: 30 }],
+    }),
+  );
+  expect(await screen.findByText('Wrong pack size')).toBeInTheDocument();
+  await waitFor(() => expect(editButton()).toBeInTheDocument());
+  expect(card('Product A').queryByRole('textbox')).not.toBeInTheDocument();
+});
+
+it('hides Approve and Reject while the quantities are edited, and asks before dropping them', async () => {
+  const user = userEvent.setup();
+  await renderEditor({
+    forecast: AUTHORIZED,
+    mayEdit: true,
+    mode: { kind: 'approve', programId: 'g1' },
+  });
+
+  await user.click(screen.getByRole('button', { name: 'buq.edit-quantities.edit' }));
+  expect(screen.queryByRole('button', { name: 'buq.approve.approve' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'buq.approve.reject' })).not.toBeInTheDocument();
+  await user.type(verified('Product A'), '5');
+  await user.click(screen.getByRole('button', { name: 'buq.edit-quantities.stop' }));
+  const confirm = await screen.findByRole('alertdialog');
+  await user.click(within(confirm).getByRole('button', { name: 'discard-changes.discard' }));
+
+  expect(await screen.findByRole('button', { name: 'buq.approve.approve' })).toBeInTheDocument();
+  expect(card('Product A').queryByRole('textbox')).not.toBeInTheDocument();
+  expect(card('Product A').getAllByText('10').length).toBeGreaterThan(0);
+});
+
+it('saves no edit once the form was sent back to the facility', async () => {
+  const user = userEvent.setup();
+  vi.mocked(fetchBuqForecast).mockResolvedValue({ ...AUTHORIZED, status: 'REJECTED' });
+  await renderEditor({ forecast: AUTHORIZED, mayEdit: true, mode: VIEW_ONLY });
+
+  await user.click(screen.getByRole('button', { name: 'buq.edit-quantities.edit' }));
+  await user.type(verified('Product A'), '5');
+  await user.click(screen.getByRole('button', { name: 'buq.forecast.save' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.type(within(dialog).getByRole('textbox'), 'Wrong pack size');
+  await user.click(within(dialog).getByRole('button', { name: 'buq.forecast.save' }));
+
+  await waitFor(() => expect(editButton()).not.toBeInTheDocument());
+  expect(editBuqQuantities).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['without the right', AUTHORIZED, false],
+  ['on a form the facility still fills in', FORECAST, true],
+])('offers no quantity edit %s', async (_, forecast, mayEdit) => {
+  await renderEditor({ forecast, mayEdit });
+  expect(editButton()).not.toBeInTheDocument();
+});
+
+it('shows the latest reason to anyone who opens the form', async () => {
+  vi.mocked(fetchLatestQuantityEdit).mockResolvedValue({ reason: 'Stock was miscounted' });
+  await renderEditor({ forecast: AUTHORIZED });
+  expect(await screen.findByText('Stock was miscounted')).toBeInTheDocument();
 });

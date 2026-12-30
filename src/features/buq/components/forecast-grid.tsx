@@ -26,6 +26,7 @@ import {
   withVerified,
 } from '@/features/buq/lib/forecast';
 import { formatMoney } from '@/features/buq/lib/money';
+import { withQuantity } from '@/features/buq/lib/quantity-edit';
 import { FORECAST_SORT, type ForecastSearch } from '@/features/buq/lib/search';
 import type { NamedItem } from '@/features/buq/lib/types';
 import type { CurrencySettings } from '@/features/reference-data/lib/types';
@@ -38,6 +39,8 @@ type GridState = {
   shown: (lineId: string) => boolean;
   disabled: boolean;
   readOnly: boolean;
+  /** The quantities can change but the remark cannot. */
+  quantitiesOnly?: boolean;
   cards: boolean;
   savedCosts: Record<string, number> | undefined;
 };
@@ -80,7 +83,7 @@ function NumberCell({
   part: 'verified' | 'forecasted';
   label: string;
 }) {
-  const { form, shown, disabled, readOnly, cards } = useGrid();
+  const { form, shown, disabled, readOnly, quantitiesOnly, cards } = useGrid();
   const name: `lines.${string}.${'verified' | 'forecasted'}` = `lines.${lineId}.${part}`;
   const value = useStore(form.store, (state) => state.values.lines[lineId]?.[part] ?? '');
   useCellError(form, name, shown(lineId) ? numberError(value) : undefined);
@@ -94,7 +97,11 @@ function NumberCell({
             if (!line) return;
             form.setFieldValue(
               `lines.${lineId}`,
-              part === 'verified' ? withVerified(next) : withForecasted(line, next),
+              quantitiesOnly
+                ? withQuantity(line, part, next)
+                : part === 'verified'
+                  ? withVerified(next)
+                  : withForecasted(line, next),
             );
           },
         }}
@@ -116,9 +123,9 @@ function NumberCell({
 
 function RemarkCell({ lineId, label }: { lineId: string; label: string }) {
   const { t } = useTranslation();
-  const { form, shown, disabled, readOnly, remarks, cards } = useGrid();
+  const { form, shown, disabled, readOnly, quantitiesOnly, remarks, cards } = useGrid();
   const line = useStore(form.store, (state) => state.values.lines[lineId]);
-  const required = line ? needsRemark(line) : false;
+  const required = line && !quantitiesOnly ? needsRemark(line) : false;
   const missing = required && !line?.remarkId;
   useCellError(
     form,
@@ -129,7 +136,7 @@ function RemarkCell({ lineId, label }: { lineId: string; label: string }) {
     () => remarks.map(({ id, name }) => ({ value: id, label: name })),
     [remarks],
   );
-  if (readOnly) {
+  if (readOnly || quantitiesOnly) {
     const remark = remarks.find(({ id }) => id === line?.remarkId)?.name;
     return remark ? <CellText overflow="clamp">{remark}</CellText> : null;
   }

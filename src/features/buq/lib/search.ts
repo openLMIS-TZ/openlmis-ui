@@ -54,7 +54,10 @@ export const FORECAST_SORT: DefaultSort = { id: 'product', desc: false };
 export const forecastSearchSchema = tableSearchSchema(['product']).extend({
   query: textFilterSchema,
   category: textFilterSchema,
-  dialog: z.enum(['add-products', 'funding', 'rejection', 'reject']).optional().catch(undefined),
+  dialog: z
+    .enum(['add-products', 'edit-reason', 'funding', 'rejection', 'reject'])
+    .optional()
+    .catch(undefined),
 });
 
 export type ForecastSearch = z.infer<typeof forecastSearchSchema>;
