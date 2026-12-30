@@ -58,8 +58,12 @@ export function OrderRowButtons({
   const print = usePrintReport({
     serverAuthorized: true,
     userId: getSessionUserId() ?? '',
-    request: (language) => fetchOrderPdf(order.id, language),
-    onReport: () => openReport(`${order.orderCode ?? order.id}.pdf`, t('orders.print')),
+    request: () => fetchOrderPdf(order.id),
+    onReport: () =>
+      openReport(
+        `${order.orderCode ?? order.id}.pdf`,
+        t('orders.print-loading', { order: order.orderCode ?? order.id }),
+      ),
     successTitle: t('orders.print-success-title'),
     successDescription: t('orders.print-success-description'),
     errorTitle: t('orders.print-error-title'),
@@ -128,7 +132,7 @@ export function OrderRowButtons({
     },
     print: {
       id: 'print',
-      icon: <PrinterIcon />,
+      icon: print.isPending ? <Spinner /> : <PrinterIcon />,
       label: t('orders.print'),
       name: named(t('orders.print')),
       disabled: disabled || print.isPending || print.offline,

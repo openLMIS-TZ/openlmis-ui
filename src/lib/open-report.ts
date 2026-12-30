@@ -21,7 +21,12 @@ export function openReport(filename: string, loadingLabel?: string): ReportDeliv
       try {
         tab.location.href = url;
       } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        // Kept while the tab is open, so the report can still be saved or reloaded there.
+        const check = setInterval(() => {
+          if (!tab.closed) return;
+          clearInterval(check);
+          URL.revokeObjectURL(url);
+        }, 60_000);
       }
     },
     close: () => tab?.close(),

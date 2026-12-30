@@ -2006,6 +2006,7 @@
   "orders.pod.vvm-status-is-required": "حالة مراقب قارورة اللقاح مطلوبة.",
   "orders.print": "طباعة",
   "orders.print-error-title": "تعذرت طباعة الأمر",
+  "orders.print-loading": "جارٍ تحضير {order}، يرجى الانتظار...",
   "orders.print-refused-description": "ليس لديك إذن لطباعة هذا الأمر.",
   "orders.print-success-description": "ملف الأمر بصيغة PDF جاهز للعرض.",
   "orders.print-success-title": "الأمر جاهز",
