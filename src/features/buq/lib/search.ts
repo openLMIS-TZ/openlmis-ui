@@ -10,6 +10,12 @@ export const buqListSearchSchema = tableSearchSchema(['targetYear']).omit({
 
 export type BuqListSearch = z.infer<typeof buqListSearchSchema>;
 
+export const approveSearchSchema = buqListSearchSchema.extend({
+  period: z.string().optional().catch(undefined),
+});
+
+export type ApproveSearch = z.infer<typeof approveSearchSchema>;
+
 export const nationalSearchSchema = buqListSearchSchema.extend({
   zone: z.string().optional().catch(undefined),
   period: z.string().optional().catch(undefined),

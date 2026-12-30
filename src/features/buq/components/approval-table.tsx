@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ColumnVisibilityState, createColumnHelper } from '@tanstack/react-table';
 import type { ParseKeys, TFunction } from 'i18next';
-import { ClipboardCheckIcon, ClipboardListIcon } from 'lucide-react';
+import { ClipboardCheckIcon, ClipboardListIcon, SearchXIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -138,20 +138,33 @@ export function ApprovalTableSkeleton({
   return <DataTableSkeleton rowCount={1} table={table} />;
 }
 
-export function ApprovalTable({ programId, ...props }: ApprovalTableProps & { programId: string }) {
+export function ApprovalTable({
+  programId,
+  period,
+  ...props
+}: ApprovalTableProps & { programId: string; period?: string }) {
   const { t } = useTranslation();
   const { data: buqs } = useSuspenseQuery(buqsForApprovalOptions(programId));
   const facilityIds = useMemo(() => approvalFacilityIds(buqs), [buqs]);
   const { data: facilities } = useSuspenseQuery(facilitiesByIdsOptions(facilityIds));
   const periods = useBuqPeriods();
   const timeZone = useDeploymentTimeZone();
-  const rows = useMemo(() => approvalRows(buqs, facilities, periods), [buqs, facilities, periods]);
+  const rows = useMemo(
+    () =>
+      approvalRows(
+        period ? buqs.filter(({ processingPeriodId }) => processingPeriodId === period) : buqs,
+        facilities,
+        periods,
+      ),
+    [buqs, facilities, periods, period],
+  );
+  const filtered = buqs.length > 0;
   const { table, pageStart, isPastLastPage } = useApprovalTable(rows, props, timeZone);
   const footer = !isPastLastPage && rows.length > 0 && <DataTablePagination table={table} />;
   const empty = !isPastLastPage && (
     <DataTableEmpty
-      description={t('buq.approve.empty-description')}
-      icon={<ClipboardCheckIcon />}
+      description={t(filtered ? 'buq.approve.empty-period' : 'buq.approve.empty-description')}
+      icon={filtered ? <SearchXIcon /> : <ClipboardCheckIcon />}
       title={t('buq.empty')}
     />
   );

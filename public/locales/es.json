@@ -43,6 +43,7 @@
   "buq.approve.description": "Revise los informes pendientes de aprobación; el resumen cuenta todos los de sus establecimientos.",
   "buq.approve.district": "Nombre del distrito",
   "buq.approve.empty-description": "Los informes aparecen aquí cuando los establecimientos que supervisa los autorizan.",
+  "buq.approve.empty-period": "No hay informes pendientes de su aprobación en este período.",
   "buq.approve.facility-code": "Código del establecimiento",
   "buq.approve.facility-name": "Nombre del establecimiento",
   "buq.approve.facility-type": "Tipo de establecimiento",
