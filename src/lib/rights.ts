@@ -26,6 +26,7 @@ export const RIGHTS = {
   createForecasting: 'CREATE_FORECASTING',
   authorizeForecasting: 'AUTHORIZE_FORECASTING',
   approveBuq: 'APPROVE_BUQ',
+  editBuqAnyStatus: 'EDIT_BUQ_ANY_STATUS',
   mohApproval: 'MOH_APPROVAL',
   poralgApproval: 'PORALG_APPROVAL',
   facilitiesManage: 'FACILITIES_MANAGE',

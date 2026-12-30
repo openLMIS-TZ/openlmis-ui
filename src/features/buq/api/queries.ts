@@ -6,6 +6,9 @@ import {
   fetchBuqPeriods,
   fetchBuqsForApproval,
   fetchBuqsForFinalApproval,
+  fetchEveryOrderable,
+  fetchFacilityBuqs,
+  fetchLatestQuantityEdit,
   fetchMostRecentRejection,
   fetchOpenBuqs,
   fetchSupervisedZones,
@@ -31,6 +34,19 @@ export const takenPeriodsOptions = (facilityId: string) =>
   queryOptions({
     queryKey: queryKeys.buq.list({ facility: facilityId, every: true }),
     queryFn: () => fetchTakenPeriods(facilityId),
+  });
+
+export const facilityBuqsOptions = (facilityId: string) =>
+  queryOptions({
+    queryKey: queryKeys.buq.list({ facility: facilityId, forms: true }),
+    queryFn: () => fetchFacilityBuqs(facilityId),
+  });
+
+export const everyOrderableOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.orderables.list({ every: true }),
+    queryFn: fetchEveryOrderable,
+    staleTime: LOOKUP_STALE_TIME,
   });
 
 export const buqsForApprovalOptions = (programId: string) =>
@@ -78,6 +94,12 @@ export const buqRejectionOptions = (id: string) =>
   queryOptions({
     queryKey: [...queryKeys.buq.detail(id), 'rejection'],
     queryFn: () => fetchMostRecentRejection(id),
+  });
+
+export const quantityEditOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.buq.detail(id), 'quantity-edit'],
+    queryFn: () => fetchLatestQuantityEdit(id),
   });
 
 export async function fetchFinalApprovalIds(

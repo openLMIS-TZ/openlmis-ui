@@ -1,7 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { toDateValue } from '@/components/form/date-value';
+import { permissionsOptions } from '@/features/auth/api/queries';
 import { ForbiddenError, requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
 import {
@@ -17,6 +18,7 @@ import {
 import { approveAccess, type BuqAccess, buqAccess } from '@/features/buq/lib/access';
 import { approvalFacilityIds } from '@/features/buq/lib/approval-rows';
 import { nationalFacilityIds } from '@/features/buq/lib/national';
+import { coversFacility, viewableForms } from '@/features/buq/lib/view-access';
 import {
   buqRemarksOptions,
   buqSourcesOfFundsOptions,
@@ -31,6 +33,7 @@ import {
   userRecordOptions,
 } from '@/features/reference-data/api/queries';
 import { isNotFound } from '@/lib/http';
+import type { Permissions } from '@/lib/permissions';
 import { type RouteWithRights, routeRights } from '@/lib/route-rights';
 import {
   assertSessionScope,
@@ -163,6 +166,8 @@ export function useForecastRights(access: ShownBuqAccess) {
   );
 }
 
+export const useBuqPermissions = () => useQuery(permissionsOptions(getSessionUserId() ?? '')).data;
+
 export async function loadForecast(
   queryClient: QueryClient,
   id: string,
@@ -188,6 +193,31 @@ export async function loadForecast(
     if (isNotFound(error)) throw notFound();
     throw error;
   }
+}
+
+/** A form of any facility the user covers, editable where their rights and its status allow. */
+export async function loadViewedForecast(
+  queryClient: QueryClient,
+  permissions: Permissions,
+  id: string,
+  cause: 'enter' | 'stay' | 'preload',
+) {
+  const { scope, userId } = currentUser();
+  const [programs, forecast] = await Promise.all([
+    queryClient.fetchQuery(userProgramsOptions(userId)),
+    loadForecast(queryClient, id, cause),
+  ]);
+  assertSessionScope(scope);
+  const { facilityId, programId } = forecast;
+  if (!viewableForms([forecast], permissions, facilityId).length) throw notFound();
+  return {
+    facilityId,
+    rights: {
+      create: coversFacility(permissions, RIGHTS.createForecasting, facilityId),
+      authorize: coversFacility(permissions, RIGHTS.authorizeForecasting, facilityId),
+    },
+    skipAuthorization: !!programs.find((program) => program.id === programId)?.skipAuthorization,
+  };
 }
 
 const NO_ZONES: readonly string[] = [];

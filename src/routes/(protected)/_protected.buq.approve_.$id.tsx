@@ -20,7 +20,7 @@ import {
   forecastSearchSchema,
 } from '@/features/buq/lib/search';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
-import { loadApproveAccess, loadForecast } from '@/routes/-buq-access';
+import { loadApproveAccess, loadForecast, useBuqPermissions } from '@/routes/-buq-access';
 
 export const Route = createFileRoute('/(protected)/_protected/buq/approve_/$id')({
   staticData: { rights: [RIGHTS.approveBuq], crumbKey: 'buq.approve.crumb' },
@@ -56,6 +56,7 @@ function ApproveForecastPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const listSearch = useListSearch();
+  const permissions = useBuqPermissions();
   const { updateSearch, openDialog, closeDialog } =
     useSearchNavigation<ForecastSearch>(FORECAST_DIALOGS);
   if (access.kind !== 'ready') {
@@ -78,6 +79,7 @@ function ApproveForecastPage() {
         onDone={() => void navigate({ to: '/buq/approve', search: listSearch })}
         onOpenDialog={(dialog) => openDialog({ dialog })}
         onSearchChange={updateSearch}
+        permissions={permissions}
         search={search}
       />
     </ForecastBoundary>

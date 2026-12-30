@@ -26,6 +26,7 @@ import {
   withVerified,
 } from '@/features/buq/lib/forecast';
 import { formatMoney } from '@/features/buq/lib/money';
+import { withQuantity } from '@/features/buq/lib/quantity-edit';
 import { FORECAST_SORT, type ForecastSearch } from '@/features/buq/lib/search';
 import type { NamedItem } from '@/features/buq/lib/types';
 import type { CurrencySettings } from '@/features/reference-data/lib/types';
@@ -38,7 +39,10 @@ type GridState = {
   shown: (lineId: string) => boolean;
   disabled: boolean;
   readOnly: boolean;
+  /** The quantities can change but the remark cannot. */
+  quantitiesOnly?: boolean;
   cards: boolean;
+  savedCosts: Record<string, number> | undefined;
 };
 
 type GridData = {
@@ -79,7 +83,7 @@ function NumberCell({
   part: 'verified' | 'forecasted';
   label: string;
 }) {
-  const { form, shown, disabled, readOnly, cards } = useGrid();
+  const { form, shown, disabled, readOnly, quantitiesOnly, cards } = useGrid();
   const name: `lines.${string}.${'verified' | 'forecasted'}` = `lines.${lineId}.${part}`;
   const value = useStore(form.store, (state) => state.values.lines[lineId]?.[part] ?? '');
   useCellError(form, name, shown(lineId) ? numberError(value) : undefined);
@@ -93,7 +97,11 @@ function NumberCell({
             if (!line) return;
             form.setFieldValue(
               `lines.${lineId}`,
-              part === 'verified' ? withVerified(next) : withForecasted(line, next),
+              quantitiesOnly
+                ? withQuantity(line, part, next)
+                : part === 'verified'
+                  ? withVerified(next)
+                  : withForecasted(line, next),
             );
           },
         }}
@@ -115,9 +123,9 @@ function NumberCell({
 
 function RemarkCell({ lineId, label }: { lineId: string; label: string }) {
   const { t } = useTranslation();
-  const { form, shown, disabled, readOnly, remarks, cards } = useGrid();
+  const { form, shown, disabled, readOnly, quantitiesOnly, remarks, cards } = useGrid();
   const line = useStore(form.store, (state) => state.values.lines[lineId]);
-  const required = line ? needsRemark(line) : false;
+  const required = line && !quantitiesOnly ? needsRemark(line) : false;
   const missing = required && !line?.remarkId;
   useCellError(
     form,
@@ -128,7 +136,7 @@ function RemarkCell({ lineId, label }: { lineId: string; label: string }) {
     () => remarks.map(({ id, name }) => ({ value: id, label: name })),
     [remarks],
   );
-  if (readOnly) {
+  if (readOnly || quantitiesOnly) {
     const remark = remarks.find(({ id }) => id === line?.remarkId)?.name;
     return remark ? <CellText overflow="clamp">{remark}</CellText> : null;
   }
@@ -160,9 +168,9 @@ function LineCost({
   price: number;
   currency: CurrencySettings;
 }) {
-  const { form } = useGrid();
+  const { form, savedCosts } = useGrid();
   const line = useStore(form.store, (state) => state.values.lines[lineId]);
-  return formatMoney(lineCost(line, price), currency);
+  return formatMoney(savedCosts?.[lineId] ?? lineCost(line, price), currency);
 }
 
 function createColumns(t: TFunction, { products, currency }: GridData) {
@@ -174,6 +182,7 @@ function createColumns(t: TFunction, { products, currency }: GridData) {
     const model = lineOf(row);
     return model ? render(model.lineId, products[model.lineId]?.name ?? '') : null;
   };
+  const hasClasses = Object.values(products).some(({ buqClass }) => buqClass);
   return columnHelper.columns([
     columnHelper.display({
       id: 'code',
@@ -191,6 +200,16 @@ function createColumns(t: TFunction, { products, currency }: GridData) {
       ),
       meta: { label: t('buq.forecast.product'), className: 'min-w-56' },
     }),
+    ...(hasClasses
+      ? [
+          columnHelper.display({
+            id: 'class',
+            header: t('buq.forecast.class'),
+            cell: ({ row }) => product(row.original)?.buqClass ?? '',
+            meta: { label: t('buq.forecast.class'), className: 'w-24' },
+          }),
+        ]
+      : []),
     columnHelper.display({
       id: 'unit',
       header: t('buq.forecast.unit'),
@@ -280,6 +299,7 @@ export function ForecastGrid({
   isPageInvalid,
   search,
   onSearchChange,
+  empty: emptyRows,
   ...state
 }: GridState &
   GridData & {
@@ -288,6 +308,7 @@ export function ForecastGrid({
     isPageInvalid: (pageIndex: number) => boolean;
     search: ForecastSearch;
     onSearchChange: SearchChange<ForecastSearch>;
+    empty?: ReactNode;
   }) {
   const { t } = useTranslation();
   const { pageIndex, pageSize } = toPaginationState(search);
@@ -322,13 +343,15 @@ export function ForecastGrid({
   const footer = models.length > 0 && !isPastLastPage && (
     <DataTablePagination isPageInvalid={isPageInvalid} table={table} />
   );
-  const empty = !isPastLastPage && (
-    <DataTableEmpty
-      description={t('buq.forecast.empty-description')}
-      icon={<PackageOpenIcon />}
-      title={t('buq.forecast.empty-title')}
-    />
-  );
+  const empty =
+    !isPastLastPage &&
+    (emptyRows ?? (
+      <DataTableEmpty
+        description={t('buq.forecast.empty-description')}
+        icon={<PackageOpenIcon />}
+        title={t('buq.forecast.empty-title')}
+      />
+    ));
   return (
     <GridContext value={state}>
       {state.cards ? (

@@ -281,6 +281,8 @@ describe('product price and category', () => {
       unit: '10 tab strip',
       price: 12,
       category: 'Analgesics',
+      buqCategory: 'other',
+      buqClass: '',
     });
     expect(productInfo(orderable, 'buq', 20)).toMatchObject({
       price: 78.58,

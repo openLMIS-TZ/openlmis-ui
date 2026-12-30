@@ -1,5 +1,6 @@
 import type { AxiosRequestConfig } from 'axios';
 import type { forecastBody } from '@/features/buq/lib/forecast';
+import type { QuantityEdit } from '@/features/buq/lib/quantity-edit';
 import type {
   Buq,
   BuqApproveStats,
@@ -13,6 +14,8 @@ import type {
   SupervisedZones,
   TakenPeriod,
 } from '@/features/buq/lib/types';
+import { latestOrderableVersions } from '@/features/reference-data/lib/latest-orderable-versions';
+import type { Orderable } from '@/features/reference-data/lib/types';
 import { client } from '@/integrations/axios';
 import { BY_IDS_BATCH } from '@/lib/fetch-by-ids';
 import { fetchReport } from '@/lib/fetch-report';
@@ -20,20 +23,26 @@ import { assertSessionScope, getSessionScope } from '@/lib/session-scope';
 import type { Page } from '@/lib/types';
 
 const PAGE_SIZE = 100;
+const PRODUCTS_PAGE_SIZE = 1000;
 const OPEN_STATUSES = ['DRAFT', 'SUBMITTED', 'REJECTED'];
 
 export const BUQ_CSV_FILENAME = 'buq_quantification_preparation_report.csv';
+export const FORECAST_CSV_FILENAME = 'buq_quantification_forecasting_report.csv';
 
 export class BuqMovedError extends Error {}
 
-async function fetchEveryPage<T>(path: string, config: AxiosRequestConfig) {
+async function fetchEveryPage<T>(
+  path: string,
+  config: AxiosRequestConfig,
+  size: number = PAGE_SIZE,
+) {
   const scope = getSessionScope();
   const records: T[] = [];
   for (let page = 0; ; page += 1) {
     assertSessionScope(scope);
     const { data } = await client.get<Page<T>>(path, {
       ...config,
-      params: { sort: 'id,asc', ...config.params, page, size: PAGE_SIZE },
+      params: { sort: 'id,asc', ...config.params, page, size },
     });
     assertSessionScope(scope);
     records.push(...data.content);
@@ -54,6 +63,18 @@ export function fetchTakenPeriods(facilityId: string) {
   });
 }
 
+/** Every BUQ form of a facility, whatever its status. */
+export function fetchFacilityBuqs(facilityId: string) {
+  return fetchEveryPage<Buq>('/bottomUpQuantifications', { params: { facility: facilityId } });
+}
+
+export async function fetchEveryOrderable() {
+  const params = { sort: 'fullProductName,asc' };
+  return latestOrderableVersions(
+    await fetchEveryPage<Orderable>('/orderables', { params }, PRODUCTS_PAGE_SIZE),
+  );
+}
+
 export function fetchBuqPeriods(scheduleId: string) {
   return fetchEveryPage<BuqPeriod>('/processingPeriods', {
     params: { processingScheduleId: scheduleId, sort: 'startDate,asc' },
@@ -69,6 +90,10 @@ export async function prepareBuq(preparation: BuqPreparation) {
 
 export function downloadBuq(id: string) {
   return fetchReport(`/bottomUpQuantifications/${id}/download`, undefined);
+}
+
+export function downloadForecast(id: string) {
+  return fetchReport(`/tzBottomUpQuantifications/${id}/download`, { format: 'csv' });
 }
 
 export async function deleteBuq(id: string) {
@@ -131,6 +156,19 @@ export async function rejectBuqForecast(id: string, rejection: BuqRejection) {
     rejection,
   );
   return data;
+}
+
+/** Changes the two quantities of a form past authorization, whose status stays as it is. */
+export async function editBuqQuantities(id: string, edit: QuantityEdit) {
+  const { data } = await client.post<BuqForecast>(`/bottomUpQuantifications/${id}/adjust`, edit);
+  return data;
+}
+
+export async function fetchLatestQuantityEdit(id: string) {
+  const { data } = await client.get<{ reason: string } | ''>(
+    `/bottomUpQuantifications/${id}/quantityAdjustment`,
+  );
+  return data || null;
 }
 
 export async function fetchBuqsForApproval(programId: string) {

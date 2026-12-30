@@ -19,7 +19,7 @@ import {
   forecastSearchSchema,
 } from '@/features/buq/lib/search';
 import { useSearchNavigation } from '@/hooks/use-search-navigation';
-import { loadNationalForecast } from '@/routes/-buq-access';
+import { loadNationalForecast, useBuqPermissions } from '@/routes/-buq-access';
 
 export const Route = createFileRoute('/(protected)/_protected/buq/national-approval_/$id')({
   staticData: {
@@ -51,6 +51,7 @@ function NationalForecastPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const listSearch = useListSearch();
+  const permissions = useBuqPermissions();
   const { updateSearch, openDialog, closeDialog } =
     useSearchNavigation<ForecastSearch>(FORECAST_DIALOGS);
   if (access.kind !== 'ready') {
@@ -73,6 +74,7 @@ function NationalForecastPage() {
         onDone={() => void navigate({ to: '/buq/national-approval', search: listSearch })}
         onOpenDialog={(dialog) => openDialog({ dialog })}
         onSearchChange={updateSearch}
+        permissions={permissions}
         search={search}
       />
     </ForecastBoundary>

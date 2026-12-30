@@ -30,4 +30,4 @@ export function forecastActions(status: BuqStatus, mode: ForecastMode): Forecast
 }
 
 export const canViewRejection = (status: BuqStatus, mode: ForecastMode) =>
-  mode.kind === 'create' && mode.rights.create && status === 'REJECTED';
+  mode.kind === 'create' && status === 'REJECTED';
