@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { type MalariaRow, malariaRowsOptions } from '@/features/requisitions/api/malaria';
 import { requisitionGridQueries } from '@/features/requisitions/api/queries';
 import { RequisitionTabs } from '@/features/requisitions/components/requisition-tabs';
 import { useRequisitionForm } from '@/features/requisitions/hooks/use-requisition-form';
 import { column, line, product, record } from '@/features/requisitions/lib/fixtures/builders';
+import type { RequisitionTab } from '@/features/requisitions/lib/template';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 
 const clients: QueryClient[] = [];
@@ -16,7 +19,12 @@ afterEach(() => {
   vi.restoreAllMocks();
   for (const client of clients.splice(0)) client.clear();
 });
-function renderEditor({ adjustments = false, second = false, remove = false } = {}) {
+function renderEditor({
+  adjustments = false,
+  second = false,
+  remove = false,
+  malaria = [] as MalariaRow[],
+} = {}) {
   const value: RequisitionRecord = {
     ...record({
       template: {
@@ -76,7 +84,9 @@ function renderEditor({ adjustments = false, second = false, remove = false } = 
   requisitionGridQueries(value).forEach((query, index) => {
     client.setQueryData<unknown>(query.queryKey, data[index]);
   });
+  client.setQueryData(malariaRowsOptions(value).queryKey, malaria);
   function Editor() {
+    const [tab, setTab] = useState<RequisitionTab>();
     const editor = useRequisitionForm(value);
     return (
       <>
@@ -131,7 +141,8 @@ function renderEditor({ adjustments = false, second = false, remove = false } = 
           unit="DOSES"
           setUnit={vi.fn()}
           canSwitch={false}
-          onTabChange={vi.fn()}
+          tab={tab}
+          onTabChange={setTab}
         />
       </>
     );
@@ -200,4 +211,29 @@ it('removes a draft line from the cached sorted models and totals', async () => 
   await screen.findByText('Product');
   await userEvent.click(screen.getByRole('button', { name: 'Remove Line' }));
   expect(screen.queryByText('Product')).not.toBeInTheDocument();
+});
+
+const malariaRow = (productId: string): MalariaRow => ({
+  productId,
+  productCode: 'ALU-24',
+  fullProductName: 'Artemether 20 mg',
+  dispensingUnit: 'Tablet',
+  totalPatient: 1002,
+  totalConsumption: 24048,
+});
+
+it('shows the DHIS2 patients and consumption of the malaria products', async () => {
+  renderEditor({ malaria: [malariaRow('product')] });
+  await userEvent.click(
+    await screen.findByRole('tab', { name: 'requisitions.requisition.malaria' }),
+  );
+  expect(screen.getByText('Artemether 20 mg')).toBeInTheDocument();
+  expect(screen.getByText('1,002')).toBeInTheDocument();
+  expect(screen.getByText('24,048')).toBeInTheDocument();
+});
+
+it('hides the malaria tab when the requisition has none of the products', async () => {
+  renderEditor({ malaria: [malariaRow('elsewhere')] });
+  await screen.findByRole('textbox', { name: 'totalConsumedQuantity: Product (P1)' });
+  expect(screen.queryByRole('tab', { name: 'requisitions.requisition.malaria' })).toBeNull();
 });

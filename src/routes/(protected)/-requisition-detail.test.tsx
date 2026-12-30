@@ -129,6 +129,9 @@ vi.mock('@/features/reference-data/api/api', () => ({
   fetchPrograms: vi.fn(async () => [{ id: 'p', name: 'Family Planning' }]),
   fetchMinimalFacilities: vi.fn(async () => [{ id: 'f', name: 'Comfort', code: 'HC01' }]),
 }));
+vi.mock('@/features/requisitions/api/malaria', () => ({
+  malariaRowsOptions: () => ({ queryKey: ['malaria'], queryFn: () => [] }),
+}));
 vi.mock('@/features/requisitions/api/api', async (original) => ({
   ...(await original<typeof import('@/features/requisitions/api/api')>()),
   fetchRequisition: vi.fn(),

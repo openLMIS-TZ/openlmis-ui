@@ -1,6 +1,7 @@
 import { type AxiosRequestConfig, isAxiosError } from 'axios';
 import type { RejectionReason } from '@/features/reference-data/lib/types';
 import type { toApprovalQuery } from '@/features/requisitions/lib/approval-search';
+import { skipBlankLines } from '@/features/requisitions/lib/auto-skip';
 import { type batchSaveBody, orderBatch } from '@/features/requisitions/lib/batch';
 import type { BatchResponse } from '@/features/requisitions/lib/batch-types';
 import { isApprovalKind } from '@/features/requisitions/lib/capabilities';
@@ -32,7 +33,7 @@ export async function searchRequisitions(params: RequisitionsQuery) {
 
 export async function fetchRequisition(id: string): Promise<RequisitionRecord> {
   const { data, headers } = await client.get<RequisitionRecord>(`/v2/requisitions/${id}`);
-  return { ...data, eTag: headers.etag as string | undefined };
+  return { ...skipBlankLines(data), eTag: headers.etag as string | undefined };
 }
 export async function fetchStatusMessages(id: string) {
   const { data } = await client.get<RequisitionStatusMessage[]>(
