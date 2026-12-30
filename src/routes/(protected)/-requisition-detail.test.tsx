@@ -20,7 +20,11 @@ import {
   fetchProgramLookup,
   fetchSupervisoryNodesByIds,
 } from '@/features/reference-data/api/api';
-import { fetchRequisition, fetchStatusMessages } from '@/features/requisitions/api/api';
+import {
+  fetchReleasesOrderAtAuthorize,
+  fetchRequisition,
+  fetchStatusMessages,
+} from '@/features/requisitions/api/api';
 import { buildRequisitionDraft } from '@/features/requisitions/lib/draft';
 import { column, line, product, record } from '@/features/requisitions/lib/fixtures/builders';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
@@ -115,7 +119,7 @@ vi.mock('@/features/reference-data/api/api', () => ({
     id: 'f',
     name: 'Comfort',
     code: 'HC01',
-    type: { name: 'Clinic' },
+    type: { id: 'clinic', name: 'Clinic' },
   })),
   fetchProcessingPeriod: vi.fn(async () => ({ id: 'period', name: 'March', durationInMonths: 1 })),
   fetchProgramLookup: vi.fn(async () => ({ id: 'program', name: 'Family Planning' })),
@@ -131,6 +135,7 @@ vi.mock('@/features/reference-data/api/api', () => ({
 }));
 vi.mock('@/features/requisitions/api/api', async (original) => ({
   ...(await original<typeof import('@/features/requisitions/api/api')>()),
+  fetchReleasesOrderAtAuthorize: vi.fn(async () => false),
   fetchRequisition: vi.fn(),
   fetchStatusMessages: vi.fn(async () => []),
   fetchUnskipSetting: vi.fn(async () => ({ unskipRequisition: false })),
@@ -1388,6 +1393,7 @@ async function openApprover(
   reasons = false,
   fromList = true,
   adjustments = false,
+  overrides: Partial<RequisitionRecord> = {},
 ) {
   useLoginData
     .getState()
@@ -1430,6 +1436,7 @@ async function openApprover(
         orderable: { id: 'product', versionNumber: 1 },
       },
     ],
+    ...overrides,
   };
   vi.mocked(fetchRequisition).mockResolvedValue(base);
   const rendered = renderRoute(
@@ -2843,5 +2850,83 @@ it('rechecks eligibility after the user resolves a field conflict on a submitted
   await user.click(within(dialog).getByRole('button', { name: 'requisitions.merge.recover' }));
   await screen.findByText('error.description');
   expect(put).toHaveBeenCalledOnce();
+  queryClient.clear();
+});
+
+it.each([
+  [false, '/tzRequisitions/r/approveAndReleaseOrder'],
+  [true, '/requisitions/r/approve'],
+])('sends the second approval with report-only %s to %s', async (reportOnly, url) => {
+  const { base, queryClient } = await openApprover(false, false, true, false, {
+    status: 'IN_APPROVAL',
+    reportOnly,
+  });
+  vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+  const post = vi.spyOn(client, 'post').mockResolvedValue({ data: {} });
+  await confirmApproval();
+  await screen.findByText('Approval List');
+  expect(post.mock.calls.map(([path]) => path)).toEqual([url]);
+  queryClient.clear();
+});
+it('creates the order at Authorize when the facility type skips approval', async () => {
+  const { base, queryClient } = await openEditor(false, false, true);
+  vi.mocked(fetchReleasesOrderAtAuthorize).mockResolvedValueOnce(true);
+  vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+  const post = vi.spyOn(client, 'post').mockResolvedValue({ data: {} });
+  await confirmAction('authorize');
+  await screen.findByText('Create Authorize Search');
+  expect(fetchReleasesOrderAtAuthorize).toHaveBeenLastCalledWith('clinic');
+  expect(post.mock.calls.map(([path]) => path)).toEqual([
+    '/tzRequisitions/r/approveAndReleaseOrder',
+  ]);
+  queryClient.clear();
+});
+it('sends nothing at Authorize when the facility type setting cannot be read', async () => {
+  const { queryClient } = await openEditor(false, false, true);
+  vi.mocked(fetchReleasesOrderAtAuthorize).mockRejectedValueOnce(httpError(503));
+  const put = vi.spyOn(client, 'put');
+  const post = vi.spyOn(client, 'post');
+  await confirmAction('authorize');
+  await screen.findByRole('button', { name: 'dialog.close' });
+  expect(put).not.toHaveBeenCalled();
+  expect(post).not.toHaveBeenCalled();
+  queryClient.clear();
+});
+it('shows and saves default approved quantities without marking the requisition unsaved', async () => {
+  const { base, queryClient } = await openApprover(false, false, true, false, {
+    template: {
+      columnsMap: {
+        ...editingRecord().template.columnsMap,
+        approvedQuantity: column('approvedQuantity', 2, {
+          source: 'USER_INPUT',
+          columnDefinition: { columnType: 'NUMERIC' },
+        }),
+        stockOnHand: column('stockOnHand', 3, { source: 'USER_INPUT' }),
+        maximumStockQuantity: column('maximumStockQuantity', 4, { source: 'USER_INPUT' }),
+        calculatedOrderQuantity: column('calculatedOrderQuantity', 5),
+      },
+    },
+    requisitionLineItems: [
+      {
+        ...line({
+          stockOnHand: 10,
+          maximumStockQuantity: 60,
+          calculatedOrderQuantity: 100,
+          approvedQuantity: 100,
+        }),
+        approvedProduct: { id: 'approved', versionNumber: 1 },
+        orderable: { id: 'product', versionNumber: 1 },
+      },
+    ],
+  });
+  expect(screen.getByRole('textbox', { name: 'approvedQuantity: Product (P1)' })).toHaveValue('50');
+  expect(await getLocalDb().table('requisitionDrafts').count()).toBe(0);
+  const put = vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+  vi.spyOn(client, 'post').mockResolvedValue({ data: {} });
+  await confirmApproval();
+  await screen.findByText('Approval List');
+  expect(put.mock.calls[0]?.[1]).toMatchObject({
+    requisitionLineItems: [{ approvedQuantity: 50 }],
+  });
   queryClient.clear();
 });
