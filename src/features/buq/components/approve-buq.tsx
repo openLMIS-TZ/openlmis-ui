@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
 import { DataTableToolbar } from '@/components/data-table/data-table';
+import { DataTableSelectFilter } from '@/components/data-table/data-table-filters';
 import { DataTableViewOptions } from '@/components/data-table/data-table-view-options';
 import {
   APPROVAL_HIDEABLE_COLUMNS,
@@ -9,8 +10,10 @@ import {
   ApprovalTableSkeleton,
 } from '@/features/buq/components/approval-table';
 import { ApproveSummary, ApproveSummarySkeleton } from '@/features/buq/components/approve-summary';
-import type { BuqListProps, BuqListSearch } from '@/features/buq/lib/search';
+import { usePeriodNames } from '@/features/buq/components/use-buq-periods';
+import type { ApproveSearch } from '@/features/buq/lib/search';
 import { useCardView } from '@/hooks/use-card-view';
+import type { SearchChange } from '@/lib/table-search';
 
 const VISIBILITY_KEY = 'buq.approve.column-visibility';
 
@@ -18,17 +21,30 @@ function useApprovalView() {
   return useCardView(APPROVAL_HIDEABLE_COLUMNS, VISIBILITY_KEY);
 }
 
-function ApprovalViewMenu({
+function ApprovalToolbar({
   view,
-  disabled = false,
+  period,
+  onSearchChange,
 }: {
   view: ReturnType<typeof useApprovalView>;
-  disabled?: boolean;
+  period?: string;
+  onSearchChange?: SearchChange<ApproveSearch>;
 }) {
   const { t } = useTranslation();
+  const periods = usePeriodNames() ?? [];
+  const disabled = !onSearchChange;
   return (
-    <DataTableToolbar align="end">
-      <div className="flex-1 @2xl/main:flex-none">
+    <DataTableToolbar>
+      <div className="w-full @2xl/main:w-96">
+        <DataTableSelectFilter
+          disabled={disabled}
+          label={t('buq.approve.period')}
+          onValueChange={(next) => onSearchChange?.({ period: next || undefined, page: undefined })}
+          options={periods.map(({ id, name }) => ({ value: id, label: name }))}
+          value={period ?? ''}
+        />
+      </div>
+      <div className="ms-auto flex-1 @2xl/main:flex-none">
         <DataTableViewOptions
           columns={APPROVAL_HIDEABLE_COLUMNS.map(({ id, labelKey }) => ({
             id,
@@ -50,7 +66,11 @@ export function ApproveBuq({
   programId,
   search,
   onSearchChange,
-}: BuqListProps & { programId: string }) {
+}: {
+  programId: string;
+  search: ApproveSearch;
+  onSearchChange: SearchChange<ApproveSearch>;
+}) {
   const { t } = useTranslation();
   const view = useApprovalView();
   const { measure, cards } = view;
@@ -72,7 +92,7 @@ export function ApproveBuq({
         <ApproveSummary programId={programId} />
       </QueryBoundary>
       <div className="flex flex-col gap-4">
-        <ApprovalViewMenu view={view} />
+        <ApprovalToolbar onSearchChange={onSearchChange} period={search.period} view={view} />
         <QueryBoundary
           errorComponent={({ error, reset }) => (
             <ListError
@@ -90,6 +110,7 @@ export function ApproveBuq({
           <ApprovalTable
             cards={cards}
             onSearchChange={onSearchChange}
+            period={search.period}
             programId={programId}
             search={search}
             visibility={visibility}
@@ -100,7 +121,7 @@ export function ApproveBuq({
   );
 }
 
-export function ApproveBuqSkeleton({ search }: { search: BuqListSearch }) {
+export function ApproveBuqSkeleton({ search }: { search: ApproveSearch }) {
   const view = useApprovalView();
   const { measure, cards } = view;
   const visibility = view.columnView.visibility;
@@ -108,7 +129,7 @@ export function ApproveBuqSkeleton({ search }: { search: BuqListSearch }) {
     <div aria-busy className="flex flex-col gap-4 @4xl/main:gap-6" ref={measure}>
       <ApproveSummarySkeleton />
       <div className="flex flex-col gap-4">
-        <ApprovalViewMenu disabled view={view} />
+        <ApprovalToolbar period={search.period} view={view} />
         <ApprovalTableSkeleton cards={cards} search={search} visibility={visibility} />
       </div>
     </div>

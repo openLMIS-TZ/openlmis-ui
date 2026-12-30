@@ -43,6 +43,7 @@
   "buq.approve.description": "Reveja os relatórios a aprovar; o resumo conta todos os das suas instalações.",
   "buq.approve.district": "Nome do Distrito",
   "buq.approve.empty-description": "Os relatórios aparecem aqui quando as instalações que supervisiona os autorizam.",
+  "buq.approve.empty-period": "Nenhum relatório aguarda a sua aprovação neste período.",
   "buq.approve.facility-code": "Código da Instalação",
   "buq.approve.facility-name": "Nome da Instalação",
   "buq.approve.facility-type": "Tipo de Instalação",

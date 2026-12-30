@@ -43,6 +43,7 @@
   "buq.approve.description": "Review reports waiting for your approval; the summary counts all your facilities' reports.",
   "buq.approve.district": "District Name",
   "buq.approve.empty-description": "Reports appear here once the facilities you supervise authorize them.",
+  "buq.approve.empty-period": "No reports are waiting for your approval in this period.",
   "buq.approve.facility-code": "Facility Code",
   "buq.approve.facility-name": "Facility Name",
   "buq.approve.facility-type": "Facility Type",
