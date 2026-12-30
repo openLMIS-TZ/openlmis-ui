@@ -91,6 +91,7 @@ export function RequisitionHeaderSkeleton({ record }: { record?: RequisitionReco
   const { t } = useTranslation();
   const fields = [
     'requisitions.requisition.facility',
+    'requisitions.requisition.hfr-code',
     'requisitions.requisition.operated-by',
     'requisitions.requisition.district',
     'requisitions.requisition.region',
