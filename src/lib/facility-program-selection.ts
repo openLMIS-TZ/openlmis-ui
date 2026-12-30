@@ -30,6 +30,10 @@ export type FacilityProgramOptions = {
 
 export const recordLabel = (record: NamedRecord) => record.name || record.code;
 
+/** A facility in a picker, code first: MSD identifies facilities by code. */
+export const facilityLabel = ({ code, name }: Pick<NamedRecord, 'code' | 'name'>) =>
+  [code, name].filter(Boolean).join(' - ');
+
 const byLabel = (a: NamedRecord, b: NamedRecord) => recordLabel(a).localeCompare(recordLabel(b));
 
 export function facilityProgramOptions({
