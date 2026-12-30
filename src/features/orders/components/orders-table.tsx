@@ -219,6 +219,7 @@ function orderColumns({
 }
 
 type Props<T extends ViewOrdersSearch = ViewOrdersSearch> = {
+  ownFacility?: boolean;
   kind?: OrderKind;
   cards: boolean;
   columns: ColumnVisibilityState;
@@ -305,7 +306,7 @@ export function OrdersTable<T extends ViewOrdersSearch>(props: Props<T>) {
         true,
       );
   }, [pastEnd, page.totalPages, onSearchChange]);
-  const filtered = props.kind !== 'pod' && activeOrderFilterCount(deferred) > 0;
+  const filtered = props.kind !== 'pod' && activeOrderFilterCount(deferred, props.ownFacility) > 0;
   const empty = !pastEnd && (
     <DataTableEmpty
       icon={filtered ? <SearchXIcon /> : <PackageIcon />}
@@ -319,7 +320,9 @@ export function OrdersTable<T extends ViewOrdersSearch>(props: Props<T>) {
       description={t(
         filtered
           ? 'orders.view.no-matches-description'
-          : ORDER_LIST_KINDS[props.kind ?? 'view'].emptyDescription,
+          : props.ownFacility
+            ? 'orders.view.empty-own-description'
+            : ORDER_LIST_KINDS[props.kind ?? 'view'].emptyDescription,
       )}
       action={
         filtered && (

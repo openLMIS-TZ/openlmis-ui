@@ -16,6 +16,7 @@ import {
   ordersSearchOptions,
   viewSupplierFacilitiesOptions,
 } from '@/features/orders/api/queries';
+import { depotIdsOptions } from '@/features/orders/api/tz-depots';
 import { toOrderParams } from '@/features/orders/lib/order-search';
 import { deploymentTimeZoneOptions, programsOptions } from '@/features/reference-data/api/queries';
 import { parsePermissions } from '@/lib/permissions';
@@ -41,14 +42,31 @@ beforeEach(() => {
     width: 1440,
   } as DOMRect);
 });
-function setup(failedPrograms = false, page?: number) {
+function setup(
+  failedPrograms = false,
+  page?: number,
+  {
+    depots = [supplier, other],
+    entry,
+    granted = permissions,
+  }: { depots?: string[]; entry?: string; granted?: typeof permissions } = {},
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(viewSupplierFacilitiesOptions(permissions).queryKey, [
+  client.setQueryData(viewSupplierFacilitiesOptions(granted).queryKey, [
     { id: supplier, code: 'A', name: 'First Supplier', active: true },
     { id: other, code: 'B', name: 'Second Supplier', active: true },
   ]);
+  client.setQueryData(depotIdsOptions().queryKey, depots);
+  for (const id of [supplier, other])
+    client.setQueryData(ordersSearchOptions(toOrderParams({ requestingFacilityId: id })).queryKey, {
+      content: [orderSummary('own')],
+      totalElements: 1,
+      totalPages: 1,
+      number: 0,
+      size: 10,
+    } as never);
   client.setQueryData(orderRequestingFacilitiesOptions([supplier]).queryKey, []);
   client.setQueryData(orderRequestingFacilitiesOptions([other]).queryKey, []);
   client.setQueryData(deploymentTimeZoneOptions().queryKey, { zone: 'UTC', read: true });
@@ -95,7 +113,8 @@ function setup(failedPrograms = false, page?: number) {
     context: { queryClient: client },
     history: createMemoryHistory({
       initialEntries: [
-        `/orders/view?supplyingFacilityId=${supplier}&requestingFacilityId=${requester}${page ? `&page=${page}` : ''}`,
+        entry ??
+          `/orders/view?supplyingFacilityId=${supplier}&requestingFacilityId=${requester}${page ? `&page=${page}` : ''}`,
       ],
     }),
   } as never) as AnyRouter;
@@ -147,4 +166,30 @@ it('returns the same supplier to a fresh page one without refetching the old pag
   expect(invalidate).toHaveBeenCalledWith(
     expect.objectContaining({ queryKey: ['orders', 'list'], refetchType: 'none' }),
   );
+});
+it('shows the orders of the only facility of a facility user straight away', async () => {
+  const granted = parsePermissions([`ORDERS_VIEW|${supplier}`]);
+  vi.mocked(requireRouteRights).mockResolvedValue(granted);
+  setup(false, undefined, { depots: [], entry: '/orders/view', granted });
+  await screen.findByText('ORDER-OWN');
+  expect(screen.queryByText('orders.view.supplier')).not.toBeInTheDocument();
+});
+it('lets a user with several own facilities choose one', async () => {
+  const user = userEvent.setup();
+  const { router } = setup(false, undefined, { depots: [], entry: '/orders/view' });
+  await screen.findByText('orders.view.pick-own-title');
+  await user.click(
+    screen.getByRole('combobox', { name: /orders.view.filters.requesting-facility/ }),
+  );
+  await user.click(await screen.findByRole('option', { name: /Second Supplier/ }));
+  await screen.findByText('ORDER-OWN');
+  expect(router.state.location.search).toEqual({ requestingFacilityId: other });
+});
+it('returns to the own facilities when a depot user clears the supplying facility', async () => {
+  const user = userEvent.setup();
+  const { router } = setup(false, undefined, { depots: [supplier] });
+  await screen.findByText('ORDER-A');
+  await user.click(screen.getByRole('button', { name: 'orders.view.clear-supplier' }));
+  await screen.findByText('orders.view.pick-own-title');
+  expect(router.state.location.search).toEqual({});
 });
