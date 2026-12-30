@@ -52,6 +52,7 @@ import { Route as protectedProtectedBuqApproveRouteImport } from './routes/(prot
 import { Route as protectedProtectedBuqCreateRouteImport } from './routes/(protected)/_protected.buq.create'
 import { Route as protectedProtectedBuqNationalApprovalRouteImport } from './routes/(protected)/_protected.buq.national-approval'
 import { Route as protectedProtectedBuqPrepareRouteImport } from './routes/(protected)/_protected.buq.prepare'
+import { Route as protectedProtectedBuqViewRouteImport } from './routes/(protected)/_protected.buq.view'
 import { Route as protectedProtectedCceInventoryRouteImport } from './routes/(protected)/_protected.cce.inventory'
 import { Route as protectedProtectedOrdersFulfillmentRouteImport } from './routes/(protected)/_protected.orders.fulfillment'
 import { Route as protectedProtectedOrdersProofOfDeliveryRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery'
@@ -89,6 +90,7 @@ import { Route as protectedProtectedAdministrationSupplyPartnersIdRouteImport } 
 import { Route as protectedProtectedBuqApproveIdRouteImport } from './routes/(protected)/_protected.buq.approve_.$id'
 import { Route as protectedProtectedBuqCreateIdRouteImport } from './routes/(protected)/_protected.buq.create_.$id'
 import { Route as protectedProtectedBuqNationalApprovalIdRouteImport } from './routes/(protected)/_protected.buq.national-approval_.$id'
+import { Route as protectedProtectedBuqViewIdRouteImport } from './routes/(protected)/_protected.buq.view_.$id'
 import { Route as protectedProtectedOrdersFulfillmentOrderIdRouteImport } from './routes/(protected)/_protected.orders.fulfillment_.$orderId'
 import { Route as protectedProtectedOrdersProofOfDeliveryPodIdRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery_.$podId'
 import { Route as protectedProtectedReportsDashboardsDashboardIdRouteImport } from './routes/(protected)/_protected.reports_.dashboards.$dashboardId'
@@ -363,6 +365,12 @@ const protectedProtectedBuqPrepareRoute =
     path: '/buq/prepare',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedBuqViewRoute =
+  protectedProtectedBuqViewRouteImport.update({
+    id: '/buq/view',
+    path: '/buq/view',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedCceInventoryRoute =
   protectedProtectedCceInventoryRouteImport.update({
     id: '/cce/inventory',
@@ -587,6 +595,12 @@ const protectedProtectedBuqNationalApprovalIdRoute =
     path: '/buq/national-approval/$id',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedBuqViewIdRoute =
+  protectedProtectedBuqViewIdRouteImport.update({
+    id: '/buq/view_/$id',
+    path: '/buq/view/$id',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedOrdersFulfillmentOrderIdRoute =
   protectedProtectedOrdersFulfillmentOrderIdRouteImport.update({
     id: '/orders/fulfillment_/$orderId',
@@ -767,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/buq/create': typeof protectedProtectedBuqCreateRoute
   '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/buq/view': typeof protectedProtectedBuqViewRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
@@ -804,6 +819,7 @@ export interface FileRoutesByFullPath {
   '/buq/approve/$id': typeof protectedProtectedBuqApproveIdRoute
   '/buq/create/$id': typeof protectedProtectedBuqCreateIdRoute
   '/buq/national-approval/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/buq/view/$id': typeof protectedProtectedBuqViewIdRoute
   '/orders/fulfillment/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
   '/orders/proof-of-delivery/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
   '/reports/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
@@ -868,6 +884,7 @@ export interface FileRoutesByTo {
   '/buq/create': typeof protectedProtectedBuqCreateRoute
   '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/buq/view': typeof protectedProtectedBuqViewRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
@@ -904,6 +921,7 @@ export interface FileRoutesByTo {
   '/buq/approve/$id': typeof protectedProtectedBuqApproveIdRoute
   '/buq/create/$id': typeof protectedProtectedBuqCreateIdRoute
   '/buq/national-approval/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/buq/view/$id': typeof protectedProtectedBuqViewIdRoute
   '/orders/fulfillment/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
   '/orders/proof-of-delivery/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
   '/reports/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
@@ -972,6 +990,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/buq/create': typeof protectedProtectedBuqCreateRoute
   '/(protected)/_protected/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/(protected)/_protected/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/(protected)/_protected/buq/view': typeof protectedProtectedBuqViewRoute
   '/(protected)/_protected/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/(protected)/_protected/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/(protected)/_protected/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
@@ -1009,6 +1028,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/buq/approve_/$id': typeof protectedProtectedBuqApproveIdRoute
   '/(protected)/_protected/buq/create_/$id': typeof protectedProtectedBuqCreateIdRoute
   '/(protected)/_protected/buq/national-approval_/$id': typeof protectedProtectedBuqNationalApprovalIdRoute
+  '/(protected)/_protected/buq/view_/$id': typeof protectedProtectedBuqViewIdRoute
   '/(protected)/_protected/orders/fulfillment_/$orderId': typeof protectedProtectedOrdersFulfillmentOrderIdRoute
   '/(protected)/_protected/orders/proof-of-delivery_/$podId': typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
   '/(protected)/_protected/reports_/dashboards/$dashboardId': typeof protectedProtectedReportsDashboardsDashboardIdRoute
@@ -1077,6 +1097,7 @@ export interface FileRouteTypes {
     | '/buq/create'
     | '/buq/national-approval'
     | '/buq/prepare'
+    | '/buq/view'
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
@@ -1114,6 +1135,7 @@ export interface FileRouteTypes {
     | '/buq/approve/$id'
     | '/buq/create/$id'
     | '/buq/national-approval/$id'
+    | '/buq/view/$id'
     | '/orders/fulfillment/$orderId'
     | '/orders/proof-of-delivery/$podId'
     | '/reports/dashboards/$dashboardId'
@@ -1178,6 +1200,7 @@ export interface FileRouteTypes {
     | '/buq/create'
     | '/buq/national-approval'
     | '/buq/prepare'
+    | '/buq/view'
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
@@ -1214,6 +1237,7 @@ export interface FileRouteTypes {
     | '/buq/approve/$id'
     | '/buq/create/$id'
     | '/buq/national-approval/$id'
+    | '/buq/view/$id'
     | '/orders/fulfillment/$orderId'
     | '/orders/proof-of-delivery/$podId'
     | '/reports/dashboards/$dashboardId'
@@ -1281,6 +1305,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/buq/create'
     | '/(protected)/_protected/buq/national-approval'
     | '/(protected)/_protected/buq/prepare'
+    | '/(protected)/_protected/buq/view'
     | '/(protected)/_protected/cce/inventory'
     | '/(protected)/_protected/orders/fulfillment'
     | '/(protected)/_protected/orders/proof-of-delivery'
@@ -1318,6 +1343,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/buq/approve_/$id'
     | '/(protected)/_protected/buq/create_/$id'
     | '/(protected)/_protected/buq/national-approval_/$id'
+    | '/(protected)/_protected/buq/view_/$id'
     | '/(protected)/_protected/orders/fulfillment_/$orderId'
     | '/(protected)/_protected/orders/proof-of-delivery_/$podId'
     | '/(protected)/_protected/reports_/dashboards/$dashboardId'
@@ -1653,6 +1679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedBuqPrepareRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/buq/view': {
+      id: '/(protected)/_protected/buq/view'
+      path: '/buq/view'
+      fullPath: '/buq/view'
+      preLoaderRoute: typeof protectedProtectedBuqViewRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/cce/inventory': {
       id: '/(protected)/_protected/cce/inventory'
       path: '/cce/inventory'
@@ -1910,6 +1943,13 @@ declare module '@tanstack/react-router' {
       path: '/buq/national-approval/$id'
       fullPath: '/buq/national-approval/$id'
       preLoaderRoute: typeof protectedProtectedBuqNationalApprovalIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/view_/$id': {
+      id: '/(protected)/_protected/buq/view_/$id'
+      path: '/buq/view/$id'
+      fullPath: '/buq/view/$id'
+      preLoaderRoute: typeof protectedProtectedBuqViewIdRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/orders/fulfillment_/$orderId': {
@@ -2173,6 +2213,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedBuqCreateRoute: typeof protectedProtectedBuqCreateRoute
   protectedProtectedBuqNationalApprovalRoute: typeof protectedProtectedBuqNationalApprovalRoute
   protectedProtectedBuqPrepareRoute: typeof protectedProtectedBuqPrepareRoute
+  protectedProtectedBuqViewRoute: typeof protectedProtectedBuqViewRoute
   protectedProtectedCceInventoryRoute: typeof protectedProtectedCceInventoryRoute
   protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
   protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
@@ -2204,6 +2245,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedBuqApproveIdRoute: typeof protectedProtectedBuqApproveIdRoute
   protectedProtectedBuqCreateIdRoute: typeof protectedProtectedBuqCreateIdRoute
   protectedProtectedBuqNationalApprovalIdRoute: typeof protectedProtectedBuqNationalApprovalIdRoute
+  protectedProtectedBuqViewIdRoute: typeof protectedProtectedBuqViewIdRoute
   protectedProtectedOrdersFulfillmentOrderIdRoute: typeof protectedProtectedOrdersFulfillmentOrderIdRoute
   protectedProtectedOrdersProofOfDeliveryPodIdRoute: typeof protectedProtectedOrdersProofOfDeliveryPodIdRoute
   protectedProtectedReportsDashboardsDashboardIdRoute: typeof protectedProtectedReportsDashboardsDashboardIdRoute
@@ -2292,6 +2334,7 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedBuqNationalApprovalRoute:
     protectedProtectedBuqNationalApprovalRoute,
   protectedProtectedBuqPrepareRoute: protectedProtectedBuqPrepareRoute,
+  protectedProtectedBuqViewRoute: protectedProtectedBuqViewRoute,
   protectedProtectedCceInventoryRoute: protectedProtectedCceInventoryRoute,
   protectedProtectedOrdersFulfillmentRoute:
     protectedProtectedOrdersFulfillmentRoute,
@@ -2350,6 +2393,7 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedBuqCreateIdRoute: protectedProtectedBuqCreateIdRoute,
   protectedProtectedBuqNationalApprovalIdRoute:
     protectedProtectedBuqNationalApprovalIdRoute,
+  protectedProtectedBuqViewIdRoute: protectedProtectedBuqViewIdRoute,
   protectedProtectedOrdersFulfillmentOrderIdRoute:
     protectedProtectedOrdersFulfillmentOrderIdRoute,
   protectedProtectedOrdersProofOfDeliveryPodIdRoute:

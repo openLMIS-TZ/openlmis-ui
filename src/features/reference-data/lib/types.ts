@@ -152,7 +152,11 @@ export type Orderable = {
   packRoundingThreshold?: number | null;
   roundToZero?: boolean;
   identifiers?: Record<string, string>;
-  extraData?: { useVVM?: string } | null;
+  extraData?: {
+    useVVM?: string;
+    BUQ_CATEGORY_NAME?: string | null;
+    BUQ_ORDERABLE_CLASS?: string | null;
+  } | null;
   programs?: {
     programId: string;
     pricePerPack?: number | null;

@@ -942,6 +942,16 @@ it.each([
   ],
   ['/buq/create', [RIGHTS.createForecasting, RIGHTS.authorizeForecasting], RIGHTS.prepareBuq],
   [
+    '/buq/view',
+    [
+      RIGHTS.prepareBuq,
+      RIGHTS.createForecasting,
+      RIGHTS.authorizeForecasting,
+      RIGHTS.editBuqAnyStatus,
+    ],
+    RIGHTS.approveBuq,
+  ],
+  [
     '/administration/valid-destinations',
     [RIGHTS.stockDestinationsManage],
     RIGHTS.stockSourcesManage,

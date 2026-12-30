@@ -17,6 +17,7 @@ import {
 import { approveAccess, type BuqAccess, buqAccess } from '@/features/buq/lib/access';
 import { approvalFacilityIds } from '@/features/buq/lib/approval-rows';
 import { nationalFacilityIds } from '@/features/buq/lib/national';
+import { coversFacility, viewableForms } from '@/features/buq/lib/view-access';
 import {
   buqRemarksOptions,
   buqSourcesOfFundsOptions,
@@ -31,6 +32,7 @@ import {
   userRecordOptions,
 } from '@/features/reference-data/api/queries';
 import { isNotFound } from '@/lib/http';
+import type { Permissions } from '@/lib/permissions';
 import { type RouteWithRights, routeRights } from '@/lib/route-rights';
 import {
   assertSessionScope,
@@ -188,6 +190,31 @@ export async function loadForecast(
     if (isNotFound(error)) throw notFound();
     throw error;
   }
+}
+
+/** A form of any facility the user covers, editable where their rights and its status allow. */
+export async function loadViewedForecast(
+  queryClient: QueryClient,
+  permissions: Permissions,
+  id: string,
+  cause: 'enter' | 'stay' | 'preload',
+) {
+  const { scope, userId } = currentUser();
+  const [programs, forecast] = await Promise.all([
+    queryClient.fetchQuery(userProgramsOptions(userId)),
+    loadForecast(queryClient, id, cause),
+  ]);
+  assertSessionScope(scope);
+  const { facilityId, programId } = forecast;
+  if (!viewableForms([forecast], permissions, facilityId).length) throw notFound();
+  return {
+    facilityId,
+    rights: {
+      create: coversFacility(permissions, RIGHTS.createForecasting, facilityId),
+      authorize: coversFacility(permissions, RIGHTS.authorizeForecasting, facilityId),
+    },
+    skipAuthorization: !!programs.find((program) => program.id === programId)?.skipAuthorization,
+  };
 }
 
 const NO_ZONES: readonly string[] = [];

@@ -47,9 +47,9 @@ it.each(CASES)('%s', (_, status, mode, actions) => {
   expect(forecastActions(status, mode)).toEqual(actions);
 });
 
-it('shows the rejection reasons only to a creator of a Rejected forecast', () => {
+it('shows the rejection reasons of a Rejected forecast to everyone who opens the form', () => {
   expect(canViewRejection('REJECTED', CREATE)).toBe(true);
-  expect(canViewRejection('REJECTED', AUTHORIZE)).toBe(false);
+  expect(canViewRejection('REJECTED', AUTHORIZE)).toBe(true);
   expect(canViewRejection('DRAFT', CREATE)).toBe(false);
   expect(canViewRejection('REJECTED', APPROVE)).toBe(false);
   expect(canViewRejection('REJECTED', NATIONAL)).toBe(false);
