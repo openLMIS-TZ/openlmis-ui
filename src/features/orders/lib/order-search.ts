@@ -22,6 +22,7 @@ export const ORDER_FILTERS = {
 export const viewOrdersSearchSchema = tableSearchSchema(ORDER_SORT_FIELDS).extend({
   ...ORDER_FILTERS,
   supplyingFacilityId: uuidFilter,
+  geographicZoneId: uuidFilter,
   status: statusFilter(ORDER_KINDS.view.filterStatuses),
   periodStart: dateFilterSchema,
   periodEnd: dateFilterSchema,
@@ -44,6 +45,7 @@ export function toOrderParams(search: ViewOrdersSearch, kind: OrderKind = 'view'
   return {
     supplyingFacilityId: search.supplyingFacilityId,
     requestingFacilityId: search.requestingFacilityId,
+    geographicZoneId: search.geographicZoneId,
     programId: search.programId,
     status: search.status ? [search.status] : ORDER_KINDS[kind].defaultStatuses,
     periodStartDate: search.periodStart,

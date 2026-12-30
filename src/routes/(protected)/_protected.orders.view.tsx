@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
 import { DataTableCard, DataTableEmpty } from '@/components/data-table/data-table';
+import { DataTableComboboxFilter } from '@/components/data-table/data-table-filters';
 import { DataTableViewOptions } from '@/components/data-table/data-table-view-options';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +23,7 @@ import {
   ordersSearchOptions,
   viewSupplierFacilitiesOptions,
 } from '@/features/orders/api/queries';
+import { depotIdsOptions } from '@/features/orders/api/tz-depots';
 import { OrdersError } from '@/features/orders/components/orders-error';
 import {
   ORDER_HIDEABLE_COLUMNS,
@@ -35,6 +37,7 @@ import {
   SupplierSearchPickerSkeleton,
 } from '@/features/orders/components/supplier-search-picker';
 import { useOrderFilterOptions } from '@/features/orders/hooks/use-order-filter-options';
+import { useZoneOptions } from '@/features/orders/hooks/use-zone-options';
 import type { OrderAccess } from '@/features/orders/lib/order-row-actions';
 import {
   invalidDateRange,
@@ -67,6 +70,7 @@ export const Route = createFileRoute('/(protected)/_protected/orders/view')({
     queryClient.prefetchQuery(deploymentTimeZoneOptions());
     const facilityOptions = viewSupplierFacilitiesOptions(permissions);
     queryClient.prefetchQuery(facilityOptions);
+    queryClient.prefetchQuery(depotIdsOptions());
     if (
       search.supplyingFacilityId &&
       viewOrderSupplierIds(permissions).includes(search.supplyingFacilityId)
@@ -216,10 +220,14 @@ function OrdersBody({
   const { t } = useTranslation();
   const client = useQueryClient();
   const { data: facilities } = useSuspenseQuery(viewSupplierFacilitiesOptions(permissions));
-  const suppliers = useMemo(
-    () => viewOrderSuppliers(permissions, facilities),
-    [permissions, facilities],
-  );
+  const { data: depotIds } = useSuspenseQuery(depotIdsOptions());
+  const { suppliers, ownFacilities } = useMemo(() => {
+    const viewable = viewOrderSuppliers(permissions, facilities);
+    return {
+      suppliers: viewable.filter(({ id }) => depotIds.includes(id)),
+      ownFacilities: viewable.filter(({ id }) => !depotIds.includes(id)),
+    };
+  }, [permissions, facilities, depotIds]);
   const supplier = suppliers.find(({ id }) => id === search.supplyingFacilityId);
   const [draft, setDraft] = useState<string | null>(null);
   const [draftOver, setDraftOver] = useState(search.supplyingFacilityId);
@@ -229,11 +237,13 @@ function OrdersBody({
   }
   const pending = draft !== null && draft !== supplier?.id;
   const { failedLookup, ...filters } = useOrderFilterOptions(supplier ? [supplier.id] : []);
+  const zoneOptions = useZoneOptions(!!supplier);
   const toolbar = (
     <OrdersToolbar
       disabled={!supplier || pending}
       search={search}
       {...filters}
+      {...zoneOptions}
       onFilterChange={(patch) => onSearchChange(patch, true)}
       view={
         supplier && !pending ? (
@@ -246,6 +256,7 @@ function OrdersBody({
       }
     />
   );
+  const showOwn = ownFacilities.length > 0 && !search.supplyingFacilityId && !draft;
   let outcome: ReactNode;
   if (!supplier || pending) {
     const refused = !!search.supplyingFacilityId && !supplier;
@@ -282,40 +293,159 @@ function OrdersBody({
   }
   return (
     <>
-      <div data-tour={suppliers.length ? TOUR_ANCHORS.viewOrdersSupplier : undefined}>
-        <SupplierSearchPicker
-          options={suppliers}
-          applied={search.supplyingFacilityId}
-          onDraftChange={setDraft}
-          onSearch={(id) => {
-            if (id === search.supplyingFacilityId)
-              void client.invalidateQueries({
-                queryKey: ORDER_LISTS_KEY,
-                refetchType: search.page ? 'none' : 'active',
-              });
-            onSearchChange((previous) => ({
-              supplyingFacilityId: id,
-              requestingFacilityId:
-                previous.supplyingFacilityId === id ? previous.requestingFacilityId : undefined,
-              page: undefined,
-            }));
-          }}
+      {(suppliers.length > 0 || !ownFacilities.length) && (
+        <div data-tour={suppliers.length ? TOUR_ANCHORS.viewOrdersSupplier : undefined}>
+          <SupplierSearchPicker
+            options={suppliers}
+            applied={search.supplyingFacilityId}
+            onDraftChange={(id) => {
+              setDraft(id);
+              if (!id && ownFacilities.length && search.supplyingFacilityId)
+                onSearchChange({
+                  supplyingFacilityId: undefined,
+                  requestingFacilityId: undefined,
+                  page: undefined,
+                });
+            }}
+            onSearch={(id) => {
+              if (id === search.supplyingFacilityId)
+                void client.invalidateQueries({
+                  queryKey: ORDER_LISTS_KEY,
+                  refetchType: search.page ? 'none' : 'active',
+                });
+              onSearchChange((previous) => ({
+                supplyingFacilityId: id,
+                requestingFacilityId:
+                  previous.supplyingFacilityId === id ? previous.requestingFacilityId : undefined,
+                page: undefined,
+              }));
+            }}
+          />
+        </div>
+      )}
+      {showOwn ? (
+        <OwnFacilityOrders
+          facilities={ownFacilities}
+          single={!suppliers.length && ownFacilities.length === 1}
+          access={access}
+          search={search}
+          columnView={columnView}
+          onSearchChange={onSearchChange}
         />
-      </div>
-      {!pending && toolbar}
+      ) : (
+        <>
+          {!pending && toolbar}
+          {failedLookup && (
+            <OrdersError error={failedLookup.error} reset={() => void failedLookup.refetch()} />
+          )}
+          {outcome}
+        </>
+      )}
+    </>
+  );
+}
+function OwnFacilityOrders({
+  facilities,
+  single,
+  access,
+  search,
+  columnView,
+  onSearchChange,
+}: {
+  facilities: { id: string; code: string; name: string }[];
+  single: boolean;
+  access: OrderAccess;
+  search: ViewOrdersSearch;
+  columnView: ColumnView;
+  onSearchChange: SearchChange<ViewOrdersSearch>;
+}) {
+  const { t } = useTranslation();
+  const facility = single
+    ? facilities[0]
+    : facilities.find(({ id }) => id === search.requestingFacilityId);
+  const { failedLookup, programs, programsDisabled } = useOrderFilterOptions([]);
+  const ownSearch = {
+    ...search,
+    requestingFacilityId: facility?.id,
+    geographicZoneId: undefined,
+  };
+  const changeOwn: SearchChange<ViewOrdersSearch> = (change, replace, options) =>
+    onSearchChange(
+      (previous) => ({
+        ...previous,
+        ...(typeof change === 'function' ? change(previous) : change),
+        requestingFacilityId: single ? undefined : facility?.id,
+      }),
+      replace,
+      options,
+    );
+  const label = t('orders.view.filters.requesting-facility');
+  return (
+    <>
+      {!single && (
+        <div className="flex flex-col gap-1 @3xl/main:max-w-96">
+          <span aria-hidden className="font-medium text-sm leading-snug">
+            {label}
+          </span>
+          <DataTableComboboxFilter
+            label={label}
+            value={facility?.id ?? ''}
+            options={facilities.map(({ id, code, name }) => ({
+              value: id,
+              label: `${code} - ${name}`,
+            }))}
+            onValueChange={(id) =>
+              onSearchChange({ requestingFacilityId: id || undefined, page: undefined })
+            }
+          />
+        </div>
+      )}
+      <OrdersToolbar
+        ownFacility
+        disabled={!facility}
+        search={ownSearch}
+        programs={programs}
+        programsDisabled={programsDisabled}
+        onFilterChange={(patch) => changeOwn(patch, true)}
+        view={
+          facility && (
+            <OrdersViewOptions
+              columnView={columnView}
+              search={ownSearch}
+              onSearchChange={changeOwn}
+            />
+          )
+        }
+      />
       {failedLookup && (
         <OrdersError error={failedLookup.error} reset={() => void failedLookup.refetch()} />
       )}
-      {outcome}
+      {facility ? (
+        <SupplierResults
+          ownFacility
+          search={ownSearch}
+          access={access}
+          columnView={columnView}
+          onSearchChange={changeOwn}
+        />
+      ) : (
+        <Outcome
+          icon={<PackageIcon />}
+          title={t('orders.view.pick-own-title')}
+          description={t('orders.view.pick-own-description')}
+        />
+      )}
     </>
   );
 }
 function SupplierResults({
+  ownFacility,
   search,
   access,
   columnView,
   onSearchChange,
 }: {
+  ownFacility?: boolean;
   search: ViewOrdersSearch;
   access: OrderAccess;
   columnView: ColumnView;
@@ -356,6 +486,7 @@ function SupplierResults({
           resetKey={JSON.stringify(toOrderParams(search))}
         >
           <OrdersTable
+            ownFacility={ownFacility}
             cards={columnView.cards}
             columns={columnView.columnView.visibility}
             search={search}
