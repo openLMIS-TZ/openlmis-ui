@@ -88,6 +88,13 @@ it.each(['stockOnHand', 'totalConsumedQuantity'] as const)(
     ).toBe('requisitions.edit.validation.negative');
   },
 );
+it('checks the balance only when stock on hand and consumption are both shown', () => {
+  const hidden = ['beginningBalance', 'totalReceivedQuantity', 'totalConsumedQuantity'];
+  expect(validate({ stockOnHand: 40 }, { hidden }).lines).toEqual({});
+  expect(validate({ stockOnHand: null }, { hidden }).lines.line.stockOnHand).toBe(
+    'stock-events.required',
+  );
+});
 it('requires requested quantity by supply, emergency and visible calculated columns', () => {
   expect(validate({ requestedQuantity: null }).lines.line.requestedQuantity).toBe(
     'stock-events.required',
