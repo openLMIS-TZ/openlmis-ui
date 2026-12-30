@@ -158,3 +158,23 @@ it('uses Patients as the default for pending skipped-line controls', () => {
   expect(hidesSkipped(t, undefined)).toBe(false);
   expect(hidesSkipped(t, 'fullSupply')).toBe(true);
 });
+
+it('shows price and cost with additional and emergency products, and their stock on report-only ones', () => {
+  const columnsMap = Object.fromEntries(
+    ['stockOnHand', 'totalStockoutDays', 'totalConsumedQuantity', 'pricePerPack', 'totalCost'].map(
+      (name, i) => [name, column(name, i)],
+    ),
+  );
+  const shown = (context: { emergency?: boolean; reportOnly?: boolean }) =>
+    compileColumns({ columnsMap }, { tab: 'nonFullSupply', status: 'INITIATED', ...context }).map(
+      (c) => c.name,
+    );
+  expect(shown({})).toEqual(['pricePerPack', 'totalCost']);
+  expect(shown({ emergency: true })).toEqual(['pricePerPack', 'totalCost']);
+  expect(shown({ reportOnly: true })).toEqual([
+    'stockOnHand',
+    'totalStockoutDays',
+    'pricePerPack',
+    'totalCost',
+  ]);
+});

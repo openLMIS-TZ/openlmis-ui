@@ -101,12 +101,16 @@ export function useRequisitionGridColumns(
   supplyingStock: boolean,
   t: TFunction,
 ): GridColumn[] {
-  const { template, status, emergency, supplyingFacilityAccessDenied } = record ?? {};
+  const { template, status, emergency, reportOnly, supplyingFacilityAccessDenied } = record ?? {};
   const showSupplyingStock = supplyingStock && !supplyingFacilityAccessDenied;
   return useMemo(
     () =>
       template && status
-        ? gridColumns(template, { tab, status, emergency, supplyingStock: showSupplyingStock }, t)
+        ? gridColumns(
+            template,
+            { tab, status, emergency, reportOnly, supplyingStock: showSupplyingStock },
+            t,
+          )
         : PENDING_COLUMNS.map((name) => ({
             name,
             label: t(`requisitions.requisition.${name}`),
@@ -115,7 +119,7 @@ export function useRequisitionGridColumns(
             kind: 'text',
             convertsToPacks: false,
           })),
-    [template, tab, status, emergency, showSupplyingStock, t],
+    [template, tab, status, emergency, reportOnly, showSupplyingStock, t],
   );
 }
 

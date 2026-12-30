@@ -27,6 +27,7 @@ export type ColumnContext = {
   tab: 'fullSupply' | 'nonFullSupply' | 'patients';
   status: RequisitionStatus;
   emergency?: boolean;
+  reportOnly?: boolean;
   supplyingStock?: boolean;
 };
 
@@ -48,6 +49,8 @@ export const SUBSET_COLUMNS = new Set([
   'approvedQuantity',
   'remarks',
 ]);
+const shortColumns = new Set([...SUBSET_COLUMNS, 'pricePerPack', 'totalCost']);
+const reportOnlyColumns = new Set(['stockOnHand', 'totalStockoutDays']);
 const packColumns = new Set([
   'beginningBalance',
   'totalReceivedQuantity',
@@ -86,7 +89,7 @@ export function compileColumns(
   template: RequisitionTemplate,
   context: ColumnContext,
 ): GridColumn[] {
-  const key = `${context.tab}:${context.status}:${!!context.emergency}:${!!context.supplyingStock}`;
+  const key = `${context.tab}:${context.status}:${!!context.emergency}:${!!context.supplyingStock}:${!!context.reportOnly}`;
   let cache = compiledTemplates.get(template);
   if (!cache) {
     cache = new Map();
@@ -103,7 +106,8 @@ export function compileColumns(
       if (column.name === 'supplyingFacilityStockOnHand') return !!context.supplyingStock;
       if (
         (context.emergency || context.tab === 'nonFullSupply') &&
-        !SUBSET_COLUMNS.has(column.name)
+        !shortColumns.has(column.name) &&
+        !(context.reportOnly && reportOnlyColumns.has(column.name))
       )
         return false;
       if ((column.name === approvalColumn || column.name === 'remarks') && !afterAuthorization)

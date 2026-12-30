@@ -190,6 +190,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
                 tab: model.fullSupply ? 'fullSupply' : 'nonFullSupply',
                 status: record.status,
                 emergency: record.emergency,
+                reportOnly: record.reportOnly,
               }),
             },
             errors:
