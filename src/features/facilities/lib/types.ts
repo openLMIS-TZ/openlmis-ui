@@ -21,4 +21,5 @@ export type FacilityBody = {
   geographicZone: Reference;
   operator: Reference | null;
   supportedPrograms: Omit<SupportedProgram, 'name'>[];
+  extraData?: Record<string, string> | null;
 };

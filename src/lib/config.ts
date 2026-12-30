@@ -135,6 +135,10 @@ export const NAV_GROUPS: NavGroup[] = [
           { titleKey: 'nav.administration.facilities', to: '/administration/facilities' },
           { titleKey: 'nav.administration.facility-types', to: '/administration/facility-types' },
           {
+            titleKey: 'nav.administration.facility-updates',
+            to: '/administration/facility-updates',
+          },
+          {
             titleKey: 'nav.administration.geographic-zones',
             to: '/administration/geographic-zones',
           },

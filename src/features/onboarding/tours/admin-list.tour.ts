@@ -14,6 +14,7 @@ import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 const ADMIN_LISTS = [
   'facilities',
   'facility-types',
+  'facility-updates',
   'geographic-zones',
   'lots',
   'manage-buq',
