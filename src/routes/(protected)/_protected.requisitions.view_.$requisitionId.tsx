@@ -24,7 +24,7 @@ import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
 import { RecordError } from '@/components/app-shell/record-error';
 import { DiscardChangesDialog } from '@/components/display/discard-changes-dialog';
-import { toDateValue } from '@/components/form/date-value';
+import { formatTimestamp, toDateValue } from '@/components/form/date-value';
 import { ActionTooltip } from '@/components/shared/action-tooltip';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -486,7 +486,7 @@ function RequisitionBody({
 
   const search = Route.useSearch();
   const { unit, setUnit, canSwitch } = quantity;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const online = useOnline();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -1320,7 +1320,14 @@ function RequisitionBody({
             errorComponent={SectionError}
             pendingFallback={<RequisitionHeaderSkeleton record={record} />}
           >
-            <RequisitionHeader record={record} />
+            <RequisitionHeader
+              record={record}
+              lastSaved={
+                policy.actions.includes('sync')
+                  ? formatTimestamp(record.modifiedDate, i18n.language, { timeZone })
+                  : undefined
+              }
+            />
           </QueryBoundary>
           <QueryBoundary
             resetKey={record.id}

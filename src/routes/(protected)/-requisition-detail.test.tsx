@@ -297,6 +297,7 @@ it('keeps header facts and comments when approval group lookup fails', async () 
   vi.mocked(fetchRequisition).mockResolvedValue({
     ...patientRecord(),
     status: 'AUTHORIZED',
+    modifiedDate: '2026-10-28T10:00:00Z',
     supervisoryNode: null,
   });
   vi.mocked(fetchSupervisoryNodesByIds).mockResolvedValueOnce([
@@ -305,6 +306,7 @@ it('keeps header facts and comments when approval group lookup fails', async () 
   const { queryClient } = renderRoute('/requisitions/view/r');
   await screen.findAllByText('requisitions.requisition.section-error-title');
   expect(screen.getByText('HC01 - Comfort')).toBeInTheDocument();
+  expect(screen.queryByText('requisitions.requisition.last-saved')).not.toBeInTheDocument();
   expect(screen.queryByText('requisitions.requisition.no-comments')).not.toBeInTheDocument();
   expect(
     screen.queryByRole('heading', { name: 'requisitions.requisition.comments' }),
@@ -508,6 +510,17 @@ it('syncs with If-Match before submitting with an idempotency key and returns to
   expect(await getLocalDb().table('requisitionDrafts').get('r')).toBeUndefined();
   queryClient.clear();
 });
+it('shows users who can save when the requisition was last saved on the server', async () => {
+  const { base, queryClient } = await openEditor();
+  const label = screen.getByText('requisitions.requisition.last-saved');
+  expect(label.parentElement).toHaveTextContent('Oct 28, 2026');
+  vi.spyOn(client, 'put').mockResolvedValue({ data: base, headers: {} });
+  vi.mocked(fetchRequisition).mockResolvedValue({ ...base, modifiedDate: '2026-10-30T10:00:00Z' });
+  fireEvent.click(screen.getByRole('button', { name: 'requisitions.edit.actions.sync' }));
+  expect(await screen.findByText('Oct 30, 2026')).toBeVisible();
+  queryClient.clear();
+});
+
 it('jumps to the first invalid cell on another page after closing validation', async () => {
   const { router, queryClient } = await openEditor(true);
   expect(screen.queryByRole('button', { name: /Page 2:/ })).not.toBeInTheDocument();

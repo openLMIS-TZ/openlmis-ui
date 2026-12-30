@@ -14,7 +14,13 @@ import { orEmpty } from '@/lib/empty-value';
 import { REQUISITION_STATUS } from '@/lib/requisition-status';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
-export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
+export function RequisitionHeader({
+  record,
+  lastSaved,
+}: {
+  record: RequisitionRecord;
+  lastSaved?: string;
+}) {
   const { t, i18n } = useTranslation();
   const [{ data: facility }, { data: period }] = useSuspenseQueries({
     queries: [
@@ -59,6 +65,11 @@ export function RequisitionHeader({ record }: { record: RequisitionRecord }) {
           {record.datePhysicalStockCountCompleted && (
             <RecordSummaryField label={t('requisitions.requisition.physical-count-date')}>
               {formatDateValue(record.datePhysicalStockCountCompleted, i18n.language)}
+            </RecordSummaryField>
+          )}
+          {lastSaved && (
+            <RecordSummaryField label={t('requisitions.requisition.last-saved')}>
+              {lastSaved}
             </RecordSummaryField>
           )}
           <RecordSummaryField label={t('requisitions.requisition.status')}>
