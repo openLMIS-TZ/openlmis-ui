@@ -123,6 +123,8 @@ export function validateLine(
       !record.emergency &&
       model.fullSupply &&
       !record.template.populateStockOnHandFromStockCards &&
+      shown.has('stockOnHand') &&
+      shown.has('totalConsumedQuantity') &&
       record.template.columnsMap.stockOnHand?.source === 'USER_INPUT' &&
       record.template.columnsMap.totalConsumedQuantity?.source === 'USER_INPUT' &&
       (name === 'stockOnHand' || name === 'totalConsumedQuantity') &&
