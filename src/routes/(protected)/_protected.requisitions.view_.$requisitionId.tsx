@@ -178,7 +178,7 @@ import {
 const dialogFlag = z.boolean().optional().catch(undefined);
 const searchSchema = requisitionSearchSchema.extend({
   ...detailPagingSchema.shape,
-  tab: z.enum(['fullSupply', 'nonFullSupply', 'patients']).optional().catch(undefined),
+  tab: z.enum(['fullSupply', 'nonFullSupply', 'patients', 'malaria']).optional().catch(undefined),
   product: textFilterSchema,
   skipped: dialogFlag,
   history: dialogFlag,

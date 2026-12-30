@@ -92,7 +92,12 @@ const RECORDS: [RegExp, (id: string, rest: string) => LinkProps][] = [
       linkOptions({
         to: '/requisitions/view/$requisitionId',
         params: { requisitionId },
-        search: { tab: REQUISITION_TABS.find((name) => name === tab) },
+        search: {
+          tab:
+            tab === 'malaria-validation'
+              ? 'malaria'
+              : REQUISITION_TABS.find((name) => name === tab),
+        },
       }),
   ],
   [
