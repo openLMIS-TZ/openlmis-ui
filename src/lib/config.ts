@@ -74,6 +74,10 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
           { titleKey: 'nav.orders.fulfill', to: '/orders/fulfillment' },
           { titleKey: 'nav.orders.proof-of-delivery', to: '/orders/proof-of-delivery' },
+          {
+            titleKey: 'nav.orders.stock-out-notifications',
+            to: '/orders/stock-out-notifications',
+          },
           { titleKey: 'nav.orders.view', to: '/orders/view' },
         ],
       },

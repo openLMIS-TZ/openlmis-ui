@@ -55,6 +55,7 @@ import { Route as protectedProtectedBuqPrepareRouteImport } from './routes/(prot
 import { Route as protectedProtectedCceInventoryRouteImport } from './routes/(protected)/_protected.cce.inventory'
 import { Route as protectedProtectedOrdersFulfillmentRouteImport } from './routes/(protected)/_protected.orders.fulfillment'
 import { Route as protectedProtectedOrdersProofOfDeliveryRouteImport } from './routes/(protected)/_protected.orders.proof-of-delivery'
+import { Route as protectedProtectedOrdersStockOutNotificationsRouteImport } from './routes/(protected)/_protected.orders.stock-out-notifications'
 import { Route as protectedProtectedOrdersViewRouteImport } from './routes/(protected)/_protected.orders.view'
 import { Route as protectedProtectedProfileIndexRouteImport } from './routes/(protected)/_protected.profile.index'
 import { Route as protectedProtectedProfileNotificationsRouteImport } from './routes/(protected)/_protected.profile.notifications'
@@ -109,6 +110,7 @@ import { Route as protectedProtectedAdministrationProductsIdKitUnpackListRouteIm
 import { Route as protectedProtectedAdministrationProductsIdProgramsRouteImport } from './routes/(protected)/_protected.administration.products_.$id.programs'
 import { Route as protectedProtectedAdministrationRequisitionGroupsIdEditRouteImport } from './routes/(protected)/_protected.administration.requisition-groups_.$id_.edit'
 import { Route as protectedProtectedAdministrationUsersIdRolesRouteImport } from './routes/(protected)/_protected.administration.users_.$id.roles'
+import { Route as protectedProtectedOrdersViewMsdStatusOrderNumberRouteImport } from './routes/(protected)/_protected.orders.view_.msd-status.$orderNumber'
 import { Route as protectedProtectedReportsModuleReportIdGenerateRouteImport } from './routes/(protected)/_protected.reports_.$module.$reportId.generate'
 import { Route as protectedProtectedStockManagementTransactionHistoryEventIdReverseRouteImport } from './routes/(protected)/_protected.stock-management.transaction-history_.$eventId_.reverse'
 
@@ -379,6 +381,12 @@ const protectedProtectedOrdersProofOfDeliveryRoute =
   protectedProtectedOrdersProofOfDeliveryRouteImport.update({
     id: '/orders/proof-of-delivery',
     path: '/orders/proof-of-delivery',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedOrdersStockOutNotificationsRoute =
+  protectedProtectedOrdersStockOutNotificationsRouteImport.update({
+    id: '/orders/stock-out-notifications',
+    path: '/orders/stock-out-notifications',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedOrdersViewRoute =
@@ -709,6 +717,12 @@ const protectedProtectedAdministrationUsersIdRolesRoute =
     path: '/administration/users/$id/roles',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedOrdersViewMsdStatusOrderNumberRoute =
+  protectedProtectedOrdersViewMsdStatusOrderNumberRouteImport.update({
+    id: '/orders/view_/msd-status/$orderNumber',
+    path: '/orders/view/msd-status/$orderNumber',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedReportsModuleReportIdGenerateRoute =
   protectedProtectedReportsModuleReportIdGenerateRouteImport.update({
     id: '/reports_/$module/$reportId/generate',
@@ -770,6 +784,7 @@ export interface FileRoutesByFullPath {
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -823,6 +838,7 @@ export interface FileRoutesByFullPath {
   '/administration/products/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/orders/view/msd-status/$orderNumber': typeof protectedProtectedOrdersViewMsdStatusOrderNumberRoute
   '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
@@ -871,6 +887,7 @@ export interface FileRoutesByTo {
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -923,6 +940,7 @@ export interface FileRoutesByTo {
   '/administration/products/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/administration/requisition-groups/$id/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/administration/users/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/orders/view/msd-status/$orderNumber': typeof protectedProtectedOrdersViewMsdStatusOrderNumberRoute
   '/reports/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/stock-management/transaction-history/$eventId/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/administration/products/$id': typeof protectedProtectedAdministrationProductsIdIndexRoute
@@ -975,6 +993,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/(protected)/_protected/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
   '/(protected)/_protected/orders/proof-of-delivery': typeof protectedProtectedOrdersProofOfDeliveryRoute
+  '/(protected)/_protected/orders/stock-out-notifications': typeof protectedProtectedOrdersStockOutNotificationsRoute
   '/(protected)/_protected/orders/view': typeof protectedProtectedOrdersViewRoute
   '/(protected)/_protected/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/(protected)/_protected/profile/roles': typeof protectedProtectedProfileRolesRoute
@@ -1028,6 +1047,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/administration/products_/$id/programs': typeof protectedProtectedAdministrationProductsIdProgramsRoute
   '/(protected)/_protected/administration/requisition-groups_/$id_/edit': typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   '/(protected)/_protected/administration/users_/$id/roles': typeof protectedProtectedAdministrationUsersIdRolesRoute
+  '/(protected)/_protected/orders/view_/msd-status/$orderNumber': typeof protectedProtectedOrdersViewMsdStatusOrderNumberRoute
   '/(protected)/_protected/reports_/$module/$reportId/generate': typeof protectedProtectedReportsModuleReportIdGenerateRoute
   '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse': typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
   '/(protected)/_protected/administration/products_/$id/': typeof protectedProtectedAdministrationProductsIdIndexRoute
@@ -1080,6 +1100,7 @@ export interface FileRouteTypes {
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
+    | '/orders/stock-out-notifications'
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
@@ -1133,6 +1154,7 @@ export interface FileRouteTypes {
     | '/administration/products/$id/programs'
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
+    | '/orders/view/msd-status/$orderNumber'
     | '/reports/$module/$reportId/generate'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id/'
@@ -1181,6 +1203,7 @@ export interface FileRouteTypes {
     | '/cce/inventory'
     | '/orders/fulfillment'
     | '/orders/proof-of-delivery'
+    | '/orders/stock-out-notifications'
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
@@ -1233,6 +1256,7 @@ export interface FileRouteTypes {
     | '/administration/products/$id/programs'
     | '/administration/requisition-groups/$id/edit'
     | '/administration/users/$id/roles'
+    | '/orders/view/msd-status/$orderNumber'
     | '/reports/$module/$reportId/generate'
     | '/stock-management/transaction-history/$eventId/reverse'
     | '/administration/products/$id'
@@ -1284,6 +1308,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/cce/inventory'
     | '/(protected)/_protected/orders/fulfillment'
     | '/(protected)/_protected/orders/proof-of-delivery'
+    | '/(protected)/_protected/orders/stock-out-notifications'
     | '/(protected)/_protected/orders/view'
     | '/(protected)/_protected/profile/notifications'
     | '/(protected)/_protected/profile/roles'
@@ -1337,6 +1362,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/administration/products_/$id/programs'
     | '/(protected)/_protected/administration/requisition-groups_/$id_/edit'
     | '/(protected)/_protected/administration/users_/$id/roles'
+    | '/(protected)/_protected/orders/view_/msd-status/$orderNumber'
     | '/(protected)/_protected/reports_/$module/$reportId/generate'
     | '/(protected)/_protected/stock-management/transaction-history_/$eventId_/reverse'
     | '/(protected)/_protected/administration/products_/$id/'
@@ -1672,6 +1698,13 @@ declare module '@tanstack/react-router' {
       path: '/orders/proof-of-delivery'
       fullPath: '/orders/proof-of-delivery'
       preLoaderRoute: typeof protectedProtectedOrdersProofOfDeliveryRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/orders/stock-out-notifications': {
+      id: '/(protected)/_protected/orders/stock-out-notifications'
+      path: '/orders/stock-out-notifications'
+      fullPath: '/orders/stock-out-notifications'
+      preLoaderRoute: typeof protectedProtectedOrdersStockOutNotificationsRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/orders/view': {
@@ -2052,6 +2085,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedAdministrationUsersIdRolesRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/orders/view_/msd-status/$orderNumber': {
+      id: '/(protected)/_protected/orders/view_/msd-status/$orderNumber'
+      path: '/orders/view/msd-status/$orderNumber'
+      fullPath: '/orders/view/msd-status/$orderNumber'
+      preLoaderRoute: typeof protectedProtectedOrdersViewMsdStatusOrderNumberRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/reports_/$module/$reportId/generate': {
       id: '/(protected)/_protected/reports_/$module/$reportId/generate'
       path: '/reports/$module/$reportId/generate'
@@ -2176,6 +2216,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedCceInventoryRoute: typeof protectedProtectedCceInventoryRoute
   protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
   protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
+  protectedProtectedOrdersStockOutNotificationsRoute: typeof protectedProtectedOrdersStockOutNotificationsRoute
   protectedProtectedOrdersViewRoute: typeof protectedProtectedOrdersViewRoute
   protectedProtectedRequisitionsApproveRoute: typeof protectedProtectedRequisitionsApproveRoute
   protectedProtectedRequisitionsConvertRoute: typeof protectedProtectedRequisitionsConvertRoute
@@ -2219,6 +2260,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedStockManagementUnpackProgramIdRoute: typeof protectedProtectedStockManagementUnpackProgramIdRoute
   protectedProtectedAdministrationRequisitionGroupsIdEditRoute: typeof protectedProtectedAdministrationRequisitionGroupsIdEditRoute
   protectedProtectedAdministrationUsersIdRolesRoute: typeof protectedProtectedAdministrationUsersIdRolesRoute
+  protectedProtectedOrdersViewMsdStatusOrderNumberRoute: typeof protectedProtectedOrdersViewMsdStatusOrderNumberRoute
   protectedProtectedReportsModuleReportIdGenerateRoute: typeof protectedProtectedReportsModuleReportIdGenerateRoute
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute: typeof protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute
 }
@@ -2297,6 +2339,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedOrdersFulfillmentRoute,
   protectedProtectedOrdersProofOfDeliveryRoute:
     protectedProtectedOrdersProofOfDeliveryRoute,
+  protectedProtectedOrdersStockOutNotificationsRoute:
+    protectedProtectedOrdersStockOutNotificationsRoute,
   protectedProtectedOrdersViewRoute: protectedProtectedOrdersViewRoute,
   protectedProtectedRequisitionsApproveRoute:
     protectedProtectedRequisitionsApproveRoute,
@@ -2380,6 +2424,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedAdministrationRequisitionGroupsIdEditRoute,
   protectedProtectedAdministrationUsersIdRolesRoute:
     protectedProtectedAdministrationUsersIdRolesRoute,
+  protectedProtectedOrdersViewMsdStatusOrderNumberRoute:
+    protectedProtectedOrdersViewMsdStatusOrderNumberRoute,
   protectedProtectedReportsModuleReportIdGenerateRoute:
     protectedProtectedReportsModuleReportIdGenerateRoute,
   protectedProtectedStockManagementTransactionHistoryEventIdReverseRoute:

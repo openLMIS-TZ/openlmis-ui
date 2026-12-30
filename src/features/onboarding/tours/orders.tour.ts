@@ -1,6 +1,11 @@
 import type { ParseKeys } from 'i18next';
 import type { Tour, TourLegendItem, TourStep } from '@/features/onboarding/lib/types';
-import { ON_LIST, sortStep, viewSortStep } from '@/features/onboarding/tours/list-steps';
+import {
+  ON_LIST,
+  searchStep,
+  sortStep,
+  viewSortStep,
+} from '@/features/onboarding/tours/list-steps';
 import {
   FULFILL_STATUSES,
   ORDER_STATUS,
@@ -75,6 +80,23 @@ const ordersViewTour: Tour = {
       column: 'orders.view.columns.actions',
       title: 'onboarding.orders-view.actions.title',
       content: 'onboarding.orders-view.actions.content',
+      placement: 'inline-start',
+    },
+  ],
+};
+
+const stockOutNotificationsTour: Tour = {
+  id: 'stock-out-notifications',
+  routeIds: ['/(protected)/_protected/orders/stock-out-notifications'],
+  steps: [
+    searchStep,
+    viewSortStep,
+    sortStep,
+    {
+      ...ON_LIST,
+      column: 'stock-out-notifications.actions',
+      title: 'onboarding.stock-out-notifications.print.title',
+      content: 'onboarding.stock-out-notifications.print.content',
       placement: 'inline-start',
     },
   ],
@@ -236,6 +258,7 @@ const podDetailTour: Tour = {
 
 export const ordersTours: readonly Tour[] = [
   ordersViewTour,
+  stockOutNotificationsTour,
   fulfillmentTour,
   shipmentTour,
   podTour,

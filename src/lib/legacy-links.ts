@@ -66,6 +66,7 @@ const SCREENS: Record<string, LinkProps['to']> = {
   '/stockmanagement/stockOnHandMobile': '/stock-management/stock-on-hand',
   '/stockmanagement/transactionHistory': '/stock-management/transaction-history',
   '/stockmanagement/unpack': '/stock-management/unpack',
+  '/userStockOutNotifications': '/orders/stock-out-notifications',
 };
 
 const SELECTION_SCREENS = new Set([
@@ -99,6 +100,15 @@ const RECORDS: [RegExp, (id: string, rest: string) => LinkProps][] = [
     record('/requisitions/orderCreate/:ids'),
     (orderIds) =>
       linkOptions({ to: '/requisitions/create-orders/$orderIds', params: { orderIds } }),
+  ],
+  [
+    /^\/orders\/msd-status\/([^/]+)(?:\/(.*))?$/,
+    (orderNumber, tab) =>
+      linkOptions({
+        to: '/orders/view/msd-status/$orderNumber',
+        params: { orderNumber },
+        search: { tab: (['invoices', 'proof-of-delivery'] as const).find((name) => name === tab) },
+      }),
   ],
   [
     record('/pod/:id'),
