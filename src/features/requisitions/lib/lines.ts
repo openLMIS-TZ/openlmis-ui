@@ -14,6 +14,7 @@ export type RequisitionLine = {
   approvedProduct: RequisitionApprovedProduct | undefined;
   program: RequisitionProgramEntry | undefined;
   fullSupply: boolean;
+  malariaConsumption?: number;
   categoryName: string;
   categoryOrder: number;
   productOrder: number;
@@ -42,6 +43,9 @@ export function buildLines(
         approvedProduct: resolve(approvedMap, line.approvedProduct),
         program,
         fullSupply: program?.fullSupply ?? false,
+        malariaConsumption: program?.fullSupply
+          ? requisition.malariaConsumption?.[line.orderable.id]
+          : undefined,
         categoryName: program?.orderableCategoryDisplayName ?? '',
         categoryOrder: program?.orderableCategoryDisplayOrder ?? 0,
         productOrder: program?.displayOrder ?? 0,

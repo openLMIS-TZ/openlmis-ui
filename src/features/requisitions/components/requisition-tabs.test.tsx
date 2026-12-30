@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -24,6 +24,7 @@ function renderEditor({
   second = false,
   remove = false,
   malaria = [] as MalariaRow[],
+  malariaConsumption = undefined as Record<string, number> | undefined,
 } = {}) {
   const value: RequisitionRecord = {
     ...record({
@@ -39,6 +40,12 @@ function renderEditor({
             source: 'USER_INPUT',
           }),
           skipped: column('skipped', 4, { source: 'USER_INPUT' }),
+          ...(malariaConsumption && {
+            requestedQuantity: column('requestedQuantity', 5, {
+              source: 'USER_INPUT',
+              columnDefinition: { columnType: 'NUMERIC' },
+            }),
+          }),
         },
       },
       stockAdjustmentReasons: [{ id: 'credit', name: 'Credit', reasonType: 'CREDIT' }],
@@ -52,6 +59,7 @@ function renderEditor({
       },
     ],
     id: 'r',
+    malariaConsumption,
     facility: { id: 'f' },
     processingPeriod: { id: 'period' },
   };
@@ -126,7 +134,7 @@ function renderEditor({
             editor,
             editable: true,
             pending: false,
-            editableColumns: ['totalConsumedQuantity'],
+            editableColumns: ['totalConsumedQuantity', 'requestedQuantity'],
             skipLines: true,
             skippedFilter: true,
             productFilter: true,
@@ -236,4 +244,13 @@ it('hides the malaria tab when the requisition has none of the products', async 
   renderEditor({ malaria: [malariaRow('elsewhere')] });
   await screen.findByRole('textbox', { name: 'totalConsumedQuantity: Product (P1)' });
   expect(screen.queryByRole('tab', { name: 'requisitions.requisition.malaria' })).toBeNull();
+});
+
+it('lowers a requested quantity above the DHIS2 limit', async () => {
+  renderEditor({ malariaConsumption: { product: 24 } });
+  const input = await screen.findByRole('textbox', { name: 'requestedQuantity: Product (P1)' });
+  await userEvent.type(input, '40');
+  expect(input).toHaveValue('40');
+  await userEvent.type(input, '0');
+  await waitFor(() => expect(input).toHaveValue('48'));
 });

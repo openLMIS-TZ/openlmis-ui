@@ -238,6 +238,18 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
     draft,
     patientData,
   ]);
+  useEffect(() => {
+    if (!editing?.editable || editing.approver) return;
+    for (const { line, malariaConsumption } of models) {
+      const limit = line.calculatedOrderQuantity ?? 0;
+      if (
+        malariaConsumption !== undefined &&
+        !line.skipped &&
+        (line.requestedQuantity ?? 0) > limit
+      )
+        editing.editor.setLine(line.id, { requestedQuantity: limit });
+    }
+  }, [models, editing]);
   const liveEditing = useMemo(
     () =>
       editing?.approver

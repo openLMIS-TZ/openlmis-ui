@@ -97,4 +97,6 @@ export type Requisition = {
   requisitionLineItems: readonly RequisitionLineItem[];
   stockAdjustmentReasons?: readonly RequisitionReason[];
   patientsData?: string | null;
+  /** Consumption by product worked out from DHIS2 patients; replaces the facility's own while it fills in the requisition. */
+  malariaConsumption?: Readonly<Record<string, number>>;
 };
