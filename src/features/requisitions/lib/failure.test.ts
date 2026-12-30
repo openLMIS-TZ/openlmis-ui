@@ -1,5 +1,11 @@
+import { AxiosError } from 'axios';
 import { expect, it } from 'vitest';
-import { requisitionFailureText, toRequisitionFailure } from '@/features/requisitions/lib/failure';
+import {
+  requisitionFailureText,
+  toRequisitionFailure,
+  toSaveFailure,
+} from '@/features/requisitions/lib/failure';
+import { LocalDataUnavailableError } from '@/lib/local-data-unavailable-error';
 import { httpError } from '@/test-utils/http-error';
 
 it('treats the live versionMismatch message as a conflict, keeping the local copy', () => {
@@ -49,4 +55,35 @@ it('gives Create Authorize its own reused-key recovery without an absent Update 
       (key) => key,
     ),
   ).toBe('requisitions.initiate.error.key-used');
+});
+
+it.each([
+  [500, 'requisitions.edit.save-error.server'],
+  [502, 'requisitions.edit.save-error.busy'],
+  [503, 'requisitions.edit.save-error.busy'],
+  [504, 'requisitions.edit.save-error.busy'],
+  [413, 'requisitions.edit.save-error.too-large'],
+  [undefined, 'requisitions.edit.save-error.unreachable'],
+])('says the changes are still on the device when a save fails with %s', (status, text) => {
+  const error = status
+    ? httpError(status, { messageKey: 'requisition.error', message: 'Technical detail' })
+    : new AxiosError('Network Error', AxiosError.ERR_NETWORK);
+  const failure = toSaveFailure(error);
+  if (failure.kind !== 'request') throw new Error('Expected a request failure');
+  expect(requisitionFailureText(failure, 'error.description', (key) => key)).toBe(text);
+});
+
+it('shows why the server refused a save, and keeps conflicts as they are', () => {
+  const failure = toSaveFailure(httpError(400, { message: 'Stock on hand is required.' }));
+  if (failure.kind !== 'request') throw new Error('Expected a request failure');
+  expect(requisitionFailureText(failure, 'error.description', (key) => key)).toBe(
+    'Stock on hand is required.',
+  );
+  const offline = toSaveFailure(new LocalDataUnavailableError());
+  if (offline.kind !== 'request') throw new Error('Expected a request failure');
+  expect(requisitionFailureText(offline, 'error.description', (key) => key)).toBe(
+    'requisitions.edit.save-error.unreachable',
+  );
+  expect(toSaveFailure(httpError(409))).toEqual({ kind: 'conflict' });
+  expect(toSaveFailure(httpError(403))).toEqual({ kind: 'forbidden' });
 });

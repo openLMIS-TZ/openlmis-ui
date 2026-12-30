@@ -1,12 +1,19 @@
 import { isAxiosError } from 'axios';
 import type { ParseKeys } from 'i18next';
-import { apiErrorText, apiFieldMessages, keyedApiErrorText } from '@/lib/api-error';
+import {
+  apiErrorText,
+  apiFieldMessages,
+  isApiTimeout,
+  keyedApiErrorText,
+  serverMessage,
+} from '@/lib/api-error';
+import { isOfflineError } from '@/lib/http';
 
 export class RequisitionRetryConflict extends Error {}
 export class ApprovalInProgress extends Error {}
 export type RequisitionFailure =
   | { kind: 'server'; message: string }
-  | { kind: 'request'; error: unknown; write: boolean }
+  | { kind: 'request'; error: unknown; write: boolean; save?: boolean }
   | { kind: 'reconciling' }
   | { kind: 'forbidden' }
   | { kind: 'conflict' }
@@ -27,15 +34,35 @@ export function toRequisitionFailure(error: unknown, write = true): RequisitionF
   return { kind: 'request', error, write };
 }
 
+/** The requisition itself was not saved: says why, and that the changes are still on the device. */
+export function toSaveFailure(error: unknown, write = true): RequisitionFailure {
+  const failure = toRequisitionFailure(error, write);
+  return failure.kind === 'request' ? { ...failure, save: true } : failure;
+}
+
+function saveFailureKey(error: unknown): ParseKeys | undefined {
+  if (isApiTimeout(error)) return undefined;
+  if (isOfflineError(error)) return 'requisitions.edit.save-error.unreachable';
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  if (status === undefined) return undefined;
+  if (status === 413) return 'requisitions.edit.save-error.too-large';
+  if (status >= 502 && status <= 504) return 'requisitions.edit.save-error.busy';
+  return status >= 500 ? 'requisitions.edit.save-error.server' : undefined;
+}
+
 export function requisitionFailureText(
   failure: Extract<RequisitionFailure, { kind: 'server' | 'request' }>,
   fallback: ParseKeys,
   t: (key: ParseKeys) => string,
 ) {
   if (failure.kind === 'server') return failure.message;
-  const { error, write } = failure;
-  const description = apiErrorText(error, fallback, t, { write });
+  const { error, write, save } = failure;
+  const description = apiErrorText(error, () => (save && serverMessage(error)) || t(fallback), t, {
+    write,
+  });
   if (description === null) return null;
+  const saveKey = save && saveFailureKey(error);
+  if (saveKey) return t(saveKey);
   const fields = apiFieldMessages(error)
     .map(({ key, message }) => keyedApiErrorText(key, message, t))
     .filter(Boolean);

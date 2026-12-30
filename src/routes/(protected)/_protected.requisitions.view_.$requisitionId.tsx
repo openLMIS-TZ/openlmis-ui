@@ -119,6 +119,7 @@ import {
   type RequisitionFailure,
   RequisitionRetryConflict,
   toRequisitionFailure,
+  toSaveFailure,
 } from '@/features/requisitions/lib/failure';
 import { buildLines, filterLines, skippedLineIds } from '@/features/requisitions/lib/lines';
 import {
@@ -1033,7 +1034,9 @@ function RequisitionBody({
       const failure =
         uncertain.current && isApprovalKind(uncertain.current.kind)
           ? { kind: 'reconciling' as const }
-          : toRequisitionFailure(error);
+          : saveFailed.current
+            ? toSaveFailure(error)
+            : toRequisitionFailure(error);
       if (
         kind === 'sync' &&
         saveFailed.current &&
@@ -1055,7 +1058,7 @@ function RequisitionBody({
         } catch (recoveryError) {
           if (!mutation.isCurrent() || isSilentApiError(recoveryError)) return false;
           reportRequisitionActionError(recoveryError);
-          setFailure(toRequisitionFailure(recoveryError, false));
+          setFailure(toSaveFailure(recoveryError, false));
           return false;
         }
       }

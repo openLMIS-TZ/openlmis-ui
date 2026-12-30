@@ -1007,6 +1007,18 @@ it('keeps edits and makes no reads when closing a forbidden Sync', async () => {
   queryClient.clear();
 });
 
+it('explains a failed save, keeps the edit and does not submit', async () => {
+  const { queryClient } = await openEditor();
+  vi.spyOn(client, 'put').mockRejectedValue(httpError(503));
+  const post = vi.spyOn(client, 'post');
+  const input = screen.getByRole('textbox', { name: 'beginningBalance: Product (P1)' });
+  fireEvent.change(input, { target: { value: '12' } });
+  await confirmAction('submit');
+  await screen.findByText('requisitions.edit.save-error.busy');
+  expect(post).not.toHaveBeenCalled();
+  expect(input).toHaveValue('12');
+  queryClient.clear();
+});
 it('shows only the save error dialog when saving before Print fails', async () => {
   const { queryClient } = await openEditor();
   const errorToast = vi.spyOn(toast, 'error');
