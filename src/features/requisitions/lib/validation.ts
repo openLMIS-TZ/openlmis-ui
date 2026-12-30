@@ -143,7 +143,8 @@ export function validateLine(
         shown.has('requestedQuantity') &&
         hasCalculated &&
         !empty(line.requestedQuantity) &&
-        line.requestedQuantity !== calculated &&
+        // The server compares with its own calculated quantity, not the DHIS2 one shown here.
+        (model.malariaConsumption !== undefined || line.requestedQuantity !== calculated) &&
         !value
       )
         errors[name] = 'stock-events.required';

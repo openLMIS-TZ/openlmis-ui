@@ -23,9 +23,11 @@ function validate(
     calculated?: string[];
     hidden?: string[];
     months?: number;
+    malariaConsumption?: Record<string, number>;
   } = {},
 ) {
   const req = record({
+    malariaConsumption: options.malariaConsumption,
     emergency: options.emergency ?? false,
     template: {
       populateStockOnHandFromStockCards: options.stockBased,
@@ -296,4 +298,13 @@ it('requires an approver TC that was explicitly cleared instead of validating th
       { line: { numberOfPatientsOnTreatmentNextMonth: '' } },
     ).lines.line.numberOfPatientsOnTreatmentNextMonth,
   ).toBe('stock-events.required');
+});
+
+it('always asks for the explanation of a malaria product quantity', () => {
+  const options = { calculated: ['calculatedOrderQuantity'], malariaConsumption: { product: 6 } };
+  const values = { requestedQuantity: 2, stockOnHand: 10 };
+  expect(validate(values, options).lines.line.requestedQuantityExplanation).toBe(
+    'stock-events.required',
+  );
+  expect(validate({ requestedQuantity: null }, options).lines).toEqual({});
 });

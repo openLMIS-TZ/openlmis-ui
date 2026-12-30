@@ -22,6 +22,7 @@ function hrefFor(hash: string) {
 it.each([
   ['resetPassword/abc-123', '/v2/reset-password/abc-123'],
   [`requisition/${ID}/fullSupply`, `/v2/requisitions/view/${ID}?tab=fullSupply`],
+  [`requisition/${ID}/malaria-validation`, `/v2/requisitions/view/${ID}?tab=malaria`],
   [`requisition/${ID}`, `/v2/requisitions/view/${ID}`],
   ['requisitions/convertToOrder', '/v2/requisitions/convert'],
   ['requisitions/approvalList', '/v2/requisitions/approve'],

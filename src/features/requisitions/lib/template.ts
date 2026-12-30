@@ -24,7 +24,7 @@ export type GridColumn = {
   sticky: boolean;
 };
 export type ColumnContext = {
-  tab: 'fullSupply' | 'nonFullSupply' | 'patients';
+  tab: RequisitionTab;
   status: RequisitionStatus;
   emergency?: boolean;
   supplyingStock?: boolean;
@@ -94,7 +94,7 @@ export function compileColumns(
   }
   const cached = cache.get(key);
   if (cached) return cached;
-  if (context.tab === 'patients') return [];
+  if (context.tab === 'patients' || context.tab === 'malaria') return [];
   const afterAuthorization = approvalStatuses.has(context.status);
   const approvalColumn = template.patientsTabEnabled ? 'totalReceivedQuantity' : 'approvedQuantity';
   const columns = Object.values(template.columnsMap)
@@ -156,7 +156,7 @@ function compileColumn(column: RequisitionColumn, stockBased: boolean): GridColu
   };
 }
 
-export type RequisitionTab = 'fullSupply' | 'nonFullSupply' | 'patients';
+export type RequisitionTab = 'fullSupply' | 'nonFullSupply' | 'patients' | 'malaria';
 
 export const defaultRequisitionTab = (template: RequisitionTemplate): RequisitionTab =>
   template.patientsTabEnabled ? 'patients' : 'fullSupply';

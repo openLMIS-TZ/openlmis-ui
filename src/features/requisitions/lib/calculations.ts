@@ -186,6 +186,12 @@ export function calculateLine(
     );
   if (!template.columnsMap.totalCost || calculated('totalCost'))
     line.totalCost = (line.packsToShip ?? 0) * line.pricePerPack;
+  // Set last: with no requested quantity the server orders its own calculated quantity, so packs and cost keep it.
+  if (model.malariaConsumption !== undefined) {
+    line.adjustedConsumption = model.malariaConsumption;
+    line.maximumStockQuantity = model.malariaConsumption * 2;
+    line.calculatedOrderQuantity = Math.max(line.maximumStockQuantity - (line.stockOnHand ?? 0), 0);
+  }
   return line;
 }
 

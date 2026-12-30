@@ -1,11 +1,13 @@
 import { useStore } from '@tanstack/react-form';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
 import { CircleAlertIcon } from 'lucide-react';
 import { type ComponentProps, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { malariaRowsOptions } from '@/features/requisitions/api/malaria';
 import { requisitionGridQueries } from '@/features/requisitions/api/queries';
+import { MalariaTable } from '@/features/requisitions/components/malaria-table';
 import { PatientsGrid } from '@/features/requisitions/components/patients-grid';
 import { RequisitionCopyBadge } from '@/features/requisitions/components/requisition-copy-notice';
 import { RequisitionDraftStatus } from '@/features/requisitions/components/requisition-draft-status';
@@ -32,6 +34,7 @@ import { defaultRequisitionTab, type RequisitionTab } from '@/features/requisiti
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
 import { validateLine } from '@/features/requisitions/lib/validation';
 import { useCardLayout } from '@/hooks/use-card-view';
+import { useOnline } from '@/lib/online';
 import type { QuantityUnit } from '@/lib/quantity';
 import type { SearchChange } from '@/lib/table-search';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
@@ -88,6 +91,14 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
     { data: currency },
     { data: program },
   ] = useSuspenseQueries({ queries: requisitionGridQueries(record) });
+  const online = useOnline();
+  const { data: malaria = [] } = useQuery({
+    ...malariaRowsOptions(record, editing?.editable),
+    enabled: online && !record.emergency,
+  });
+  const showMalaria = malaria.some((row) =>
+    record.requisitionLineItems.some((line) => line.orderable.id === row.productId),
+  );
   const basePatients = useMemo(() => parsePatients(record.patientsData), [record.patientsData]);
   const patientData = useMemo(
     () => applyPatientChanges(basePatients, draft?.patients),
@@ -227,6 +238,18 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
     draft,
     patientData,
   ]);
+  useEffect(() => {
+    if (!editing?.editable || editing.approver) return;
+    for (const { line, malariaConsumption } of models) {
+      const limit = line.calculatedOrderQuantity ?? 0;
+      if (
+        malariaConsumption !== undefined &&
+        !line.skipped &&
+        (line.requestedQuantity ?? 0) > limit
+      )
+        editing.editor.setLine(line.id, { requestedQuantity: limit });
+    }
+  }, [models, editing]);
   const liveEditing = useMemo(
     () =>
       editing?.approver
@@ -259,6 +282,9 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
             ),
           },
         ]
+      : []),
+    ...(showMalaria
+      ? [{ value: 'malaria' as const, label: t('requisitions.requisition.malaria') }]
       : []),
   ];
   const active = tabs.some(({ value }) => value === tab)
@@ -297,7 +323,7 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
             </TabsTrigger>
           ))}
         </TabsList>
-        {(layout.cards || active === 'patients') && (
+        {(layout.cards || active === 'patients' || active === 'malaria') && (
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
             {showDraft && editor ? (
               <RequisitionDraftStatus editor={editor} />
@@ -341,6 +367,11 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
             </TabsContent>
           );
         })}
+        {showMalaria && (
+          <TabsContent value="malaria">
+            <MalariaTable rows={malaria} />
+          </TabsContent>
+        )}
       </Tabs>
       <RequisitionTotals
         totals={totals}

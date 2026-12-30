@@ -528,3 +528,18 @@ it('calculates skipped display fields and product prices while excluding their t
     totalCost: 0,
   });
 });
+
+it('uses the DHIS2 consumption of a malaria product, but keeps the packs of the server quantity', () => {
+  const input = { beginningBalance: 100, totalConsumedQuantity: 60 };
+  const own = calculate(input);
+  const result = calculate(input, { malariaConsumption: { product: 48 } });
+  expect(result).toMatchObject({
+    stockOnHand: 40,
+    adjustedConsumption: 48,
+    maximumStockQuantity: 96,
+    calculatedOrderQuantity: 56,
+  });
+  expect(result.packsToShip).toBe(own.packsToShip);
+  expect(calculate(input, { malariaConsumption: { product: 0 } }).calculatedOrderQuantity).toBe(0);
+  expect(calculate(input, { malariaConsumption: { other: 48 } })).toEqual(own);
+});

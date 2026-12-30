@@ -100,6 +100,7 @@ import {
 } from '@/features/requisitions/components/requisition-skeletons';
 import { RequisitionTabs } from '@/features/requisitions/components/requisition-tabs';
 import { StockCountDateDialog } from '@/features/requisitions/components/stock-count-date-dialog';
+import { useMalariaConsumption } from '@/features/requisitions/hooks/use-malaria-consumption';
 import { useRequisitionForm } from '@/features/requisitions/hooks/use-requisition-form';
 import { removeApprovedFromLists } from '@/features/requisitions/lib/approval-cache';
 import { isApprovalKind, requisitionCapabilities } from '@/features/requisitions/lib/capabilities';
@@ -178,7 +179,7 @@ import {
 const dialogFlag = z.boolean().optional().catch(undefined);
 const searchSchema = requisitionSearchSchema.extend({
   ...detailPagingSchema.shape,
-  tab: z.enum(['fullSupply', 'nonFullSupply', 'patients']).optional().catch(undefined),
+  tab: z.enum(['fullSupply', 'nonFullSupply', 'patients', 'malaria']).optional().catch(undefined),
   product: textFilterSchema,
   skipped: dialogFlag,
   history: dialogFlag,
@@ -493,8 +494,17 @@ function RequisitionBody({
   const policy = useRequisitionPolicy(currentData);
   const [{ data: products }, { data: approved }, { data: period }, , { data: program }] =
     useSuspenseQueries({ queries: requisitionGridQueries(gridRecord) });
+  const malariaConsumption = useMalariaConsumption(record, policy.editable && !policy.approver);
+  const tabsRecord = useMemo(
+    () => ({ ...gridRecord, malariaConsumption }),
+    [gridRecord, malariaConsumption],
+  );
   const currentLines = () =>
-    buildLines(applyRequisitionDraft(record, editor.draft), products, approved);
+    buildLines(
+      applyRequisitionDraft({ ...record, malariaConsumption }, editor.draft),
+      products,
+      approved,
+    );
   const timeZone = useDeploymentTimeZone();
   const today = toDateValue(new Date(), timeZone);
   const [action, setAction] = useState<
@@ -1362,7 +1372,7 @@ function RequisitionBody({
             }
           >
             <RequisitionPolicyTabs
-              data={{ ...data, record: gridRecord }}
+              data={{ ...data, record: tabsRecord }}
               policy={policy}
               pending={editingBlocked}
               editor={editor}
