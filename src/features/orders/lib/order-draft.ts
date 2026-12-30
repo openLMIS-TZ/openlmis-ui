@@ -1,5 +1,6 @@
 import { type QuantityValue, quantityValue } from '@/components/form/quantity-value';
 import type { Order, OrderProduct } from '@/features/orders/lib/types';
+import { packsToShip } from '@/lib/quantity';
 import { randomId } from '@/lib/random-id';
 import { MAX_WHOLE_NUMBER, toLatinDigits, toWholeNumber } from '@/lib/whole-number';
 
@@ -24,13 +25,27 @@ export const orderIds = (value: string) => [
       .filter(Boolean),
   ),
 ];
+/** The packs a line is ordered as: the server keeps order quantities in packs and converts nothing. */
+export const linePacks = ({ product, quantity }: Pick<DraftLine, 'product' | 'quantity'>) => {
+  const doses = toWholeNumber(quantity.doses);
+  return product.netContent
+    ? packsToShip(
+        doses,
+        product.netContent,
+        product.packRoundingThreshold ?? 0,
+        product.roundToZero ?? false,
+      )
+    : doses;
+};
 export function draftLines(order: Order): DraftLine[] {
   return order.orderLineItems.map((line) => ({
     key: randomId(),
     id: line.id,
     product: line.orderable,
     quantity: quantityValue(
-      line.orderedQuantity == null ? '' : String(line.orderedQuantity),
+      line.orderedQuantity == null
+        ? ''
+        : String(line.orderedQuantity * (line.orderable.netContent || 1)),
       line.orderable.netContent,
     ),
   }));
@@ -44,7 +59,7 @@ export function orderBody(order: Order, lines: readonly DraftLine[]): OrderBody 
         id: line.product.id,
         meta: { versionNumber: line.product.meta?.versionNumber },
       },
-      orderedQuantity: toWholeNumber(line.quantity.doses),
+      orderedQuantity: linePacks(line),
     })),
   };
 }

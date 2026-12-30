@@ -24,17 +24,30 @@ const order: Order = {
   requestingFacility: { id: 'f' },
   receivingFacility: { id: 'f' },
   supplyingFacility: { id: 's' },
-  orderLineItems: [{ id: 'saved', orderable: product, orderedQuantity: 15 }],
+  orderLineItems: [{ id: 'saved', orderable: product, orderedQuantity: 2 }],
 };
 describe('order drafts', () => {
-  it('sends doses with saved ids and exact product versions, leaving new lines without ids', () => {
+  it('sends packs with saved ids and exact product versions, leaving new lines without ids', () => {
     const lines = draftLines(order);
     lines.push({ ...lines[0], key: 'new', id: undefined, product: { ...product, id: 'new' } });
     expect(orderBody(order, lines).orderLineItems).toEqual([
-      { id: 'saved', orderable: { id: 'p', meta: { versionNumber: 3 } }, orderedQuantity: 15 },
-      { orderable: { id: 'new', meta: { versionNumber: 3 } }, orderedQuantity: 15 },
+      { id: 'saved', orderable: { id: 'p', meta: { versionNumber: 3 } }, orderedQuantity: 2 },
+      { orderable: { id: 'new', meta: { versionNumber: 3 } }, orderedQuantity: 2 },
     ]);
     expect(orderBody(order, lines).receivingFacility).toEqual({ id: 'f' });
+  });
+  it('reads packs as doses and rounds typed doses to the packs the hint shows', () => {
+    const [line] = draftLines(order);
+    expect(line.quantity.doses).toBe('20');
+    const ordered = (doses: string, change = {}) =>
+      orderBody(order, [
+        { ...line, product: { ...product, ...change }, quantity: quantityValue(doses, 10) },
+      ]).orderLineItems[0].orderedQuantity;
+    expect(ordered('7')).toBe(1);
+    expect(ordered('21')).toBe(3);
+    expect(ordered('21', { packRoundingThreshold: 5 })).toBe(2);
+    expect(ordered('0')).toBe(0);
+    expect(ordered('7', { netContent: 1 })).toBe(7);
   });
   it('allows zero on save but requires positive quantities and a line on create', () => {
     const lines = draftLines(order);
