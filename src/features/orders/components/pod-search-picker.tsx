@@ -1,6 +1,6 @@
 import { revalidateLogic } from '@tanstack/react-form';
 import { SearchIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -11,11 +11,12 @@ import {
 } from '@/components/pickers/facility-program-selector/facility-program-selector';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { LookupState } from '@/features/orders/hooks/use-pod-filter-options';
 import type { PodListSearch } from '@/features/orders/lib/pod-search';
 
 export type PodSelection = Pick<
   PodListSearch,
-  'programId' | 'requestingFacilityId' | 'supplyingFacilityId'
+  'programId' | 'requestingFacilityId' | 'supplyingFacilityId' | 'processingPeriodId'
 >;
 type Option = { id: string; name: string | null };
 const schema = z
@@ -23,6 +24,7 @@ const schema = z
     programId: z.string().nullable().refine(Boolean, 'orders.required'),
     requestingFacilityId: z.string().nullable(),
     supplyingFacilityId: z.string().nullable(),
+    processingPeriodId: z.string().nullable(),
   })
   .superRefine((value, context) => {
     if (!value.requestingFacilityId && !value.supplyingFacilityId)
@@ -32,15 +34,21 @@ const schema = z
 export function PodSearchPicker({
   applied,
   requesting,
+  requestingState = 'ready',
   supplying,
   programs,
+  periods = [],
+  periodsState = 'ready',
   onDraftChange,
   onSearch,
 }: {
   applied: PodSelection;
   requesting: Option[];
+  requestingState?: LookupState;
   supplying: Option[];
   programs: Option[];
+  periods?: Option[];
+  periodsState?: LookupState;
   onDraftChange: (value: PodSelection) => void;
   onSearch: (value: PodSelection) => void;
 }) {
@@ -51,6 +59,7 @@ export function PodSearchPicker({
       programId: (applied.programId ?? '') as string | null,
       requestingFacilityId: (applied.requestingFacilityId ?? '') as string | null,
       supplyingFacilityId: (applied.supplyingFacilityId ?? '') as string | null,
+      processingPeriodId: (applied.processingPeriodId ?? '') as string | null,
     },
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     validators: { onDynamic: schema },
@@ -61,6 +70,7 @@ export function PodSearchPicker({
           programId: v.programId || undefined,
           requestingFacilityId: v.requestingFacilityId || undefined,
           supplyingFacilityId: v.supplyingFacilityId || undefined,
+          processingPeriodId: v.processingPeriodId || undefined,
         });
       },
     },
@@ -69,6 +79,7 @@ export function PodSearchPicker({
         programId: value.programId || undefined,
         requestingFacilityId: value.requestingFacilityId || undefined,
         supplyingFacilityId: value.supplyingFacilityId || undefined,
+        processingPeriodId: value.processingPeriodId || undefined,
       }),
     onSubmitInvalid: () => {
       toast.error(t('orders.pod.invalid-form'), {
@@ -79,14 +90,32 @@ export function PodSearchPicker({
       );
     },
   });
+  // A facility the newly chosen depot does not serve is dropped, as it could never match.
+  useEffect(() => {
+    const chosen = form.getFieldValue('requestingFacilityId');
+    if (requestingState === 'ready' && chosen && !requesting.some(({ id }) => id === chosen))
+      form.setFieldValue('requestingFacilityId', '');
+  }, [form, requesting, requestingState]);
   const fields = [
+    {
+      name: 'supplyingFacilityId',
+      label: t('orders.pod.supplying-facility'),
+      options: supplying,
+      state: 'ready',
+    },
     {
       name: 'requestingFacilityId',
       label: t('orders.pod.requesting-facility'),
       options: requesting,
+      state: requestingState,
     },
-    { name: 'supplyingFacilityId', label: t('orders.pod.supplying-facility'), options: supplying },
-    { name: 'programId', label: t('orders.pod.program'), options: programs },
+    { name: 'programId', label: t('orders.pod.program'), options: programs, state: 'ready' },
+    {
+      name: 'processingPeriodId',
+      label: t('orders.pod.columns.period'),
+      options: periods,
+      state: periodsState,
+    },
   ] as const;
   return (
     <form
@@ -106,15 +135,21 @@ export function PodSearchPicker({
         }
       >
         {fields
-          .filter((field) => field.name === 'programId' || field.options.length > 0)
-          .map(({ name, label, options }) => (
+          .filter(
+            ({ name, options, state }) =>
+              name === 'programId' || options.length > 0 || state !== 'ready',
+          )
+          .map(({ name, label, options, state }) => (
             <form.AppField key={name} name={name}>
               {(field) => (
                 <field.ComboboxField
                   label={label}
                   placeholder={t('orders.pod.select', { label })}
                   clearLabel={t('orders.pod.clear', { label })}
-                  emptyMessage={t('orders.no-options')}
+                  emptyMessage={t(
+                    state === 'failed' ? 'orders.pod.options-failed' : 'orders.no-options',
+                  )}
+                  loading={state === 'loading'}
                   virtualized
                   size="lg"
                   required={name === 'programId'}
@@ -143,9 +178,10 @@ export function PodSearchPickerSkeleton() {
       >
         {(
           [
-            'orders.pod.requesting-facility',
             'orders.pod.supplying-facility',
+            'orders.pod.requesting-facility',
             'orders.pod.program',
+            'orders.pod.columns.period',
           ] as const
         ).map((key) => (
           <SelectorSkeletonField key={key} label={t(key)} />

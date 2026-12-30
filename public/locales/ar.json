@@ -1968,6 +1968,7 @@
   "orders.pod.not-found-description": "لم يُعثر على إثبات تسليم يمكنك الوصول إليه لهذا الأمر.",
   "orders.pod.notes": "ملاحظات",
   "orders.pod.notes-for": "ملاحظات {product}، {lot}",
+  "orders.pod.options-failed": "تعذر تحميل الخيارات. أعد تحميل الصفحة للمحاولة مرة أخرى.",
   "orders.pod.ordering-facility": "المنشأة صاحبة الأمر",
   "orders.pod.other-products": "منتجات أخرى",
   "orders.pod.pending-description": "ابحث لعرض إثباتات التسليم للبرنامج والمنشآت المحددة.",

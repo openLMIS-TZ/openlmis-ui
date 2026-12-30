@@ -1968,6 +1968,7 @@
   "orders.pod.not-found-description": "No se encontró un comprobante de entrega accesible para este pedido.",
   "orders.pod.notes": "Notas",
   "orders.pod.notes-for": "Notas de {product}, {lot}",
+  "orders.pod.options-failed": "No se pudieron cargar las opciones. Vuelva a cargar la página para intentarlo de nuevo.",
   "orders.pod.ordering-facility": "Establecimiento que realiza el pedido",
   "orders.pod.other-products": "Otros productos",
   "orders.pod.pending-description": "Busque para mostrar los comprobantes de entrega del programa y los establecimientos seleccionados.",
