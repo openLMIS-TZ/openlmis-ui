@@ -1,7 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { FileSearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ListError } from '@/components/app-shell/list-error';
 import { QueryBoundary } from '@/components/app-shell/query-boundary';
+import { Button } from '@/components/ui/button';
 import { openBuqsOptions } from '@/features/buq/api/queries';
 import { BuqHeading, BuqHeadingSkeleton } from '@/features/buq/components/buq-heading';
 import { ForecastsTable, ForecastsTableSkeleton } from '@/features/buq/components/forecasts-table';
@@ -28,7 +31,17 @@ export function CreateAuthorize({
   const { measure, cards } = useCardLayout<HTMLDivElement>();
   return (
     <div className="flex flex-col gap-4 @4xl/main:gap-6" ref={measure}>
-      <BuqHeading facility={facility} program={program} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <BuqHeading facility={facility} program={program} />
+        <Button
+          nativeButton={false}
+          render={<Link search={{ facility: facility.id }} to="/buq/view" />}
+          variant="outline"
+        >
+          <FileSearchIcon data-icon="inline-start" />
+          {t('buq.create.view-forms')}
+        </Button>
+      </div>
       <QueryBoundary
         errorComponent={({ error, reset }) => (
           <ListError

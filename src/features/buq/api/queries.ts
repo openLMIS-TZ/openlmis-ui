@@ -6,6 +6,8 @@ import {
   fetchBuqPeriods,
   fetchBuqsForApproval,
   fetchBuqsForFinalApproval,
+  fetchEveryOrderable,
+  fetchFacilityBuqs,
   fetchMostRecentRejection,
   fetchOpenBuqs,
   fetchSupervisedZones,
@@ -31,6 +33,19 @@ export const takenPeriodsOptions = (facilityId: string) =>
   queryOptions({
     queryKey: queryKeys.buq.list({ facility: facilityId, every: true }),
     queryFn: () => fetchTakenPeriods(facilityId),
+  });
+
+export const facilityBuqsOptions = (facilityId: string) =>
+  queryOptions({
+    queryKey: queryKeys.buq.list({ facility: facilityId, forms: true }),
+    queryFn: () => fetchFacilityBuqs(facilityId),
+  });
+
+export const everyOrderableOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.orderables.list({ every: true }),
+    queryFn: fetchEveryOrderable,
+    staleTime: LOOKUP_STALE_TIME,
   });
 
 export const buqsForApprovalOptions = (programId: string) =>

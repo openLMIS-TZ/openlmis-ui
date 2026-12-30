@@ -1,4 +1,5 @@
 import type { BuqForecast, NamedItem } from '@/features/buq/lib/types';
+import { buqCategoryOf, buqClassOf, isAddedLine } from '@/features/buq/lib/tz-forecast';
 import type { Orderable } from '@/features/reference-data/lib/types';
 import { decimalText, toDecimal, toNumberText } from '@/lib/decimal';
 import { toWholeNumber, wholeNumberText } from '@/lib/whole-number';
@@ -94,10 +95,14 @@ export const lineCost = (line: LineDraft | undefined, price: number) =>
     ? cents(toWholeNumber(line.forecasted) * price)
     : 0;
 
-export function forecastTotals(draft: ForecastDraft, prices: Record<string, number>) {
+export function forecastTotals(
+  draft: ForecastDraft,
+  prices: Record<string, number>,
+  saved: Record<string, number> = {},
+) {
   const totalCost = cents(
     Object.entries(draft.lines).reduce(
-      (sum, [id, line]) => sum + lineCost(line, prices[id] ?? 0),
+      (sum, [id, line]) => sum + (saved[id] ?? lineCost(line, prices[id] ?? 0)),
       0,
     ),
   );
@@ -135,7 +140,7 @@ export function forecastBody(
     bottomUpQuantificationLineItems: forecast.bottomUpQuantificationLineItems.map((stored) => {
       const line = draft.lines[stored.id];
       return {
-        id: stored.id,
+        id: isAddedLine(stored.id) ? null : stored.id,
         orderableId: stored.orderableId,
         annualAdjustedConsumption: stored.annualAdjustedConsumption,
         verifiedAnnualAdjustedConsumption: line ? toWholeNumber(line.verified) : null,
@@ -187,6 +192,8 @@ export type ProductInfo = {
   unit: string;
   price: number;
   category: string;
+  buqCategory: string;
+  buqClass: string;
 };
 
 export function productInfo(
@@ -203,5 +210,7 @@ export function productInfo(
     unit: orderable?.dispensable?.displayUnit ?? '',
     price: entry?.pricePerPack ?? 0,
     category: entry?.orderableCategoryDisplayName ?? '',
+    buqCategory: buqCategoryOf(orderable),
+    buqClass: buqClassOf(orderable),
   };
 }
