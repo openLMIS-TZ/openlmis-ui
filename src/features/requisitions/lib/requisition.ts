@@ -97,4 +97,5 @@ export type Requisition = {
   requisitionLineItems: readonly RequisitionLineItem[];
   stockAdjustmentReasons?: readonly RequisitionReason[];
   patientsData?: string | null;
+  inactiveOrderableIds?: readonly string[] | null;
 };

@@ -23,9 +23,13 @@ import {
 } from '@/components/display/card-list';
 import { SettingsItem } from '@/components/form/settings-list';
 import { productLabel } from '@/features/reference-data/lib/products';
-import { RequisitionLineCell } from '@/features/requisitions/components/requisition-line-cell';
+import {
+  InactiveBadge,
+  RequisitionLineCell,
+} from '@/features/requisitions/components/requisition-line-cell';
 import { useLiveGridLine } from '@/features/requisitions/hooks/use-live-grid-line';
 import { gridRowTone } from '@/features/requisitions/lib/grid-row-tone';
+import { locksOrderQuantity } from '@/features/requisitions/lib/inactive-products';
 import type {
   GridCellContext,
   GridEditing,
@@ -236,6 +240,7 @@ const RequisitionEditCardView = memo(function RequisitionEditCardView({
             ? `${productLabel(model.product)} (${model.product.productCode})`
             : EMPTY_VALUE}
         </bdi>
+        {model.inactive && <InactiveBadge />}
         {remove && (
           <CardActions
             label={t('card-actions.actions-for', {
@@ -262,7 +267,8 @@ const RequisitionEditCardView = memo(function RequisitionEditCardView({
         {columns
           .filter((c) => c.kind !== 'product')
           .map((column) =>
-            editing.editableColumns.includes(column.name) ||
+            (editing.editableColumns.includes(column.name) &&
+              !locksOrderQuantity(model, column.name)) ||
             column.kind === 'skip' ||
             (column.kind === 'adjustments' && !context.stockBased) ? (
               <CardControlRow

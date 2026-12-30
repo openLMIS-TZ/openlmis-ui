@@ -4,6 +4,7 @@ import type { ParseKeys } from 'i18next';
 import { CircleAlertIcon } from 'lucide-react';
 import { type ComponentProps, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { requisitionGridQueries } from '@/features/requisitions/api/queries';
 import { PatientsGrid } from '@/features/requisitions/components/patients-grid';
@@ -297,6 +298,14 @@ const RequisitionTabsView = memo(function RequisitionTabsView({
             </TabsTrigger>
           ))}
         </TabsList>
+        {active !== 'patients' &&
+          models.some(
+            (model) => model.inactive && model.fullSupply === (active === 'fullSupply'),
+          ) && (
+            <Alert variant="warning">
+              <AlertDescription>{t('requisitions.inactive.notice')}</AlertDescription>
+            </Alert>
+          )}
         {(layout.cards || active === 'patients') && (
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
             {showDraft && editor ? (

@@ -6,6 +6,7 @@ const clientFields = new Set([
   'availableProducts',
   'availableFullSupplyProducts',
   'availableNonFullSupplyProducts',
+  'inactiveOrderableIds',
   'stockAdjustmentReasons',
   'eTag',
   'useQuantityUnit',

@@ -27,7 +27,8 @@ export function withDefaultApprovedQuantities(
   )
     return record;
   const open = buildLines(record, products, approvedProducts).filter(
-    ({ line, fullSupply }) => fullSupply && !line.skipped && line.requestedQuantity == null,
+    ({ line, fullSupply, inactive }) =>
+      fullSupply && !inactive && !line.skipped && line.requestedQuantity == null,
   );
   const reviewed = open.some(
     ({ line }) =>

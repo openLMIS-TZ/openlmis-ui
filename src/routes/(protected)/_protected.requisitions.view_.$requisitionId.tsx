@@ -122,6 +122,7 @@ import {
   RequisitionRetryConflict,
   toRequisitionFailure,
 } from '@/features/requisitions/lib/failure';
+import { withInactiveQuantities } from '@/features/requisitions/lib/inactive-products';
 import { buildLines, filterLines, skippedLineIds } from '@/features/requisitions/lib/lines';
 import {
   prepareRequisitionAccess,
@@ -468,7 +469,7 @@ function RequisitionBody({
 }) {
   const [serverRecord, setRecord] = useState(data.record);
   const policy = useRequisitionPolicy({ ...data, record: serverRecord });
-  const withDefaults = useApprovalDefaults(serverRecord, policy.approver);
+  const withDefaults = useQuantityDefaults(serverRecord, policy.approver);
   const record = useMemo(() => withDefaults(serverRecord), [withDefaults, serverRecord]);
   const [loaderOutdated, setLoaderOutdated] = useState(false);
   const [copyFailure, setCopyFailure] = useState<unknown>();
@@ -1595,6 +1596,7 @@ function RequisitionBody({
             identities: record.availableProducts ?? [],
             select: selectOffered,
           }}
+          inactiveIds={record.inactiveOrderableIds}
           onClose={closeDialog}
           onSave={(picked) => {
             const nextLines = [
@@ -1772,14 +1774,16 @@ function RequisitionHeadingSkeleton() {
   );
 }
 
-function useApprovalDefaults(record: RequisitionRecord, approver: boolean) {
+function useQuantityDefaults(record: RequisitionRecord, approver: boolean) {
   const [{ data: products }, { data: approved }, { data: period }] = useSuspenseQueries({
     queries: requisitionGridQueries(record),
   });
   const months = period.durationInMonths ?? 1;
   return useCallback(
     (next: RequisitionRecord) =>
-      approver ? withDefaultApprovedQuantities(next, products, approved, months) : next,
+      withInactiveQuantities(
+        approver ? withDefaultApprovedQuantities(next, products, approved, months) : next,
+      ),
     [approver, products, approved, months],
   );
 }

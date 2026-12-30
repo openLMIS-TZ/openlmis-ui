@@ -47,6 +47,14 @@ it('fills the calculated quantity, never below zero, and keeps the requested one
   ).toEqual([50, 50, 0, 7, 0, null]);
 });
 
+it('ignores products inactive at MSD when looking for earlier edits', () => {
+  expect(
+    approve([{ ...untouched, orderable: { id: 'inactive' }, approvedQuantity: 0 }, untouched], {
+      inactiveOrderableIds: ['inactive'],
+    }),
+  ).toEqual([0, 50]);
+});
+
 it('keeps every quantity once an approver has saved one', () => {
   const lines = [{ ...untouched, approvedQuantity: 60 }, untouched];
   expect(approve(lines)).toEqual([60, 100]);

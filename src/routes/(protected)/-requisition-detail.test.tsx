@@ -1399,7 +1399,10 @@ async function openApprover(
     .getState()
     .setLoginData({ referenceDataUserId: 'u', username: 'u', accessToken: 'token' });
   await getLocalDb().table('requisitionDrafts').clear();
-  vi.mocked(fetchOrderablesByIdentities).mockResolvedValue([{ ...product(), description: '' }]);
+  vi.mocked(fetchOrderablesByIdentities).mockResolvedValue([
+    { ...product(), description: '' },
+    { ...product({ id: 'other', productCode: 'P2', fullProductName: 'Other' }), description: '' },
+  ]);
   vi.mocked(fetchProgramLookup).mockResolvedValue({
     id: 'program',
     name: 'Family Planning',
@@ -2928,5 +2931,32 @@ it('shows and saves default approved quantities without marking the requisition 
   expect(put.mock.calls[0]?.[1]).toMatchObject({
     requisitionLineItems: [{ approvedQuantity: 50 }],
   });
+  queryClient.clear();
+});
+
+it('labels a product inactive at MSD and locks its approved quantity at 0', async () => {
+  const lines = editingRecord().requisitionLineItems.map((item, index) => ({
+    ...item,
+    approvedQuantity: 5,
+    orderable: { id: index ? 'other' : 'product', versionNumber: 1 },
+  }));
+  const { queryClient } = await openApprover(false, false, true, false, {
+    inactiveOrderableIds: ['other'],
+    requisitionLineItems: lines,
+    template: {
+      columnsMap: {
+        'orderable.fullProductName': column('orderable.fullProductName', 0),
+        approvedQuantity: column('approvedQuantity', 1, {
+          source: 'USER_INPUT',
+          columnDefinition: { columnType: 'NUMERIC' },
+        }),
+      },
+    },
+  });
+  expect(await screen.findByText('requisitions.inactive.notice')).toBeInTheDocument();
+  expect(screen.getAllByText('requisitions.inactive.label')).toHaveLength(1);
+  expect(
+    screen.queryByRole('textbox', { name: 'approvedQuantity: Other (P2)' }),
+  ).not.toBeInTheDocument();
   queryClient.clear();
 });
