@@ -11,6 +11,7 @@ import {
   useInCards,
 } from '@/components/display/card-actions';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { fetchProofOfDeliveryPdf, findProofOfDelivery } from '@/features/orders/api/api';
 import { podLotOptions, podProductOptions, podReasonsOptions } from '@/features/orders/api/queries';
 import { orderReturnState } from '@/features/orders/lib/order-return';
@@ -79,7 +80,11 @@ export function PodRowButtons({
       return true;
     },
     request: (language) => fetchProofOfDeliveryPdf(printPodId.current, language),
-    onReport: () => openReport(`${order.orderCode ?? order.id}.pdf`, t('orders.print')),
+    onReport: () =>
+      openReport(
+        `${order.orderCode ?? order.id}.pdf`,
+        t('orders.print-loading', { order: order.orderCode ?? order.id }),
+      ),
     successTitle: t('orders.print-success-title'),
     successDescription: t('orders.print-success-description'),
     errorTitle: t('orders.print-error-title'),
@@ -100,7 +105,7 @@ export function PodRowButtons({
   };
   const printAction: CardAction = {
     id: 'print',
-    icon: <PrinterIcon />,
+    icon: print.isPending ? <Spinner /> : <PrinterIcon />,
     label: t('orders.print'),
     name: named(t('orders.print')),
     disabled: disabled || print.isPending || print.offline,

@@ -2006,6 +2006,7 @@
   "orders.pod.vvm-status-is-required": "Le statut VVM est obligatoire.",
   "orders.print": "Imprimer",
   "orders.print-error-title": "Impossible d’imprimer la commande",
+  "orders.print-loading": "Préparation de {order}, veuillez patienter...",
   "orders.print-refused-description": "Vous n’avez pas l’autorisation d’imprimer cette commande.",
   "orders.print-success-description": "Le PDF de la commande est prêt à être consulté.",
   "orders.print-success-title": "Commande prête",

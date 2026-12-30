@@ -2006,6 +2006,7 @@
   "orders.pod.vvm-status-is-required": "VVM status is required.",
   "orders.print": "Print",
   "orders.print-error-title": "Could Not Print Order",
+  "orders.print-loading": "Preparing {order}, please wait...",
   "orders.print-refused-description": "You do not have permission to print this order.",
   "orders.print-success-description": "The order PDF is ready to view.",
   "orders.print-success-title": "Order Ready",

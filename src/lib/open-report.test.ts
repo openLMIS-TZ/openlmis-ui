@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe('openReport', () => {
-  it('opens immediately, delivers into that tab, then releases the URL', () => {
+  it('opens immediately, delivers into that tab, then releases the URL once it is closed', () => {
     vi.useFakeTimers();
     const delivery = openReport('card.pdf');
     expect(window.open).toHaveBeenCalledWith('', '_blank');
@@ -26,8 +26,12 @@ describe('openReport', () => {
     expect(tab.location.href).toBe('blob:report');
     expect(URL.createObjectURL).toHaveBeenCalledWith(report);
     expect(downloadFile).not.toHaveBeenCalled();
-    vi.runAllTimers();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:report');
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    tab.closed = true;
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:report');
+    tab.closed = false;
   });
 
   it('downloads when the waiting tab was closed', () => {

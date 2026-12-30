@@ -207,7 +207,11 @@ export function PodEditor({
     userId: getSessionUserId() ?? '',
     beforeRequest: async () => !editable || !dirty || (await save()),
     request: (language) => fetchProofOfDeliveryPdf(pod.id, language),
-    onReport: () => openReport(`${order.orderCode ?? pod.id}.pdf`, t('orders.print')),
+    onReport: () =>
+      openReport(
+        `${order.orderCode ?? pod.id}.pdf`,
+        t('orders.print-loading', { order: order.orderCode ?? pod.id }),
+      ),
     successTitle: t('orders.print-success-title'),
     successDescription: t('orders.print-success-description'),
     errorTitle: t('orders.print-error-title'),

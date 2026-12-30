@@ -192,8 +192,9 @@ export async function fetchOrderRequestingFacilityIds(ids: readonly string[]): P
   ).data;
 }
 
-export function fetchOrderPdf(id: string, language: string) {
-  return fetchReport(`/orders/${id}/print`, { format: 'pdf', lang: language });
+/** The Tanzanian order form; `/orders/{id}/print` is another country's issue voucher. */
+export function fetchOrderPdf(id: string) {
+  return fetchReport(`/orders/${id}/print-order`, { format: 'pdf' });
 }
 
 export function fetchOrderCsv(id: string) {

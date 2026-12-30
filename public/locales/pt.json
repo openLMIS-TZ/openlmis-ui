@@ -2006,6 +2006,7 @@
   "orders.pod.vvm-status-is-required": "O estado VVM é obrigatório.",
   "orders.print": "Imprimir",
   "orders.print-error-title": "Não foi possível imprimir o pedido",
+  "orders.print-loading": "A preparar {order}, aguarde...",
   "orders.print-refused-description": "Não tem permissão para imprimir este pedido.",
   "orders.print-success-description": "O PDF do pedido está pronto para visualizar.",
   "orders.print-success-title": "Pedido pronto",
