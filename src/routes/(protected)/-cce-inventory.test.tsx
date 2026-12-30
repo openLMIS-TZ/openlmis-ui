@@ -275,8 +275,8 @@ describe('CCE inventory page', () => {
     await user.click(await screen.findByRole('option', { name: 'EPI' }));
     await user.click(screen.getByRole('combobox', { name: /facility-program.facility/ }));
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
-      'Balaka District HospitalDH01',
-      'Comfort Health ClinicHC01',
+      'DH01 - Balaka District Hospital',
+      'HC01 - Comfort Health Clinic',
     ]);
     await user.click(screen.getByRole('option', { name: /Balaka District Hospital/ }));
     await user.click(screen.getByRole('button', { name: 'facility-program.search' }));

@@ -46,6 +46,7 @@ describe('FacilityProgramSelector', () => {
     const { onSearch } = renderSelector();
 
     expect(screen.getByRole('radio', { name: /facility-program.my-facility/ })).toBeChecked();
+    expect(screen.getByText('HOME - Comfort Health Clinic')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /facility-program.facility/ })).toHaveTextContent(
       'Comfort Health Clinic',
     );
@@ -250,7 +251,7 @@ describe('FacilityProgramSelector', () => {
       screen.getByRole('radio', { name: /facility-program.supervised-facility/ }),
     ).toBeChecked();
     expect(screen.getByRole('combobox', { name: /facility-program.facility/ })).toHaveValue(
-      'Balaka District Hospital',
+      'BAL - Balaka District Hospital',
     );
   });
 

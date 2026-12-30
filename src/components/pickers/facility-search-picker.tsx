@@ -10,7 +10,7 @@ import {
 } from '@/components/pickers/facility-program-selector/facility-program-selector';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { recordLabel } from '@/lib/facility-program-selection';
+import { facilityLabel } from '@/lib/facility-program-selection';
 
 const schema = z.object({
   facility: z.string().nullable().refine(Boolean, 'facility-program.facility-required'),
@@ -46,8 +46,7 @@ export function FacilitySearchPicker({
     () =>
       options.map((facility) => ({
         value: facility.id,
-        label: recordLabel(facility),
-        description: facility.code,
+        label: facilityLabel(facility),
       })),
     [options],
   );

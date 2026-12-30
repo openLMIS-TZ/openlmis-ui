@@ -15,6 +15,7 @@ import {
   changeProgram,
   type FacilityProgramOptions,
   type FacilityProgramSelection,
+  facilityLabel,
   initialSelection,
   recordLabel,
   sameSelection,
@@ -107,8 +108,7 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
   const facilityItems = programId
     ? options.facilitiesFor(programId).map((facility) => ({
         value: facility.id,
-        label: recordLabel(facility),
-        description: facility.code,
+        label: facilityLabel(facility),
       }))
     : [];
 
@@ -166,7 +166,7 @@ export const FacilityProgramSelector = memo(function FacilityProgramSelector({
           options.home ? (
             <field.SelectField
               disabled
-              items={[{ value: options.home.id, label: recordLabel(options.home) }]}
+              items={[{ value: options.home.id, label: facilityLabel(options.home) }]}
               label={t('facility-program.facility')}
               required
               size="lg"
