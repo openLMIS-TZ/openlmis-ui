@@ -1,3 +1,4 @@
+import { withInactiveQuantities } from '@/features/requisitions/lib/inactive-products';
 import {
   applyPatientChanges,
   type PatientChanges,
@@ -128,7 +129,7 @@ export function applyRequisitionDraft(
   const basePatients = patients ?? parsePatients(record.patientsData);
   const current = rebaseRequisitionDraft(record, draft, basePatients);
   const removed = new Set(current.removedLineIds);
-  return {
+  return withInactiveQuantities({
     ...record,
     patientsData:
       current.patients && !basePatients.unreadable
@@ -139,7 +140,7 @@ export function applyRequisitionDraft(
     requisitionLineItems: [...record.requisitionLineItems, ...current.addedLines]
       .filter((line) => !removed.has(line.id))
       .map((line) => ({ ...line, ...normalizedChanges(record, current.lines[line.id] ?? {}) })),
-  };
+  });
 }
 export function canSkipLine(
   line: LineDraft,

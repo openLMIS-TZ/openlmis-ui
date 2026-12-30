@@ -1,3 +1,4 @@
+import { isInactiveAtMsd } from '@/features/requisitions/lib/inactive-products';
 import type {
   Requisition,
   RequisitionApprovedProduct,
@@ -9,6 +10,7 @@ import type {
 
 export type RequisitionLine = {
   canSkip?: boolean;
+  inactive?: boolean;
   line: RequisitionLineItem;
   product: RequisitionProduct | undefined;
   approvedProduct: RequisitionApprovedProduct | undefined;
@@ -42,6 +44,7 @@ export function buildLines(
         approvedProduct: resolve(approvedMap, line.approvedProduct),
         program,
         fullSupply: program?.fullSupply ?? false,
+        inactive: isInactiveAtMsd(requisition, line),
         categoryName: program?.orderableCategoryDisplayName ?? '',
         categoryOrder: program?.orderableCategoryDisplayOrder ?? 0,
         productOrder: program?.displayOrder ?? 0,

@@ -1,10 +1,12 @@
 import { AxiosError } from 'axios';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
+  approveAndReleaseOrder,
   approveRequisition,
   authorizeRequisition,
   createRequisitionActionAttempt,
   deleteRequisition,
+  fetchReleasesOrderAtAuthorize,
   fetchRequisition,
   rejectRequisition,
   saveRequisition,
@@ -113,3 +115,27 @@ it.each(['approve', 'reject'] as const)(
     expect(attempt.key).not.toBe(key);
   },
 );
+
+it('approves and creates the order through the Tanzania endpoint, keeping its key after a 5xx', async () => {
+  const attempt = createRequisitionActionAttempt();
+  const key = attempt.key;
+  vi.mocked(client.post).mockRejectedValueOnce(
+    new AxiosError('failed', undefined, undefined, undefined, { status: 503 } as never),
+  );
+  await expect(approveAndReleaseOrder('r', attempt)).rejects.toThrow();
+  vi.mocked(client.post).mockResolvedValueOnce({ data: {} });
+  await approveAndReleaseOrder('r', attempt);
+  expect(client.post).toHaveBeenLastCalledWith(
+    '/tzRequisitions/r/approveAndReleaseOrder',
+    {},
+    { timeout: 0, headers: { 'Idempotency-Key': key } },
+  );
+});
+it.each([
+  [[], false],
+  [[{ releaseOrderAfterAuthorization: false }], false],
+  [[{ releaseOrderAfterAuthorization: true }], true],
+])('reads the facility type setting %j as %s', async (data, expected) => {
+  vi.mocked(client.get).mockResolvedValueOnce({ data });
+  expect(await fetchReleasesOrderAtAuthorize('type')).toBe(expected);
+});

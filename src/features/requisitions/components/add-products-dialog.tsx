@@ -40,6 +40,7 @@ type AddProductsDialogProps = {
     identities: readonly OrderableIdentity[];
     select: (products: readonly Orderable[]) => readonly Orderable[];
   };
+  inactiveIds?: readonly string[] | null;
   onSave: (products: Orderable[]) => void;
   onClose: () => void;
 };
@@ -105,8 +106,9 @@ function AvailableProductsForm({ load, ...props }: Omit<AddProductsDialogProps, 
 }
 function ProductsForm({
   products: options,
+  inactiveIds,
   onSave,
-}: Pick<AddProductsDialogProps, 'onSave'> & { products: readonly Orderable[] }) {
+}: Pick<AddProductsDialogProps, 'onSave' | 'inactiveIds'> & { products: readonly Orderable[] }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState(new Map<string, true>());
   const [query, setQuery] = useState('');
@@ -132,8 +134,10 @@ function ProductsForm({
         product: t('requisitions.edit.products.product'),
         unit: t('requisitions.edit.products.unit'),
         selectLabel: productLabel,
+        note: (product) =>
+          inactiveIds?.includes(product.id) ? `(${t('requisitions.inactive.label')})` : undefined,
       }),
-    [t],
+    [t, inactiveIds],
   );
   const rowSelection = Object.fromEntries(picked);
   const table = useTable({

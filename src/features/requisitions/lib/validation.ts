@@ -140,6 +140,7 @@ export function validateLine(
         : line.calculatedOrderQuantityIsa;
       if (
         model.fullSupply &&
+        !model.inactive &&
         shown.has('requestedQuantity') &&
         hasCalculated &&
         !empty(line.requestedQuantity) &&

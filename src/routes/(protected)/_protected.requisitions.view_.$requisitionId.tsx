@@ -58,10 +58,12 @@ import {
 } from '@/features/reference-data/api/queries';
 import type { Orderable, Program, RejectionReason } from '@/features/reference-data/lib/types';
 import {
+  approveAndReleaseOrder,
   approveRequisition,
   authorizeRequisition,
   createRequisitionActionAttempt,
   deleteRequisition,
+  fetchReleasesOrderAtAuthorize,
   fetchRequisition,
   fetchRequisitionReport,
   rejectRequisition,
@@ -120,6 +122,7 @@ import {
   RequisitionRetryConflict,
   toRequisitionFailure,
 } from '@/features/requisitions/lib/failure';
+import { withInactiveQuantities } from '@/features/requisitions/lib/inactive-products';
 import { buildLines, filterLines, skippedLineIds } from '@/features/requisitions/lib/lines';
 import {
   prepareRequisitionAccess,
@@ -144,6 +147,10 @@ import { requisitionReturnTarget } from '@/features/requisitions/lib/requisition
 import { requisitionSearchSchema } from '@/features/requisitions/lib/search-facilities';
 import { defaultRequisitionTab, hidesSkipped } from '@/features/requisitions/lib/template';
 import type { RequisitionRecord } from '@/features/requisitions/lib/types';
+import {
+  approvalReleasesOrder,
+  withDefaultApprovedQuantities,
+} from '@/features/requisitions/lib/tz-approval';
 import { hasUnsyncedRequisitionDraft } from '@/features/requisitions/lib/unsynced-device-work';
 import { validateRequisition } from '@/features/requisitions/lib/validation';
 import { useDeploymentTimeZone } from '@/hooks/use-deployment-time-zone';
@@ -460,7 +467,10 @@ function RequisitionBody({
   data: RequisitionData;
   quantity: ReturnType<typeof useQuantityUnit>;
 }) {
-  const [record, setRecord] = useState(data.record);
+  const [serverRecord, setRecord] = useState(data.record);
+  const policy = useRequisitionPolicy({ ...data, record: serverRecord });
+  const withDefaults = useQuantityDefaults(serverRecord, policy.approver);
+  const record = useMemo(() => withDefaults(serverRecord), [withDefaults, serverRecord]);
   const [loaderOutdated, setLoaderOutdated] = useState(false);
   const [copyFailure, setCopyFailure] = useState<unknown>();
   const [copyResult, setCopyResult] = useState(data.copyResult);
@@ -473,7 +483,6 @@ function RequisitionBody({
     setCopyResult(data.copyResult);
   }
   const accessEpoch = useRef(data.accessEpoch);
-  const currentData = { ...data, record };
   const editor = useRequisitionForm(record, data.record);
   const addedLines = useStore(editor.form.store, (state) => state.values.draft.addedLines);
   const gridRecord = useMemo(
@@ -490,7 +499,6 @@ function RequisitionBody({
   const online = useOnline();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const policy = useRequisitionPolicy(currentData);
   const [{ data: products }, { data: approved }, { data: period }, , { data: program }] =
     useSuspenseQueries({ queries: requisitionGridQueries(gridRecord) });
   const currentLines = () =>
@@ -623,7 +631,7 @@ function RequisitionBody({
     requireOnline();
     const original = latest.current.record;
     reconciliationVersion.current += 1;
-    const fresh = server ?? (await fetchRequisition(original.id));
+    const fresh = withDefaults(server ?? (await fetchRequisition(original.id)));
     assertSessionScope(scope);
     const draft = editor.device.recoveryDraft() ?? latest.current.editor.form.state.values.draft;
     const base = {
@@ -829,6 +837,12 @@ function RequisitionBody({
         if (epoch !== uploadAccessEpoch()) throw new RequisitionRetryConflict();
         if (checkedPolicy.actions.includes(kind)) accessEpoch.current = epoch;
       }
+      let releaseOrder = kind === 'approve' && approvalReleasesOrder(latest.current.record);
+      if (kind === 'authorize') {
+        const facility = await queryClient.ensureQueryData(facilityOptions(record.facility.id));
+        releaseOrder = await fetchReleasesOrderAtAuthorize(facility.type.id);
+        assertSessionScope(scope);
+      }
       let advanced = false;
       let saved: RequisitionRecord | undefined;
       const retry = uncertain.current;
@@ -883,7 +897,8 @@ function RequisitionBody({
         ) {
           let base = saved ?? latest.current.record;
           try {
-            if (kind === 'approve') await approveRequisition(record.id, attempt);
+            if (releaseOrder) await approveAndReleaseOrder(record.id, attempt);
+            else if (kind === 'approve') await approveRequisition(record.id, attempt);
             else if (kind === 'reject') await rejectRequisition(record.id, attempt, rejectReasons);
             else if (kind === 'authorize') await authorizeRequisition(record.id, attempt);
             else await submitRequisition(record.id, attempt);
@@ -1246,7 +1261,7 @@ function RequisitionBody({
     <RequisitionCopyContext
       value={{
         representation: 'single',
-        local: isDeviceAccess(record),
+        local: isDeviceAccess(serverRecord),
         id: record.id,
         result: copyResult,
         failure: copyFailure,
@@ -1263,7 +1278,7 @@ function RequisitionBody({
       >
         <RequisitionCopyNotice
           representation="single"
-          local={isDeviceAccess(record)}
+          local={isDeviceAccess(serverRecord)}
           id={record.id}
           result={copyResult}
           failure={copyFailure}
@@ -1581,6 +1596,7 @@ function RequisitionBody({
             identities: record.availableProducts ?? [],
             select: selectOffered,
           }}
+          inactiveIds={record.inactiveOrderableIds}
           onClose={closeDialog}
           onSave={(picked) => {
             const nextLines = [
@@ -1755,6 +1771,20 @@ function RequisitionHeadingSkeleton() {
         <DescriptionSkeleton />
       </WorkspaceDescription>
     </WorkspaceHeading>
+  );
+}
+
+function useQuantityDefaults(record: RequisitionRecord, approver: boolean) {
+  const [{ data: products }, { data: approved }, { data: period }] = useSuspenseQueries({
+    queries: requisitionGridQueries(record),
+  });
+  const months = period.durationInMonths ?? 1;
+  return useCallback(
+    (next: RequisitionRecord) =>
+      withInactiveQuantities(
+        approver ? withDefaultApprovedQuantities(next, products, approved, months) : next,
+      ),
+    [approver, products, approved, months],
   );
 }
 

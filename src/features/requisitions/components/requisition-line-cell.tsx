@@ -3,6 +3,7 @@ import { CircleAlertIcon, EyeIcon, SquarePenIcon, TriangleAlertIcon } from 'luci
 import { type ComponentProps, memo, type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlagBadge } from '@/components/shared/flag-badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -10,6 +11,7 @@ import { productLabel } from '@/features/reference-data/lib/products';
 import { RequisitionInput } from '@/features/requisitions/components/requisition-input';
 import { formatCurrency } from '@/features/requisitions/lib/currency';
 import type { LineDraft } from '@/features/requisitions/lib/draft';
+import { locksOrderQuantity } from '@/features/requisitions/lib/inactive-products';
 import type { RequisitionLine } from '@/features/requisitions/lib/lines';
 import { PATIENT_QUANTITY_COLUMNS } from '@/features/requisitions/lib/patients';
 import type { RequisitionLineItem } from '@/features/requisitions/lib/requisition';
@@ -96,6 +98,7 @@ export const RequisitionLineCell = memo(
     return (
       a.line.id === b.line.id &&
       a.product === b.product &&
+      a.inactive === b.inactive &&
       a.line.patientQuantitiesNotAvailable === b.line.patientQuantitiesNotAvailable &&
       a.line[column.name as keyof RequisitionLineItem] ===
         b.line[column.name as keyof RequisitionLineItem]
@@ -135,14 +138,17 @@ export function renderValue(
       return column.name === 'orderable.productCode' ? (
         (product?.productCode ?? null)
       ) : product ? (
-        <bdi
-          title={product?.fullProductName ?? undefined}
-          className={context.cards ? undefined : 'line-clamp-3 max-w-96 whitespace-normal'}
-        >
-          {context.cards
-            ? `${productLabel(product)} (${product.productCode})`
-            : product.fullProductName}
-        </bdi>
+        <>
+          <bdi
+            title={product?.fullProductName ?? undefined}
+            className={context.cards ? undefined : 'line-clamp-3 max-w-96 whitespace-normal'}
+          >
+            {context.cards
+              ? `${productLabel(product)} (${product.productCode})`
+              : product.fullProductName}
+          </bdi>
+          {model.inactive && column.name === 'orderable.fullProductName' && <InactiveBadge />}
+        </>
       ) : null;
     case 'packSize':
       return product?.netContent == null ? null : context.formatter.format(product.netContent);
@@ -202,6 +208,15 @@ export function renderValue(
   }
 }
 
+export function InactiveBadge() {
+  const { t } = useTranslation();
+  return (
+    <Badge variant="destructive" title={t('requisitions.inactive.note')}>
+      {t('requisitions.inactive.label')}
+    </Badge>
+  );
+}
+
 function RequisitionEditCell({
   column,
   model,
@@ -239,6 +254,7 @@ function RequisitionEditCell({
   const input =
     editing.editable &&
     editing.editableColumns.includes(column.name) &&
+    !locksOrderQuantity(model, column.name) &&
     ['quantity', 'count', 'text'].includes(column.kind);
   if (editing.editable && column.kind === 'skip') {
     const checkbox = (
