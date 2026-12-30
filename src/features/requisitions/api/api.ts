@@ -65,14 +65,17 @@ export const createRequisitionActionAttempt = () => ({
 export type RequisitionActionAttempt = ReturnType<typeof createRequisitionActionAttempt>;
 async function transition(
   id: string,
-  action: 'submit' | 'authorize' | 'skip' | 'approve' | 'reject',
+  action: 'submit' | 'authorize' | 'skip' | 'approve' | 'reject' | 'release',
   attempt: RequisitionActionAttempt,
   reasons?: readonly RejectionReason[],
 ) {
   assertSessionScope(attempt.sessionScope);
   try {
     const config = { timeout: 0, headers: { 'Idempotency-Key': attempt.key } };
-    const path = `/requisitions/${id}/${action}`;
+    const path =
+      action === 'release'
+        ? `/tzRequisitions/${id}/approveAndReleaseOrder`
+        : `/requisitions/${id}/${action}`;
     const response =
       action === 'reject'
         ? await client.put(
@@ -91,7 +94,7 @@ async function transition(
       isAxiosError(error) &&
       error.response &&
       error.response.status !== 409 &&
-      (!isApprovalKind(action) || error.response.status < 500)
+      ((!isApprovalKind(action) && action !== 'release') || error.response.status < 500)
     )
       attempt.key = randomId();
     throw error;
@@ -140,6 +143,14 @@ export async function initiateRequisition(
 
 export const approveRequisition = (id: string, attempt: RequisitionActionAttempt) =>
   transition(id, 'approve', attempt);
+export const approveAndReleaseOrder = (id: string, attempt: RequisitionActionAttempt) =>
+  transition(id, 'release', attempt);
+export async function fetchReleasesOrderAtAuthorize(facilityTypeId: string) {
+  const { data } = await client.get<{ releaseOrderAfterAuthorization?: boolean }[]>(
+    `/facility-type-extensions/${facilityTypeId}`,
+  );
+  return !!data[0]?.releaseOrderAfterAuthorization;
+}
 export const rejectRequisition = (
   id: string,
   attempt: RequisitionActionAttempt,
