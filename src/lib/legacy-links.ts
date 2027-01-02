@@ -3,6 +3,7 @@ import { type LinkProps, linkOptions } from '@tanstack/react-router';
 const SCREENS: Record<string, LinkProps['to']> = {
   '/administration/adminReportCategories': '/administration/report-categories',
   '/administration/apiKeys': '/administration/service-accounts',
+  '/administration/buqCategories': '/administration/buq-categories',
   '/administration/catalogItems/upload': '/administration/equipment-catalog',
   '/administration/dataExport': '/administration/data-export',
   '/administration/dataImport': '/administration/data-import',

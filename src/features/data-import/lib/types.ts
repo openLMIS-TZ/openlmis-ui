@@ -9,6 +9,14 @@ type ImportType = {
   files: readonly string[];
 };
 
+export const BUQ_PRODUCT_TYPE = 'BUQ Product';
+
+/** The column names the server requires in each BUQ file. */
+export const BUQ_FILE_COLUMNS = {
+  'buq_orderables.csv': ['Product Code', 'Category Code', 'Product Class'],
+  'buq_orderable_categories.csv': ['Code', 'Name', 'Description'],
+} as const;
+
 export const IMPORT_TYPES = [
   {
     value: 'Product',
@@ -26,6 +34,11 @@ export const IMPORT_TYPES = [
     files: ['geographicZone.csv'],
   },
   { value: 'User', labelKey: 'data-import.type.users', files: ['user.csv', 'roleAssignment.csv'] },
+  {
+    value: BUQ_PRODUCT_TYPE,
+    labelKey: 'data-import.type.buq-products',
+    files: ['buq_orderables.csv', 'buq_orderable_categories.csv'],
+  },
 ] as const satisfies readonly ImportType[];
 
 export const filesOf = (type: string): readonly string[] =>
@@ -57,6 +70,18 @@ const fileResultSchema = z.object({
 export const importResponseSchema = z.object({
   results: z.array(fileResultSchema).nullish(),
 });
+
+/** The BUQ import answers with the number of rows it read from each file. */
+export const buqImportResponseSchema = z
+  .record(z.string(), z.number().int().nonnegative())
+  .transform((counts) =>
+    Object.entries(counts).map(([fileName, count]) => ({
+      fileName,
+      totalEntriesCount: count,
+      successfulEntriesCount: count,
+      failedEntriesCount: 0,
+    })),
+  );
 
 export type RowError = z.infer<typeof rowErrorSchema>;
 export type FileResult = z.infer<typeof fileResultSchema>;

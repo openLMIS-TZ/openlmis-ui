@@ -26,6 +26,8 @@ export function resultNotes(results: readonly FileResult[]): ResultNote[] {
             ? 'data-import.result.unchanged-note'
             : 'data-import.result.skipped-note',
       });
+    if (file === 'buq_orderables.csv')
+      notes.push({ file, key: 'data-import.result.buq-products-note' });
     if (counts.failedEntriesCount > 0 && !counts.errors?.length)
       notes.push({ file, key: 'data-import.result.no-details-note' });
     if (counts.failedEntriesCount > 0 && file === 'roleAssignment.csv')

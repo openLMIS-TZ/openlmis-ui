@@ -10,6 +10,8 @@ import {
 
 export const PRODUCT_HIDEABLE_COLUMNS = [
   { id: 'description', labelKey: 'products.description', hideBelow: '2xl' },
+  { id: 'buqCategory', labelKey: 'products.buq-category', hideBelow: '4xl' },
+  { id: 'buqClass', labelKey: 'products.buq-class', hideBelow: '5xl' },
 ] as const;
 
 export const DEFAULT_PRODUCTS_SORT: DefaultSort = { id: 'fullProductName', desc: false };

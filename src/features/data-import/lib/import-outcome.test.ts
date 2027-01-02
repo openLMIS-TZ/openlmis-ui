@@ -37,3 +37,11 @@ it('explains missing rows by how each file is imported, and warns where failed r
     'data-import.result.users-changed-note',
   ]);
 });
+
+it('warns that a BUQ product count includes skipped rows', () => {
+  const counts = { totalEntriesCount: 2, successfulEntriesCount: 2, failedEntriesCount: 0 };
+  expect(resultNotes([{ fileName: 'buq_orderables.csv', ...counts }])).toEqual([
+    { file: 'buq_orderables.csv', key: 'data-import.result.buq-products-note' },
+  ]);
+  expect(resultNotes([{ fileName: 'buq_orderable_categories.csv', ...counts }])).toEqual([]);
+});

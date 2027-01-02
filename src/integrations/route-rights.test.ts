@@ -927,6 +927,7 @@ it('checks route rights in each route that declares them', () => {
 });
 
 it.each([
+  ['/administration/buq-categories', [RIGHTS.orderablesManage], RIGHTS.manageBuq],
   ['/administration/manage-buq', [RIGHTS.manageBuq], RIGHTS.reportsView],
   ['/administration/report-categories', [RIGHTS.reportCategoriesManage], RIGHTS.reportsView],
   ['/administration/reports', [RIGHTS.reportsManage], RIGHTS.reportsView],

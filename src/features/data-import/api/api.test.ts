@@ -22,7 +22,7 @@ it('posts only the archive, renamed to a lowercase .zip, with no type', async ()
   const adapter = respond({ results: [] });
   client.defaults.adapter = adapter;
 
-  await importData(new File(['zip'], 'Users.ZIP'));
+  await importData({ file: new File(['zip'], 'Users.ZIP'), type: 'User' });
 
   expect(adapter).toHaveBeenCalledOnce();
   const config = adapter.mock.calls[0][0];
@@ -37,7 +37,7 @@ it('posts only the archive, renamed to a lowercase .zip, with no type', async ()
 
 it('rejects a successful response that is not an import result', async () => {
   client.defaults.adapter = respond('<html>proxy login</html>');
-  await expect(importData(new File(['zip'], 'data.zip'))).rejects.toThrow();
+  await expect(importData({ file: new File(['zip'], 'data.zip'), type: 'User' })).rejects.toThrow();
 });
 
 it('keeps the readable row errors when the server sends an empty one', async () => {
@@ -54,6 +54,27 @@ it('keeps the readable row errors when the server sends an empty one', async () 
       },
     ],
   });
-  const [result] = await importData(new File(['zip'], 'data.zip'));
+  const [result] = await importData({ file: new File(['zip'], 'data.zip'), type: 'User' });
   expect(result?.errors?.[0]?.errors).toEqual(['referenceData.error.user.import.role.notFound']);
+});
+
+it('posts a BUQ archive to its own endpoint and reads the row counts', async () => {
+  const adapter = respond({ 'buq_orderables.csv': 3, 'buq_orderable_categories.csv': 0 });
+  client.defaults.adapter = adapter;
+  const results = await importData({ file: new File(['zip'], 'buq.zip'), type: 'BUQ Product' });
+  expect(adapter.mock.calls[0][0].url).toBe('/importTzData');
+  expect(results).toEqual([
+    {
+      fileName: 'buq_orderables.csv',
+      totalEntriesCount: 3,
+      successfulEntriesCount: 3,
+      failedEntriesCount: 0,
+    },
+    {
+      fileName: 'buq_orderable_categories.csv',
+      totalEntriesCount: 0,
+      successfulEntriesCount: 0,
+      failedEntriesCount: 0,
+    },
+  ]);
 });

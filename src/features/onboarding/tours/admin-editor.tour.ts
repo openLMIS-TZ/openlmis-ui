@@ -159,9 +159,22 @@ const adminOneNetworkTour: Tour = {
   ],
 };
 
+const adminBuqCategoriesTour: Tour = {
+  id: 'admin-buq-categories',
+  routeIds: ['/(protected)/_protected/administration/buq-categories'],
+  steps: [
+    {
+      anchor: TOUR_ANCHORS.buqCategories,
+      title: 'onboarding.admin-buq-categories.list.title',
+      content: 'onboarding.admin-buq-categories.list.content',
+    },
+  ],
+};
+
 export const adminEditorTours: readonly Tour[] = [
   adminEditorTour,
   adminCsvTour,
   adminDataTransferTour,
   adminOneNetworkTour,
+  adminBuqCategoriesTour,
 ];

@@ -140,7 +140,7 @@ it('imports once and shows a partial result with translated row errors', async (
   await user.click(screen.getByRole('button', { name: /^Importing/ }));
 
   expect(importData).toHaveBeenCalledTimes(1);
-  expect(vi.mocked(importData).mock.calls[0]?.[0]).toBe(file);
+  expect(vi.mocked(importData).mock.calls[0]?.[0].file).toBe(file);
   expect(screen.getByRole('combobox', { name: /^Type/ })).toBeDisabled();
 
   finish([
