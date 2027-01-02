@@ -1,7 +1,7 @@
-import { revalidateLogic } from '@tanstack/react-form';
+import { revalidateLogic, useStore } from '@tanstack/react-form';
 import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ListError } from '@/components/app-shell/list-error';
@@ -27,17 +27,23 @@ import {
 } from '@/components/form-dialog/form-dialog';
 import { useDialogTarget } from '@/components/form-dialog/use-dialog-target';
 import { FieldGroup } from '@/components/ui/field';
-import { createProcessingPeriod, fetchLatestPeriod } from '@/features/processing-schedules/api/api';
+import {
+  createProcessingPeriod,
+  createProcessingPeriodFromAnyDate,
+  fetchLatestPeriod,
+} from '@/features/processing-schedules/api/api';
 import {
   latestPeriodOptions,
   periodsListOptions,
   scheduleDetailOptions,
 } from '@/features/processing-schedules/api/queries';
+import { DeletePeriodDialog } from '@/features/processing-schedules/components/delete-period-dialog';
 import {
   PeriodsTable,
   PeriodsTableSkeleton,
 } from '@/features/processing-schedules/components/periods-table';
 import {
+  latestPeriod,
   nextStartDate,
   type PeriodFormValues,
   periodFormSchema,
@@ -50,6 +56,7 @@ import {
   type SchedulesSearch,
   toPeriodsQuery,
 } from '@/features/processing-schedules/lib/search';
+import type { ProcessingPeriod } from '@/features/processing-schedules/lib/types';
 import type { ProcessingSchedule } from '@/features/reference-data/lib/types';
 import { useDialogCardLayout } from '@/hooks/use-card-view';
 import { useOpening } from '@/hooks/use-opening';
@@ -153,14 +160,25 @@ function PeriodForm({
   const queryClient = useQueryClient();
   const { data: latest, refetch } = useSuspenseQuery(latestPeriodOptions(schedule.id, opening));
   const [defaults, setDefaults] = useState(() => toPeriodFormValues(latest.content[0]));
-  const startLocked = !!defaults.startDate || latest.totalElements > 0;
+  const [deleting, setDeleting] = useState<ProcessingPeriod>();
+  const periodsRegion = useRef<HTMLDivElement>(null);
+  const hasPeriods = !!defaults.startDate || latest.totalElements > 0;
   const save = useSessionMutation({
     mutationKey: saveKey(schedule.id),
     mutationFn: async (values: PeriodFormValues) => {
-      const saved = await createProcessingPeriod(toPeriodBody(values, schedule));
-      if (!save.isCurrent()) return { saved, total: latest.totalElements + 1 };
+      const create = values.chooseStart
+        ? createProcessingPeriodFromAnyDate
+        : createProcessingPeriod;
+      const saved = await create(toPeriodBody(values, schedule));
+      const known = [saved, latest.content[0]];
+      if (!save.isCurrent())
+        return { saved, last: latestPeriod(known), total: latest.totalElements + 1 };
       const refreshed = await fetchLatestPeriod(schedule.id).catch(() => undefined);
-      return { saved, total: refreshed?.totalElements ?? latest.totalElements + 1 };
+      return {
+        saved,
+        last: latestPeriod([...known, refreshed?.content[0]]),
+        total: refreshed?.totalElements ?? latest.totalElements + 1,
+      };
     },
     onSuccess: ({ saved }) => {
       toast.success(t('processing-schedules.period-form.added-title'), {
@@ -174,7 +192,8 @@ function PeriodForm({
       const refreshed = await refetch();
       if (!save.isCurrent()) return;
       const end = refreshed.data?.content[0]?.endDate;
-      if (end) form.setFieldValue('startDate', nextStartDate(end));
+      if (end && !form.state.values.chooseStart)
+        form.setFieldValue('startDate', nextStartDate(end));
     },
   });
   const form = useAppForm({
@@ -184,9 +203,9 @@ function PeriodForm({
     onSubmit: ({ value }) =>
       save
         .mutateAsync(value, {
-          onSuccess: ({ saved, total }) => {
+          onSuccess: ({ last, total }) => {
             if (!save.isCurrent()) return;
-            const next = toPeriodFormValues(saved);
+            const next = toPeriodFormValues(last);
             setDefaults(next);
             form.reset(next);
             onAdded(schedule.id, total);
@@ -194,6 +213,16 @@ function PeriodForm({
         })
         .catch(() => undefined),
   });
+
+  const startLocked = useStore(form.store, (state) => hasPeriods && !state.values.chooseStart);
+  const startAfterDelete = async () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.processingSchedules.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.processingPeriods.all });
+    const { data } = await refetch();
+    const next = toPeriodFormValues(data?.content[0]);
+    setDefaults(next);
+    if (!form.state.values.chooseStart) form.setFieldValue('startDate', next.startDate);
+  };
 
   return (
     <FormDialogForm onSubmit={form.handleSubmit}>
@@ -229,7 +258,7 @@ function PeriodForm({
                       <field.DateField
                         disabled={startLocked}
                         description={
-                          startLocked ? undefined : t('processing-schedules.periods.start-hint')
+                          hasPeriods ? undefined : t('processing-schedules.periods.start-hint')
                         }
                         label={t('processing-schedules.periods.start-date')}
                         latest={!startLocked && endDate ? previousDate(endDate) : undefined}
@@ -261,6 +290,27 @@ function PeriodForm({
                 />
               )}
             </form.AppField>
+            {hasPeriods && (
+              <form.AppField
+                listeners={{
+                  onChange: ({ value }) => {
+                    if (!value)
+                      form.setFieldValue(
+                        'startDate',
+                        toPeriodFormValues(latest.content[0]).startDate,
+                      );
+                  },
+                }}
+                name="chooseStart"
+              >
+                {(field) => (
+                  <field.SwitchField
+                    description={t('processing-schedules.period-form.choose-start-description')}
+                    label={t('processing-schedules.period-form.choose-start')}
+                  />
+                )}
+              </form.AppField>
+            )}
           </FieldGroup>
           <div className="flex justify-start pt-4">
             <FormDialogSubmit pending={save.isPending} icon={<PlusIcon data-icon="inline-start" />}>
@@ -268,7 +318,11 @@ function PeriodForm({
             </FormDialogSubmit>
           </div>
         </div>
-        <div className={cards ? undefined : 'grid min-h-32 flex-auto'}>
+        <div
+          className={cards ? 'outline-none' : 'grid min-h-32 flex-auto outline-none'}
+          ref={periodsRegion}
+          tabIndex={-1}
+        >
           <QueryBoundary
             errorComponent={({ error, reset }) => (
               <ListError
@@ -286,10 +340,18 @@ function PeriodForm({
               scheduleId={schedule.id}
               scheduleCode={schedule.code}
               search={search}
+              onDelete={setDeleting}
               onSearchChange={onSearchChange}
             />
           </QueryBoundary>
         </div>
+        <DeletePeriodDialog
+          afterDelete={periodsRegion}
+          onClose={() => setDeleting(undefined)}
+          onDeleted={() => void startAfterDelete()}
+          period={deleting}
+          scheduleCode={schedule.code}
+        />
       </FormDialogBody>
       <FormDialogFooter>
         <FormDialogCancel disabled={save.isPending}>{t('dialog.cancel')}</FormDialogCancel>
@@ -327,6 +389,7 @@ function PeriodFormSkeleton({ cards, search }: { cards: boolean; search: Schedul
               <FieldSkeleton label={t('processing-schedules.periods.end-date')} required />
             </div>
             <SwitchRowSkeleton label={t('processing-schedules.periods.report-only')} />
+            <SwitchRowSkeleton label={t('processing-schedules.period-form.choose-start')} />
           </FieldGroup>
           <div className="flex justify-start pt-4">
             <FormDialogSubmit disabled icon={<PlusIcon data-icon="inline-start" />}>

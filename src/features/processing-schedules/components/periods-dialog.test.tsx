@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createProcessingPeriod,
+  createProcessingPeriodFromAnyDate,
+  deleteProcessingPeriod,
   fetchLatestPeriod,
   fetchProcessingPeriodsPage,
   fetchProcessingSchedule,
@@ -16,6 +18,8 @@ import { renderPage } from '@/test-utils/render-page';
 
 vi.mock('@/features/processing-schedules/api/api', () => ({
   createProcessingPeriod: vi.fn(),
+  createProcessingPeriodFromAnyDate: vi.fn(),
+  deleteProcessingPeriod: vi.fn(),
   fetchLatestPeriod: vi.fn(),
   fetchProcessingSchedule: vi.fn(),
   fetchProcessingPeriodsPage: vi.fn(),
@@ -315,5 +319,92 @@ describe('PeriodsDialog', () => {
     expect(
       screen.getByRole('switch', { name: /processing-schedules.periods.report-only/ }),
     ).not.toBeChecked();
+  });
+
+  const startField = () =>
+    screen.getByRole('textbox', { name: /processing-schedules.periods.start-date/ });
+  const chooseStart = () =>
+    screen.findByRole('switch', { name: /processing-schedules.period-form.choose-start/ });
+
+  it('adds a period from a chosen start date', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createProcessingPeriodFromAnyDate).mockResolvedValue({
+      ...period,
+      id: 'p0',
+      name: 'Mid January',
+      startDate: '2025-12-15',
+      endDate: '2026-01-15',
+    });
+    const { onAdded } = renderDialog();
+    await user.click(await chooseStart());
+    expect(startField()).toBeEnabled();
+    await user.type(screen.getByLabelText(/processing-schedules.periods.name/), 'Mid January');
+    await user.clear(startField());
+    await user.type(startField(), '15/12/2025');
+    await user.type(
+      screen.getByRole('textbox', { name: /processing-schedules.periods.end-date/ }),
+      '15/01/2026',
+    );
+    await user.click(screen.getByRole('button', { name: 'processing-schedules.period-form.add' }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(createProcessingPeriodFromAnyDate).toHaveBeenCalledWith({
+      processingSchedule: schedule,
+      name: 'Mid January',
+      startDate: '2025-12-15',
+      endDate: '2026-01-15',
+    });
+    expect(createProcessingPeriod).not.toHaveBeenCalled();
+    await waitFor(() => expect(startField()).toHaveValue('01/02/2026'));
+    expect(startField()).toBeDisabled();
+  });
+
+  it('puts the start date back when choosing it is turned off', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.click(await chooseStart());
+    await user.clear(startField());
+    await user.type(startField(), '15/12/2025');
+    await user.click(await chooseStart());
+    expect(startField()).toHaveValue('01/02/2026');
+    expect(startField()).toBeDisabled();
+  });
+
+  const openDelete = async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.click(
+      await screen.findByRole('button', { name: 'processing-schedules.periods.delete-period' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    return { user, dialog };
+  };
+  const confirm = { name: 'processing-schedules.periods.delete' };
+
+  it('deletes a period once confirmed and moves the next start back', async () => {
+    vi.mocked(deleteProcessingPeriod).mockResolvedValue();
+    const { user, dialog } = await openDelete();
+    expect(deleteProcessingPeriod).not.toHaveBeenCalled();
+    vi.mocked(fetchLatestPeriod).mockResolvedValue({
+      ...latest,
+      content: [{ ...period, id: 'p0', startDate: '2025-12-01', endDate: '2025-12-31' }],
+    });
+    await user.click(within(dialog).getByRole('button', confirm));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(vi.mocked(deleteProcessingPeriod).mock.calls[0]?.[0]).toBe('p1');
+    await waitFor(() => expect(startField()).toHaveValue('01/01/2026'));
+  });
+
+  it('says why a period with requisitions stays', async () => {
+    vi.mocked(deleteProcessingPeriod).mockRejectedValue(
+      httpError(500, {
+        message: 'This processing period  is already used in requisitions : p1',
+      }),
+    );
+    const { user, dialog } = await openDelete();
+    await user.click(within(dialog).getByRole('button', confirm));
+    expect(
+      await within(dialog).findByText('processing-schedules.periods.delete-in-use'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', confirm)).toBeNull();
   });
 });

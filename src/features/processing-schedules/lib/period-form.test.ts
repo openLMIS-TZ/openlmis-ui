@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import {
   isReportOnly,
   landingPage,
+  latestPeriod,
   nextStartDate,
   periodFormSchema,
   previousDate,
@@ -15,6 +16,7 @@ const valid = {
   startDate: '2026-01-01',
   endDate: '2026-01-31',
   reportOnly: false,
+  chooseStart: false,
 };
 
 it.each([true, 'true', false, 'false', 1, undefined])('reads Report Only %s strictly', (value) => {
@@ -79,4 +81,17 @@ it('refuses a reversed range with a start date skipped in Pacific/Apia', () => {
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it('keeps following the last period after an earlier one is added', () => {
+  const period = (startDate: string) => ({
+    id: startDate,
+    name: startDate,
+    startDate,
+    endDate: startDate,
+    processingSchedule: schedule,
+  });
+  const last = period('2026-05-01');
+  expect(latestPeriod([period('2026-02-01'), last, undefined])).toBe(last);
+  expect(latestPeriod([undefined, last])).toBe(last);
 });
