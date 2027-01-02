@@ -36,6 +36,7 @@ const guidedPages = [
   '/cce/inventory',
   '/reports',
   '/reports_/$module/$reportId/generate',
+  '/reports_/buq-rejections',
   '/profile/',
   '/profile/notifications',
   '/profile/roles',

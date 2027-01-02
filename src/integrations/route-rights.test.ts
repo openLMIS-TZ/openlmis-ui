@@ -952,6 +952,18 @@ it.each([
   ['/administration/lots', [RIGHTS.lotsManage], RIGHTS.orderablesManage],
   ['/administration/one-network-integration', [RIGHTS.systemSettingsManage], RIGHTS.usersManage],
   ['/reports', [RIGHTS.reportsView], RIGHTS.usersManage],
+  [
+    '/reports/buq-rejections',
+    [
+      RIGHTS.approveBuq,
+      RIGHTS.createForecasting,
+      RIGHTS.authorizeForecasting,
+      RIGHTS.mohApproval,
+      RIGHTS.poralgApproval,
+      RIGHTS.manageBuq,
+    ],
+    RIGHTS.reportsView,
+  ],
   ['/stock-management/adjustments', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/issue', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],
   ['/stock-management/receive', [RIGHTS.stockAdjust], RIGHTS.stockCardsView],

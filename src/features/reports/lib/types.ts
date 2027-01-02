@@ -7,7 +7,7 @@ type ReportSummary = {
 };
 
 export type CatalogReport = ReportSummary &
-  ({ kind: 'template'; module: string } | { kind: 'dashboard' });
+  ({ kind: 'template'; module: string } | { kind: 'dashboard' } | { kind: 'buq-rejections' });
 
 export type ReportGroup = ReportCategory & { reports: CatalogReport[] };
 export type TemplateReport = ReportSummary & { description?: string | null };

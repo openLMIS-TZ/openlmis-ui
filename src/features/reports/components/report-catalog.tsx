@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ChartColumnIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCanOpen } from '@/components/app-shell/nav-access';
 import { useOfflineFailure } from '@/components/app-shell/offline-notice';
 import { DataTableCard } from '@/components/data-table/data-table';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/table';
 import { reportCategoriesOptions } from '@/features/reference-data/api/queries';
 import { availableDashboardsOptions, templateReportsOptions } from '@/features/reports/api/queries';
+import { buqRejectionsReport } from '@/features/reports/lib/buq-rejections-report';
 import { groupReports } from '@/features/reports/lib/report-categories';
 import type { CatalogReport } from '@/features/reports/lib/types';
 import { isRefused } from '@/lib/http';
@@ -51,6 +53,7 @@ export function ReportCatalog({ userId, modules }: { userId: string; modules: re
     queries: modules.map((module) => templateReportsOptions(userId, module)),
   });
   const dashboards = useQuery(availableDashboardsOptions(userId));
+  const canOpen = useCanOpen();
   const sources = [
     { id: 'categories', label: t('reports.categories'), query: categories },
     ...templates.map((query, index) => ({
@@ -78,6 +81,9 @@ export function ReportCatalog({ userId, modules }: { userId: string; modules: re
     reports.push(
       ...(dashboards.data ?? []).map((report) => ({ ...report, kind: 'dashboard' as const })),
     );
+  }
+  if (canOpen('/reports/buq-rejections')) {
+    reports.push(buqRejectionsReport(t('buq-rejections.title'), categories.data));
   }
   const groups = groupReports(
     categories.isError ? [] : (categories.data ?? []),
@@ -209,6 +215,8 @@ function ReportLink({ report }: { report: CatalogReport }) {
       render={
         report.kind === 'dashboard' ? (
           <Link to="/reports/dashboards/$dashboardId" params={{ dashboardId: report.id }} />
+        ) : report.kind === 'buq-rejections' ? (
+          <Link to="/reports/buq-rejections" />
         ) : (
           <Link
             to="/reports/$module/$reportId/generate"

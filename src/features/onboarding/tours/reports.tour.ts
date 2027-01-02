@@ -1,4 +1,5 @@
 import type { Tour } from '@/features/onboarding/lib/types';
+import { ON_LIST, sortStep, viewSortStep } from '@/features/onboarding/tours/list-steps';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const reportsTour: Tour = {
@@ -45,4 +46,30 @@ const reportGenerateTour: Tour = {
   ],
 };
 
-export const reportsTours: readonly Tour[] = [reportsTour, reportGenerateTour];
+const buqRejectionsTour: Tour = {
+  id: 'buq-rejections',
+  routeIds: ['/(protected)/_protected/reports_/buq-rejections'],
+  steps: [
+    {
+      anchor: TOUR_ANCHORS.listFilters,
+      title: 'onboarding.admin-list.filters.title',
+      content: 'onboarding.admin-list.filters.content',
+    },
+    {
+      anchor: TOUR_ANCHORS.buqRejectionsExport,
+      title: 'onboarding.buq-rejections.export.title',
+      content: 'onboarding.buq-rejections.export.content',
+    },
+    viewSortStep,
+    sortStep,
+    {
+      ...ON_LIST,
+      column: 'buq-rejections.actions',
+      title: 'onboarding.buq-rejections.history.title',
+      content: 'onboarding.buq-rejections.history.content',
+      placement: 'inline-start',
+    },
+  ],
+};
+
+export const reportsTours: readonly Tour[] = [reportsTour, reportGenerateTour, buqRejectionsTour];
