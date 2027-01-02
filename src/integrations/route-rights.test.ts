@@ -942,6 +942,18 @@ it.each([
   ],
   ['/buq/create', [RIGHTS.createForecasting, RIGHTS.authorizeForecasting], RIGHTS.prepareBuq],
   [
+    '/buq/validate',
+    [
+      RIGHTS.prepareBuq,
+      RIGHTS.createForecasting,
+      RIGHTS.authorizeForecasting,
+      RIGHTS.approveBuq,
+      RIGHTS.mohApproval,
+      RIGHTS.poralgApproval,
+    ],
+    RIGHTS.manageBuq,
+  ],
+  [
     '/buq/view',
     [
       RIGHTS.prepareBuq,

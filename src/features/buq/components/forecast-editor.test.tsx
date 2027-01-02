@@ -529,3 +529,13 @@ it('sends one final approval when Approve is pressed twice at once', async () =>
   await waitFor(() => expect(finalApproveBuqForecast).toHaveBeenCalled());
   expect(finalApproveBuqForecast).toHaveBeenCalledTimes(1);
 });
+
+it('links to the analytics of the facility and period', async () => {
+  await renderEditor();
+  const link = screen.getByRole('link', { name: 'buq.forecast.validate' });
+  expect(link).toHaveAttribute(
+    'href',
+    'https://elmis.moh.go.tz/analytics/Facility?periodId=p1&facilityId=f1',
+  );
+  expect(link).toHaveAttribute('target', '_blank');
+});

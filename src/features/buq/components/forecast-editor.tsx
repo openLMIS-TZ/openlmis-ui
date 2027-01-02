@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form';
 import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
-import { Loader2Icon } from 'lucide-react';
+import { ExternalLinkIcon, Loader2Icon } from 'lucide-react';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -47,6 +47,7 @@ import { RejectDialog, rejectKey } from '@/features/buq/components/reject-dialog
 import { RejectionDialog } from '@/features/buq/components/rejection-dialog';
 import { usePeriodNames } from '@/features/buq/components/use-buq-periods';
 import { useForecastForm } from '@/features/buq/components/use-forecast-form';
+import { facilityAnalyticsUrl } from '@/features/buq/lib/analytics';
 import {
   type ForecastDraft,
   forecastBody,
@@ -532,6 +533,22 @@ export function ForecastForm({
           <span className="font-medium text-sm tabular-nums">
             {t('buq.forecast.total-cost', { total: money(totals.totalCost) })}
           </span>
+          <Button
+            nativeButton={false}
+            render={
+              <a
+                href={facilityAnalyticsUrl(forecast.facilityId, forecast.processingPeriodId)}
+                rel="noopener noreferrer"
+                target="_blank"
+              />
+            }
+            role="link"
+            size="lg"
+            variant="outline"
+          >
+            <ExternalLinkIcon data-icon="inline-start" />
+            {t('buq.forecast.validate')}
+          </Button>
           <Button
             disabled={pending}
             onClick={() => onOpenDialog('funding')}

@@ -62,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
           { titleKey: 'nav.buq.approve', to: '/buq/approve' },
           { titleKey: 'nav.buq.national-approvals', to: '/buq/national-approval' },
           { titleKey: 'nav.buq.view', to: '/buq/view' },
+          { titleKey: 'nav.buq.validate', to: '/buq/validate' },
         ],
       },
       {

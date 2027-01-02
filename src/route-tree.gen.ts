@@ -52,6 +52,7 @@ import { Route as protectedProtectedBuqApproveRouteImport } from './routes/(prot
 import { Route as protectedProtectedBuqCreateRouteImport } from './routes/(protected)/_protected.buq.create'
 import { Route as protectedProtectedBuqNationalApprovalRouteImport } from './routes/(protected)/_protected.buq.national-approval'
 import { Route as protectedProtectedBuqPrepareRouteImport } from './routes/(protected)/_protected.buq.prepare'
+import { Route as protectedProtectedBuqValidateRouteImport } from './routes/(protected)/_protected.buq.validate'
 import { Route as protectedProtectedBuqViewRouteImport } from './routes/(protected)/_protected.buq.view'
 import { Route as protectedProtectedCceInventoryRouteImport } from './routes/(protected)/_protected.cce.inventory'
 import { Route as protectedProtectedOrdersFulfillmentRouteImport } from './routes/(protected)/_protected.orders.fulfillment'
@@ -363,6 +364,12 @@ const protectedProtectedBuqPrepareRoute =
   protectedProtectedBuqPrepareRouteImport.update({
     id: '/buq/prepare',
     path: '/buq/prepare',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedBuqValidateRoute =
+  protectedProtectedBuqValidateRouteImport.update({
+    id: '/buq/validate',
+    path: '/buq/validate',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedBuqViewRoute =
@@ -781,6 +788,7 @@ export interface FileRoutesByFullPath {
   '/buq/create': typeof protectedProtectedBuqCreateRoute
   '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/buq/validate': typeof protectedProtectedBuqValidateRoute
   '/buq/view': typeof protectedProtectedBuqViewRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
@@ -884,6 +892,7 @@ export interface FileRoutesByTo {
   '/buq/create': typeof protectedProtectedBuqCreateRoute
   '/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/buq/validate': typeof protectedProtectedBuqValidateRoute
   '/buq/view': typeof protectedProtectedBuqViewRoute
   '/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
@@ -990,6 +999,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/buq/create': typeof protectedProtectedBuqCreateRoute
   '/(protected)/_protected/buq/national-approval': typeof protectedProtectedBuqNationalApprovalRoute
   '/(protected)/_protected/buq/prepare': typeof protectedProtectedBuqPrepareRoute
+  '/(protected)/_protected/buq/validate': typeof protectedProtectedBuqValidateRoute
   '/(protected)/_protected/buq/view': typeof protectedProtectedBuqViewRoute
   '/(protected)/_protected/cce/inventory': typeof protectedProtectedCceInventoryRoute
   '/(protected)/_protected/orders/fulfillment': typeof protectedProtectedOrdersFulfillmentRoute
@@ -1097,6 +1107,7 @@ export interface FileRouteTypes {
     | '/buq/create'
     | '/buq/national-approval'
     | '/buq/prepare'
+    | '/buq/validate'
     | '/buq/view'
     | '/cce/inventory'
     | '/orders/fulfillment'
@@ -1200,6 +1211,7 @@ export interface FileRouteTypes {
     | '/buq/create'
     | '/buq/national-approval'
     | '/buq/prepare'
+    | '/buq/validate'
     | '/buq/view'
     | '/cce/inventory'
     | '/orders/fulfillment'
@@ -1305,6 +1317,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/buq/create'
     | '/(protected)/_protected/buq/national-approval'
     | '/(protected)/_protected/buq/prepare'
+    | '/(protected)/_protected/buq/validate'
     | '/(protected)/_protected/buq/view'
     | '/(protected)/_protected/cce/inventory'
     | '/(protected)/_protected/orders/fulfillment'
@@ -1677,6 +1690,13 @@ declare module '@tanstack/react-router' {
       path: '/buq/prepare'
       fullPath: '/buq/prepare'
       preLoaderRoute: typeof protectedProtectedBuqPrepareRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/buq/validate': {
+      id: '/(protected)/_protected/buq/validate'
+      path: '/buq/validate'
+      fullPath: '/buq/validate'
+      preLoaderRoute: typeof protectedProtectedBuqValidateRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/buq/view': {
@@ -2213,6 +2233,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedBuqCreateRoute: typeof protectedProtectedBuqCreateRoute
   protectedProtectedBuqNationalApprovalRoute: typeof protectedProtectedBuqNationalApprovalRoute
   protectedProtectedBuqPrepareRoute: typeof protectedProtectedBuqPrepareRoute
+  protectedProtectedBuqValidateRoute: typeof protectedProtectedBuqValidateRoute
   protectedProtectedBuqViewRoute: typeof protectedProtectedBuqViewRoute
   protectedProtectedCceInventoryRoute: typeof protectedProtectedCceInventoryRoute
   protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
@@ -2334,6 +2355,7 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedBuqNationalApprovalRoute:
     protectedProtectedBuqNationalApprovalRoute,
   protectedProtectedBuqPrepareRoute: protectedProtectedBuqPrepareRoute,
+  protectedProtectedBuqValidateRoute: protectedProtectedBuqValidateRoute,
   protectedProtectedBuqViewRoute: protectedProtectedBuqViewRoute,
   protectedProtectedCceInventoryRoute: protectedProtectedCceInventoryRoute,
   protectedProtectedOrdersFulfillmentRoute:
