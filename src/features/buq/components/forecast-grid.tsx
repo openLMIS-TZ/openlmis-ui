@@ -39,6 +39,7 @@ type GridState = {
   disabled: boolean;
   readOnly: boolean;
   cards: boolean;
+  savedCosts: Record<string, number> | undefined;
 };
 
 type GridData = {
@@ -160,9 +161,9 @@ function LineCost({
   price: number;
   currency: CurrencySettings;
 }) {
-  const { form } = useGrid();
+  const { form, savedCosts } = useGrid();
   const line = useStore(form.store, (state) => state.values.lines[lineId]);
-  return formatMoney(lineCost(line, price), currency);
+  return formatMoney(savedCosts?.[lineId] ?? lineCost(line, price), currency);
 }
 
 function createColumns(t: TFunction, { products, currency }: GridData) {
@@ -174,6 +175,7 @@ function createColumns(t: TFunction, { products, currency }: GridData) {
     const model = lineOf(row);
     return model ? render(model.lineId, products[model.lineId]?.name ?? '') : null;
   };
+  const hasClasses = Object.values(products).some(({ buqClass }) => buqClass);
   return columnHelper.columns([
     columnHelper.display({
       id: 'code',
@@ -191,6 +193,16 @@ function createColumns(t: TFunction, { products, currency }: GridData) {
       ),
       meta: { label: t('buq.forecast.product'), className: 'min-w-56' },
     }),
+    ...(hasClasses
+      ? [
+          columnHelper.display({
+            id: 'class',
+            header: t('buq.forecast.class'),
+            cell: ({ row }) => product(row.original)?.buqClass ?? '',
+            meta: { label: t('buq.forecast.class'), className: 'w-24' },
+          }),
+        ]
+      : []),
     columnHelper.display({
       id: 'unit',
       header: t('buq.forecast.unit'),
@@ -280,6 +292,7 @@ export function ForecastGrid({
   isPageInvalid,
   search,
   onSearchChange,
+  empty: emptyRows,
   ...state
 }: GridState &
   GridData & {
@@ -288,6 +301,7 @@ export function ForecastGrid({
     isPageInvalid: (pageIndex: number) => boolean;
     search: ForecastSearch;
     onSearchChange: SearchChange<ForecastSearch>;
+    empty?: ReactNode;
   }) {
   const { t } = useTranslation();
   const { pageIndex, pageSize } = toPaginationState(search);
@@ -322,13 +336,15 @@ export function ForecastGrid({
   const footer = models.length > 0 && !isPastLastPage && (
     <DataTablePagination isPageInvalid={isPageInvalid} table={table} />
   );
-  const empty = !isPastLastPage && (
-    <DataTableEmpty
-      description={t('buq.forecast.empty-description')}
-      icon={<PackageOpenIcon />}
-      title={t('buq.forecast.empty-title')}
-    />
-  );
+  const empty =
+    !isPastLastPage &&
+    (emptyRows ?? (
+      <DataTableEmpty
+        description={t('buq.forecast.empty-description')}
+        icon={<PackageOpenIcon />}
+        title={t('buq.forecast.empty-title')}
+      />
+    ));
   return (
     <GridContext value={state}>
       {state.cards ? (

@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form';
 import { useIsMutating, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import type { ParseKeys } from 'i18next';
-import { Loader2Icon } from 'lucide-react';
+import { ExternalLinkIcon, Loader2Icon } from 'lucide-react';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -34,17 +34,20 @@ import {
   buqsForApprovalOptions,
   fetchFinalApprovalIds,
 } from '@/features/buq/api/queries';
+import { AddProductsDialog } from '@/features/buq/components/add-products-dialog';
 import { buqStatusBadge } from '@/features/buq/components/buq-status-badge';
 import {
   type ForecastDetails,
   ForecastDetailsList,
 } from '@/features/buq/components/forecast-details';
 import { ForecastGrid } from '@/features/buq/components/forecast-grid';
+import { ForecastNoMatches, ForecastToolbar } from '@/features/buq/components/forecast-toolbar';
 import { FundingDialog } from '@/features/buq/components/funding-dialog';
 import { RejectDialog, rejectKey } from '@/features/buq/components/reject-dialog';
 import { RejectionDialog } from '@/features/buq/components/rejection-dialog';
 import { usePeriodNames } from '@/features/buq/components/use-buq-periods';
 import { useForecastForm } from '@/features/buq/components/use-forecast-form';
+import { facilityAnalyticsUrl } from '@/features/buq/lib/analytics';
 import {
   type ForecastDraft,
   forecastBody,
@@ -70,6 +73,15 @@ import { regionOf } from '@/features/buq/lib/region';
 import type { ForecastSearch } from '@/features/buq/lib/search';
 import type { BuqForecast, NamedItem } from '@/features/buq/lib/types';
 import {
+  addedLineId,
+  BLANK_LINE,
+  buqCategories,
+  isAddedLine,
+  matchingModels,
+  savedCosts,
+  withAddedProducts,
+} from '@/features/buq/lib/tz-forecast';
+import {
   buqRemarksOptions,
   buqSourcesOfFundsOptions,
   currencySettingsOptions,
@@ -77,7 +89,7 @@ import {
   orderablesByIdsOptions,
   processingPeriodOptions,
 } from '@/features/reference-data/api/queries';
-import type { CurrencySettings } from '@/features/reference-data/lib/types';
+import type { CurrencySettings, Orderable } from '@/features/reference-data/lib/types';
 import { useCardLayout } from '@/hooks/use-card-view';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useSessionMutation } from '@/hooks/use-session-mutation';
@@ -90,6 +102,12 @@ import { type SearchChange, toPaginationState } from '@/lib/table-search';
 
 type WriteAction = Exclude<ForecastAction, 'reject'>;
 type SendAction = Exclude<WriteAction, 'save'>;
+
+const NO_PRODUCTS: readonly Orderable[] = [];
+const noop = () => {};
+
+const orderableIdsOf = (forecast: BuqForecast) =>
+  forecast.bottomUpQuantificationLineItems.map(({ orderableId }) => orderableId);
 
 type ForecastPageProps = {
   header: ReactNode;
@@ -166,12 +184,13 @@ export function ForecastEditor({
   mode,
   ...page
 }: ForecastPageProps & { forecastId: string; mode: ForecastMode }) {
-  const { data: forecast } = useSuspenseQuery(buqForecastOptions(forecastId));
-  const ids = useMemo(
-    () => forecast.bottomUpQuantificationLineItems.map(({ orderableId }) => orderableId),
-    [forecast],
-  );
-  const { data: orderables } = useSuspenseQuery(orderablesByIdsOptions(ids));
+  const queryClient = useQueryClient();
+  const [added, setAdded] = useState<readonly Orderable[]>(NO_PRODUCTS);
+  const { data: stored } = useSuspenseQuery(buqForecastOptions(forecastId));
+  const forecast = useMemo(() => withAddedProducts(stored, added), [stored, added]);
+  const ids = useMemo(() => orderableIdsOf(stored), [stored]);
+  const { data: storedOrderables } = useSuspenseQuery(orderablesByIdsOptions(ids));
+  const orderables = useMemo(() => [...storedOrderables, ...added], [storedOrderables, added]);
   const { data: facility } = useSuspenseQuery(facilityOptions(forecast.facilityId));
   const { data: remarks } = useSuspenseQuery(buqRemarksOptions());
   const { data: sources } = useSuspenseQuery(buqSourcesOfFundsOptions());
@@ -211,6 +230,15 @@ export function ForecastEditor({
       forecast={forecast}
       key={forecast.id}
       mode={mode}
+      onAddProducts={(picked) => setAdded((previous) => [...previous, ...picked])}
+      onSaved={(saved) => {
+        // The added products are already here, so the form does not reload to show them.
+        const known = new Set(orderables.map(({ id }) => id));
+        const savedIds = orderableIdsOf(saved);
+        if (savedIds.every((id) => known.has(id))) {
+          queryClient.setQueryData(orderablesByIdsOptions(savedIds).queryKey, orderables);
+        }
+      }}
       products={products}
       remarks={remarks}
       sources={sources}
@@ -232,6 +260,8 @@ export function ForecastForm({
   onOpenDialog,
   onCloseDialog,
   onDone,
+  onAddProducts = noop,
+  onSaved = noop,
 }: ForecastPageProps & {
   forecast: BuqForecast;
   products: Record<string, ProductInfo>;
@@ -240,6 +270,8 @@ export function ForecastForm({
   currency: CurrencySettings;
   mode: ForecastMode;
   details: ForecastDetails;
+  onAddProducts?: (products: Orderable[]) => void;
+  onSaved?: (saved: BuqForecast) => void;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -278,12 +310,25 @@ export function ForecastForm({
       ),
     [forecast, products],
   );
-  const totals = forecastTotals(values, prices);
+  const kept = useMemo(
+    () => (mode.kind === 'create' && !editable ? savedCosts(forecast) : undefined),
+    [mode.kind, editable, forecast],
+  );
+  const totals = forecastTotals(values, prices, kept);
+  const { query, category } = search;
+  const shownModels = useMemo(
+    () => matchingModels(models, products, { query, category }),
+    [models, products, query, category],
+  );
+  const categories = useMemo(() => buqCategories(products), [products]);
+  const heldIds = useMemo(() => orderableIdsOf(forecast), [forecast]);
   const changedIds = useMemo(
     () =>
       new Set(
         models
-          .filter(({ lineId }) => !sameLine(values.lines[lineId], baseline.lines[lineId]))
+          .filter(
+            ({ lineId }) => !sameLine(values.lines[lineId], baseline.lines[lineId] ?? BLANK_LINE),
+          )
           .map(({ lineId }) => lineId),
       ),
     [models, values.lines, baseline.lines],
@@ -305,11 +350,13 @@ export function ForecastForm({
   const fundingMissing = attempted && !!send && !fundingComplete(values.funding);
   const { pageSize } = toPaginationState(search);
   const isPageInvalid = (page: number) =>
-    models
+    shownModels
       .slice(page * pageSize, (page + 1) * pageSize)
       .some(({ lineId }) => isLineInvalid(lineId));
   const dirty =
-    changedIds.size > 0 || JSON.stringify(values.funding) !== JSON.stringify(baseline.funding);
+    changedIds.size > 0 ||
+    models.some(({ lineId }) => isAddedLine(lineId)) ||
+    JSON.stringify(values.funding) !== JSON.stringify(baseline.funding);
 
   const waitingIds = async () => {
     if (mode.kind === 'approve') {
@@ -349,6 +396,7 @@ export function ForecastForm({
     },
     onSuccess: async (saved, { action }) => {
       setConfirming(null);
+      onSaved(saved);
       queryClient.setQueryData(buqForecastOptions(saved.id).queryKey, saved);
       if (action !== 'save') return finish(action);
       toast.success(t(DONE.save.title), { description: t(DONE.save.description) });
@@ -388,7 +436,11 @@ export function ForecastForm({
     if (lineId) {
       const index = models.findIndex((model) => model.lineId === lineId);
       const page = Math.floor(index / pageSize);
-      onSearchChange({ page: page ? page + 1 : undefined }, true);
+      // The line may be outside the search or category in use.
+      onSearchChange(
+        { page: page ? page + 1 : undefined, query: undefined, category: undefined },
+        true,
+      );
       const line = values.lines[lineId];
       invalidTarget.current = `lines.${lineId}.${line ? invalidPart(line) : 'verified'}`;
     } else invalidTarget.current = FUNDING_TARGET;
@@ -417,6 +469,15 @@ export function ForecastForm({
     else if (!fundingComplete(values.funding)) showInvalid('buq.forecast.invalid-funding');
     else setConfirming(action);
   };
+  const addProducts = (picked: Orderable[]) => {
+    const lines = Object.fromEntries(picked.map(({ id }) => [addedLineId(id), BLANK_LINE]));
+    form.setFieldValue('lines', { ...values.lines, ...lines });
+    onAddProducts(picked);
+    onCloseDialog();
+    toast.success(t('buq.forecast.products-added-title'), {
+      description: t('buq.forecast.products-added', { count: picked.length }),
+    });
+  };
   const money = (value: number) => formatMoney(value, currency);
   const setFunding = (funding: ForecastDraft['funding']) => form.setFieldValue('funding', funding);
 
@@ -430,7 +491,21 @@ export function ForecastForm({
               {buqStatusBadge(t, forecast.status)}
             </div>
             <ForecastDetailsList details={details} />
+            <ForecastToolbar
+              categories={categories}
+              forecastId={forecast.id}
+              onAddProducts={editable ? () => onOpenDialog('add-products') : undefined}
+              onSearchChange={onSearchChange}
+              pending={pending}
+              search={search}
+            />
             <ForecastGrid
+              empty={
+                models.length > 0 && !shownModels.length ? (
+                  <ForecastNoMatches onSearchChange={onSearchChange} />
+                ) : undefined
+              }
+              savedCosts={kept}
               cards={cards}
               currency={currency}
               disabled={!editable || pending}
@@ -438,7 +513,7 @@ export function ForecastForm({
               form={form}
               isLineInvalid={isLineInvalid}
               isPageInvalid={isPageInvalid}
-              models={models}
+              models={shownModels}
               onSearchChange={onSearchChange}
               products={products}
               remarks={remarks}
@@ -458,6 +533,22 @@ export function ForecastForm({
           <span className="font-medium text-sm tabular-nums">
             {t('buq.forecast.total-cost', { total: money(totals.totalCost) })}
           </span>
+          <Button
+            nativeButton={false}
+            render={
+              <a
+                href={facilityAnalyticsUrl(forecast.facilityId, forecast.processingPeriodId)}
+                rel="noopener noreferrer"
+                target="_blank"
+              />
+            }
+            role="link"
+            size="lg"
+            variant="outline"
+          >
+            <ExternalLinkIcon data-icon="inline-start" />
+            {t('buq.forecast.validate')}
+          </Button>
           <Button
             disabled={pending}
             onClick={() => onOpenDialog('funding')}
@@ -507,6 +598,14 @@ export function ForecastForm({
           )}
         </div>
       </WorkspaceFooter>
+      {editable && (
+        <AddProductsDialog
+          heldIds={heldIds}
+          onClose={onCloseDialog}
+          onSave={addProducts}
+          open={search.dialog === 'add-products'}
+        />
+      )}
       <FundingDialog
         currency={currency}
         editable={editable && !pending}
