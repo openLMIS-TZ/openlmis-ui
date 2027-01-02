@@ -56,6 +56,17 @@ export function InformationFields({ form, locked, saved }: InformationFieldsProp
             />
           )}
         </form.AppField>
+        <form.AppField name="hfrCode">
+          {(field) => (
+            <field.TextField
+              autoComplete="off"
+              description={t('facilities.form.hfr-code-description')}
+              dir="ltr"
+              disabled={locked}
+              label={t('facilities.form.hfr-code')}
+            />
+          )}
+        </form.AppField>
         <LookupField label={t('facilities.form.type')} required>
           <TypeField current={saved?.type} form={form} />
         </LookupField>

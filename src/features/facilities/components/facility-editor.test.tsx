@@ -356,6 +356,7 @@ describe('FacilityEditor', () => {
 
       expect(await screen.findByRole('textbox', { name: 'facilities.form.name' })).toBeDisabled();
       expect(screen.getByRole('textbox', { name: 'facilities.form.code' })).toBeDisabled();
+      expect(screen.getByRole('textbox', { name: 'facilities.form.hfr-code' })).toBeDisabled();
       expect(screen.getByRole('textbox', { name: 'facilities.form.description' })).toBeDisabled();
       expect(screen.getByRole('switch', { name: 'facilities.form.active' })).toHaveAttribute(
         'aria-disabled',
