@@ -3,6 +3,8 @@ import { adminViewStep, searchStep } from '@/features/onboarding/tours/list-step
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const ADMIN_EDITORS = [
+  'buq-specializations_/new',
+  'buq-specializations_/$id',
   'facilities_/new',
   'facilities_/$id',
   'products_/$id/general',

@@ -19,6 +19,7 @@ import { Route as protectedProtectedOfflineEventsRouteImport } from './routes/(p
 import { Route as protectedProtectedProfileRouteImport } from './routes/(protected)/_protected.profile'
 import { Route as protectedProtectedReportsRouteImport } from './routes/(protected)/_protected.reports'
 import { Route as protectedProtectedSettingsRouteImport } from './routes/(protected)/_protected.settings'
+import { Route as protectedProtectedAdministrationBuqSpecializationsRouteImport } from './routes/(protected)/_protected.administration.buq-specializations'
 import { Route as protectedProtectedAdministrationDataExportRouteImport } from './routes/(protected)/_protected.administration.data-export'
 import { Route as protectedProtectedAdministrationDataImportRouteImport } from './routes/(protected)/_protected.administration.data-import'
 import { Route as protectedProtectedAdministrationEquipmentCatalogRouteImport } from './routes/(protected)/_protected.administration.equipment-catalog'
@@ -74,6 +75,8 @@ import { Route as protectedProtectedStockManagementReceiveRouteImport } from './
 import { Route as protectedProtectedStockManagementStockOnHandRouteImport } from './routes/(protected)/_protected.stock-management.stock-on-hand'
 import { Route as protectedProtectedStockManagementTransactionHistoryRouteImport } from './routes/(protected)/_protected.stock-management.transaction-history'
 import { Route as protectedProtectedStockManagementUnpackRouteImport } from './routes/(protected)/_protected.stock-management.unpack'
+import { Route as protectedProtectedAdministrationBuqSpecializationsIdRouteImport } from './routes/(protected)/_protected.administration.buq-specializations_.$id'
+import { Route as protectedProtectedAdministrationBuqSpecializationsNewRouteImport } from './routes/(protected)/_protected.administration.buq-specializations_.new'
 import { Route as protectedProtectedAdministrationFacilitiesIdRouteImport } from './routes/(protected)/_protected.administration.facilities_.$id'
 import { Route as protectedProtectedAdministrationFacilitiesNewRouteImport } from './routes/(protected)/_protected.administration.facilities_.new'
 import { Route as protectedProtectedAdministrationProductsIdRouteImport } from './routes/(protected)/_protected.administration.products_.$id'
@@ -163,6 +166,12 @@ const protectedProtectedSettingsRoute =
   protectedProtectedSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationBuqSpecializationsRoute =
+  protectedProtectedAdministrationBuqSpecializationsRouteImport.update({
+    id: '/administration/buq-specializations',
+    path: '/administration/buq-specializations',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedAdministrationDataExportRoute =
@@ -495,6 +504,18 @@ const protectedProtectedStockManagementUnpackRoute =
     path: '/stock-management/unpack',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
+const protectedProtectedAdministrationBuqSpecializationsIdRoute =
+  protectedProtectedAdministrationBuqSpecializationsIdRouteImport.update({
+    id: '/administration/buq-specializations_/$id',
+    path: '/administration/buq-specializations/$id',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationBuqSpecializationsNewRoute =
+  protectedProtectedAdministrationBuqSpecializationsNewRouteImport.update({
+    id: '/administration/buq-specializations_/new',
+    path: '/administration/buq-specializations/new',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
 const protectedProtectedAdministrationFacilitiesIdRoute =
   protectedProtectedAdministrationFacilitiesIdRouteImport.update({
     id: '/administration/facilities_/$id',
@@ -734,6 +755,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof protectedProtectedProfileRouteWithChildren
   '/reports': typeof protectedProtectedReportsRoute
   '/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/administration/buq-specializations': typeof protectedProtectedAdministrationBuqSpecializationsRoute
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -789,6 +811,8 @@ export interface FileRoutesByFullPath {
   '/stock-management/unpack': typeof protectedProtectedStockManagementUnpackRoute
   '/profile/': typeof protectedProtectedProfileIndexRoute
   '/settings/': typeof protectedProtectedSettingsIndexRoute
+  '/administration/buq-specializations/$id': typeof protectedProtectedAdministrationBuqSpecializationsIdRoute
+  '/administration/buq-specializations/new': typeof protectedProtectedAdministrationBuqSpecializationsNewRoute
   '/administration/facilities/$id': typeof protectedProtectedAdministrationFacilitiesIdRoute
   '/administration/facilities/new': typeof protectedProtectedAdministrationFacilitiesNewRoute
   '/administration/products/$id': typeof protectedProtectedAdministrationProductsIdRouteWithChildren
@@ -835,6 +859,7 @@ export interface FileRoutesByTo {
   '/home': typeof protectedProtectedHomeRoute
   '/offline-events': typeof protectedProtectedOfflineEventsRoute
   '/reports': typeof protectedProtectedReportsRoute
+  '/administration/buq-specializations': typeof protectedProtectedAdministrationBuqSpecializationsRoute
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -890,6 +915,8 @@ export interface FileRoutesByTo {
   '/stock-management/unpack': typeof protectedProtectedStockManagementUnpackRoute
   '/profile': typeof protectedProtectedProfileIndexRoute
   '/settings': typeof protectedProtectedSettingsIndexRoute
+  '/administration/buq-specializations/$id': typeof protectedProtectedAdministrationBuqSpecializationsIdRoute
+  '/administration/buq-specializations/new': typeof protectedProtectedAdministrationBuqSpecializationsNewRoute
   '/administration/facilities/$id': typeof protectedProtectedAdministrationFacilitiesIdRoute
   '/administration/facilities/new': typeof protectedProtectedAdministrationFacilitiesNewRoute
   '/administration/reasons/$id': typeof protectedProtectedAdministrationReasonsIdRoute
@@ -939,6 +966,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/profile': typeof protectedProtectedProfileRouteWithChildren
   '/(protected)/_protected/reports': typeof protectedProtectedReportsRoute
   '/(protected)/_protected/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/(protected)/_protected/administration/buq-specializations': typeof protectedProtectedAdministrationBuqSpecializationsRoute
   '/(protected)/_protected/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/(protected)/_protected/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/(protected)/_protected/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -994,6 +1022,8 @@ export interface FileRoutesById {
   '/(protected)/_protected/stock-management/unpack': typeof protectedProtectedStockManagementUnpackRoute
   '/(protected)/_protected/profile/': typeof protectedProtectedProfileIndexRoute
   '/(protected)/_protected/settings/': typeof protectedProtectedSettingsIndexRoute
+  '/(protected)/_protected/administration/buq-specializations_/$id': typeof protectedProtectedAdministrationBuqSpecializationsIdRoute
+  '/(protected)/_protected/administration/buq-specializations_/new': typeof protectedProtectedAdministrationBuqSpecializationsNewRoute
   '/(protected)/_protected/administration/facilities_/$id': typeof protectedProtectedAdministrationFacilitiesIdRoute
   '/(protected)/_protected/administration/facilities_/new': typeof protectedProtectedAdministrationFacilitiesNewRoute
   '/(protected)/_protected/administration/products_/$id': typeof protectedProtectedAdministrationProductsIdRouteWithChildren
@@ -1044,6 +1074,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reports'
     | '/settings'
+    | '/administration/buq-specializations'
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
@@ -1099,6 +1130,8 @@ export interface FileRouteTypes {
     | '/stock-management/unpack'
     | '/profile/'
     | '/settings/'
+    | '/administration/buq-specializations/$id'
+    | '/administration/buq-specializations/new'
     | '/administration/facilities/$id'
     | '/administration/facilities/new'
     | '/administration/products/$id'
@@ -1145,6 +1178,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/offline-events'
     | '/reports'
+    | '/administration/buq-specializations'
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
@@ -1200,6 +1234,8 @@ export interface FileRouteTypes {
     | '/stock-management/unpack'
     | '/profile'
     | '/settings'
+    | '/administration/buq-specializations/$id'
+    | '/administration/buq-specializations/new'
     | '/administration/facilities/$id'
     | '/administration/facilities/new'
     | '/administration/reasons/$id'
@@ -1248,6 +1284,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/profile'
     | '/(protected)/_protected/reports'
     | '/(protected)/_protected/settings'
+    | '/(protected)/_protected/administration/buq-specializations'
     | '/(protected)/_protected/administration/data-export'
     | '/(protected)/_protected/administration/data-import'
     | '/(protected)/_protected/administration/equipment-catalog'
@@ -1303,6 +1340,8 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/stock-management/unpack'
     | '/(protected)/_protected/profile/'
     | '/(protected)/_protected/settings/'
+    | '/(protected)/_protected/administration/buq-specializations_/$id'
+    | '/(protected)/_protected/administration/buq-specializations_/new'
     | '/(protected)/_protected/administration/facilities_/$id'
     | '/(protected)/_protected/administration/facilities_/new'
     | '/(protected)/_protected/administration/products_/$id'
@@ -1420,6 +1459,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof protectedProtectedSettingsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/buq-specializations': {
+      id: '/(protected)/_protected/administration/buq-specializations'
+      path: '/administration/buq-specializations'
+      fullPath: '/administration/buq-specializations'
+      preLoaderRoute: typeof protectedProtectedAdministrationBuqSpecializationsRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/administration/data-export': {
@@ -1807,6 +1853,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedProtectedStockManagementUnpackRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
+    '/(protected)/_protected/administration/buq-specializations_/$id': {
+      id: '/(protected)/_protected/administration/buq-specializations_/$id'
+      path: '/administration/buq-specializations/$id'
+      fullPath: '/administration/buq-specializations/$id'
+      preLoaderRoute: typeof protectedProtectedAdministrationBuqSpecializationsIdRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/buq-specializations_/new': {
+      id: '/(protected)/_protected/administration/buq-specializations_/new'
+      path: '/administration/buq-specializations/new'
+      fullPath: '/administration/buq-specializations/new'
+      preLoaderRoute: typeof protectedProtectedAdministrationBuqSpecializationsNewRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
     '/(protected)/_protected/administration/facilities_/$id': {
       id: '/(protected)/_protected/administration/facilities_/$id'
       path: '/administration/facilities/$id'
@@ -2140,6 +2200,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedProfileRoute: typeof protectedProtectedProfileRouteWithChildren
   protectedProtectedReportsRoute: typeof protectedProtectedReportsRoute
   protectedProtectedSettingsRoute: typeof protectedProtectedSettingsRouteWithChildren
+  protectedProtectedAdministrationBuqSpecializationsRoute: typeof protectedProtectedAdministrationBuqSpecializationsRoute
   protectedProtectedAdministrationDataExportRoute: typeof protectedProtectedAdministrationDataExportRoute
   protectedProtectedAdministrationDataImportRoute: typeof protectedProtectedAdministrationDataImportRoute
   protectedProtectedAdministrationEquipmentCatalogRoute: typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -2189,6 +2250,8 @@ interface protectedProtectedRouteChildren {
   protectedProtectedStockManagementStockOnHandRoute: typeof protectedProtectedStockManagementStockOnHandRoute
   protectedProtectedStockManagementTransactionHistoryRoute: typeof protectedProtectedStockManagementTransactionHistoryRoute
   protectedProtectedStockManagementUnpackRoute: typeof protectedProtectedStockManagementUnpackRoute
+  protectedProtectedAdministrationBuqSpecializationsIdRoute: typeof protectedProtectedAdministrationBuqSpecializationsIdRoute
+  protectedProtectedAdministrationBuqSpecializationsNewRoute: typeof protectedProtectedAdministrationBuqSpecializationsNewRoute
   protectedProtectedAdministrationFacilitiesIdRoute: typeof protectedProtectedAdministrationFacilitiesIdRoute
   protectedProtectedAdministrationFacilitiesNewRoute: typeof protectedProtectedAdministrationFacilitiesNewRoute
   protectedProtectedAdministrationProductsIdRoute: typeof protectedProtectedAdministrationProductsIdRouteWithChildren
@@ -2229,6 +2292,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedProfileRoute: protectedProtectedProfileRouteWithChildren,
   protectedProtectedReportsRoute: protectedProtectedReportsRoute,
   protectedProtectedSettingsRoute: protectedProtectedSettingsRouteWithChildren,
+  protectedProtectedAdministrationBuqSpecializationsRoute:
+    protectedProtectedAdministrationBuqSpecializationsRoute,
   protectedProtectedAdministrationDataExportRoute:
     protectedProtectedAdministrationDataExportRoute,
   protectedProtectedAdministrationDataImportRoute:
@@ -2322,6 +2387,10 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
     protectedProtectedStockManagementTransactionHistoryRoute,
   protectedProtectedStockManagementUnpackRoute:
     protectedProtectedStockManagementUnpackRoute,
+  protectedProtectedAdministrationBuqSpecializationsIdRoute:
+    protectedProtectedAdministrationBuqSpecializationsIdRoute,
+  protectedProtectedAdministrationBuqSpecializationsNewRoute:
+    protectedProtectedAdministrationBuqSpecializationsNewRoute,
   protectedProtectedAdministrationFacilitiesIdRoute:
     protectedProtectedAdministrationFacilitiesIdRoute,
   protectedProtectedAdministrationFacilitiesNewRoute:
