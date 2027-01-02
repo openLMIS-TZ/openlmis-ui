@@ -279,10 +279,10 @@ it('shows the totals of every listed report and each cost under its own group', 
   renderNational({ zone: 'mz', period: 'p17' });
 
   const summary = await screen.findByRole('region', { name: 'buq.national.summary' });
-  expect(within(summary).getByText('$120.00')).toBeInTheDocument();
-  expect(within(summary).getByText('$7.00')).toBeInTheDocument();
-  expect(within(summary).getByText('$61.00')).toBeInTheDocument();
-  expect(screen.getAllByText('$10.00')).toHaveLength(10);
+  expect(within(summary).getByText('120.00 USD')).toBeInTheDocument();
+  expect(within(summary).getByText('7.00 USD')).toBeInTheDocument();
+  expect(within(summary).getByText('61.00 USD')).toBeInTheDocument();
+  expect(screen.getAllByText('10.00 USD')).toHaveLength(10);
 });
 
 it('drops the approved reports from the list and moves focus to it', async () => {
