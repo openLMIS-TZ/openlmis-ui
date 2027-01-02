@@ -7,7 +7,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { CalendarRangeIcon, InfoIcon } from 'lucide-react';
+import { CalendarRangeIcon, InfoIcon, Trash2Icon } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,6 +18,7 @@ import {
   dataTableFeatures,
 } from '@/components/data-table/data-table';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
+import { RowActions } from '@/components/display/card-actions';
 import { DialogTable, DialogTableSkeleton } from '@/components/display/dialog-table';
 import { formatDateValue } from '@/components/form/date-value';
 import { FlagBadge } from '@/components/shared/flag-badge';
@@ -36,7 +37,11 @@ import { fromPaginationState, type SearchChange, toPaginationState } from '@/lib
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProcessingPeriod>();
 
-function createColumns(t: TFunction, language: string) {
+function createColumns(
+  t: TFunction,
+  language: string,
+  onDelete: (period: ProcessingPeriod) => void,
+) {
   return columnHelper.columns([
     columnHelper.accessor('name', {
       header: ({ column }) => (
@@ -113,6 +118,29 @@ function createColumns(t: TFunction, language: string) {
       ),
       meta: { label: t('processing-schedules.periods.report-only') },
     }),
+    columnHelper.display({
+      id: 'actions',
+      header: () => (
+        <DataTableHeaderLabel>{t('processing-schedules.actions')}</DataTableHeaderLabel>
+      ),
+      cell: ({ row }) => (
+        <RowActions
+          actions={[
+            {
+              id: 'delete',
+              icon: <Trash2Icon />,
+              label: t('processing-schedules.periods.delete-period', {
+                period: row.original.name,
+              }),
+              destructive: true,
+              onSelect: () => onDelete(row.original),
+            },
+          ]}
+          label={t('processing-schedules.periods.actions-for', { period: row.original.name })}
+        />
+      ),
+      meta: { className: 'w-20' },
+    }),
   ]);
 }
 
@@ -122,6 +150,7 @@ type PeriodsTableProps = {
   scheduleCode: string;
   search: SchedulesSearch;
   onSearchChange: SearchChange<SchedulesSearch>;
+  onDelete: (period: ProcessingPeriod) => void;
 };
 
 const NO_PERIODS: ProcessingPeriod[] = [];
@@ -135,12 +164,16 @@ function usePeriodsTable({
   rowCount,
   search,
   onSearchChange,
+  onDelete,
 }: Omit<PeriodsTableProps, 'cards' | 'scheduleId' | 'scheduleCode'> & {
   data: ProcessingPeriod[];
   rowCount: number;
 }) {
   const { t, i18n } = useTranslation();
-  const columns = useMemo(() => createColumns(t, i18n.language), [t, i18n.language]);
+  const columns = useMemo(
+    () => createColumns(t, i18n.language, onDelete),
+    [t, i18n.language, onDelete],
+  );
   const pagination = useMemo(
     () => toPaginationState({ page: search.periodsPage, size: PERIODS_PAGE_SIZE }),
     [search.periodsPage],
@@ -186,6 +219,7 @@ export function PeriodsTableSkeleton({
     rowCount: 0,
     search,
     onSearchChange: noop,
+    onDelete: noop,
   });
   return (
     <DialogTableSkeleton
@@ -207,6 +241,7 @@ export function PeriodsTable({
   scheduleCode,
   search,
   onSearchChange,
+  onDelete,
 }: PeriodsTableProps) {
   const { t } = useTranslation();
   const deferredSearch = useDeferredValue(search);
@@ -216,6 +251,7 @@ export function PeriodsTable({
     rowCount: data.totalElements,
     search: deferredSearch,
     onSearchChange,
+    onDelete,
   });
   const isPastLastPage = data.content.length === 0 && data.totalElements > 0;
 

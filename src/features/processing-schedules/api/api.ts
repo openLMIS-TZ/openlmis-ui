@@ -50,3 +50,15 @@ export async function createProcessingPeriod(
   const { data } = await client.post<ProcessingPeriod>('/processingPeriods', body);
   return data;
 }
+
+/** Takes any start date; the plain create refuses one that does not follow the last period. */
+export async function createProcessingPeriodFromAnyDate(
+  body: ProcessingPeriodBody,
+): Promise<ProcessingPeriod> {
+  const { data } = await client.post<ProcessingPeriod>('/tzProcessingPeriods/create', body);
+  return data;
+}
+
+export async function deleteProcessingPeriod(id: string) {
+  await client.delete(`/tzProcessingPeriods/${id}`);
+}

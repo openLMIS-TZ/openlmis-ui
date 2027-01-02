@@ -5,6 +5,7 @@ import type {
   ProcessingPeriodBody,
 } from '@/features/processing-schedules/lib/types';
 import type { ProcessingSchedule } from '@/features/reference-data/lib/types';
+import { serverMessage } from '@/lib/api-error';
 import { dateValue } from '@/lib/date-value';
 
 export function isReportOnly(extraData?: Record<string, unknown> | null) {
@@ -36,6 +37,7 @@ export const periodFormSchema = z
       'processing-schedules.period-form.end-invalid',
     ),
     reportOnly: z.boolean(),
+    chooseStart: z.boolean(),
   })
   .refine(
     ({ startDate, endDate }) =>
@@ -52,6 +54,7 @@ export function toPeriodFormValues(latest?: ProcessingPeriod): PeriodFormValues 
     startDate: latest ? nextStartDate(latest.endDate) : '',
     endDate: '',
     reportOnly: false,
+    chooseStart: false,
   };
 }
 
@@ -68,6 +71,18 @@ export function toPeriodBody(
     endDate: values.endDate,
     ...(values.reportOnly && { extraData: { reportOnly: true } }),
   };
+}
+
+/** The period the next one follows: a chosen start date can add one before it. */
+export function latestPeriod(periods: readonly (ProcessingPeriod | undefined)[]) {
+  return periods.reduce((latest, period) =>
+    !latest || (period && period.startDate > latest.startDate) ? period : latest,
+  );
+}
+
+/** The server sends no message key for this refusal, only text. */
+export function isPeriodInUse(error: unknown) {
+  return serverMessage(error)?.includes('already used in requisitions') ?? false;
 }
 
 export function landingPage({ total, size }: { total: number; size: number }) {
