@@ -59,6 +59,11 @@ it.each([
   ],
   [`requisitions/orderCreate/${ID},${OTHER}`, `/v2/requisitions/create-orders/${ID}%2C${OTHER}`],
   [`reports/list/stockmanagement/${ID}/options`, `/v2/reports/stockmanagement/${ID}/generate`],
+  ['buq/rejection-report', '/v2/reports/buq-rejections'],
+  [
+    `reports/list/buq-rejection?regionId=${ID}&correctiveActionStatus=RESOLVED&latestOnly=true&page=0`,
+    `/v2/reports/buq-rejections?region=${ID}&action=RESOLVED&latest=true`,
+  ],
   ['synchronizationErrors?page=0&size=10', '/v2/offline-events?tab=errors'],
 ])('keeps what an old bookmark points at: %s', (link, href) => {
   expect(hrefFor(`!/${link}`)).toBe(href);

@@ -59,6 +59,7 @@ import { Route as protectedProtectedOrdersViewRouteImport } from './routes/(prot
 import { Route as protectedProtectedProfileIndexRouteImport } from './routes/(protected)/_protected.profile.index'
 import { Route as protectedProtectedProfileNotificationsRouteImport } from './routes/(protected)/_protected.profile.notifications'
 import { Route as protectedProtectedProfileRolesRouteImport } from './routes/(protected)/_protected.profile.roles'
+import { Route as protectedProtectedReportsBuqRejectionsRouteImport } from './routes/(protected)/_protected.reports_.buq-rejections'
 import { Route as protectedProtectedRequisitionsApproveRouteImport } from './routes/(protected)/_protected.requisitions.approve'
 import { Route as protectedProtectedRequisitionsConvertRouteImport } from './routes/(protected)/_protected.requisitions.convert'
 import { Route as protectedProtectedRequisitionsCreateOrdersRouteImport } from './routes/(protected)/_protected.requisitions.create-orders'
@@ -404,6 +405,12 @@ const protectedProtectedProfileRolesRoute =
     id: '/roles',
     path: '/roles',
     getParentRoute: () => protectedProtectedProfileRoute,
+  } as any)
+const protectedProtectedReportsBuqRejectionsRoute =
+  protectedProtectedReportsBuqRejectionsRouteImport.update({
+    id: '/reports_/buq-rejections',
+    path: '/reports/buq-rejections',
+    getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedRequisitionsApproveRoute =
   protectedProtectedRequisitionsApproveRouteImport.update({
@@ -773,6 +780,7 @@ export interface FileRoutesByFullPath {
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
+  '/reports/buq-rejections': typeof protectedProtectedReportsBuqRejectionsRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
   '/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
@@ -874,6 +882,7 @@ export interface FileRoutesByTo {
   '/orders/view': typeof protectedProtectedOrdersViewRoute
   '/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/profile/roles': typeof protectedProtectedProfileRolesRoute
+  '/reports/buq-rejections': typeof protectedProtectedReportsBuqRejectionsRoute
   '/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
   '/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
@@ -978,6 +987,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/orders/view': typeof protectedProtectedOrdersViewRoute
   '/(protected)/_protected/profile/notifications': typeof protectedProtectedProfileNotificationsRoute
   '/(protected)/_protected/profile/roles': typeof protectedProtectedProfileRolesRoute
+  '/(protected)/_protected/reports_/buq-rejections': typeof protectedProtectedReportsBuqRejectionsRoute
   '/(protected)/_protected/requisitions/approve': typeof protectedProtectedRequisitionsApproveRoute
   '/(protected)/_protected/requisitions/convert': typeof protectedProtectedRequisitionsConvertRoute
   '/(protected)/_protected/requisitions/create-orders': typeof protectedProtectedRequisitionsCreateOrdersRoute
@@ -1083,6 +1093,7 @@ export interface FileRouteTypes {
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
+    | '/reports/buq-rejections'
     | '/requisitions/approve'
     | '/requisitions/convert'
     | '/requisitions/create-orders'
@@ -1184,6 +1195,7 @@ export interface FileRouteTypes {
     | '/orders/view'
     | '/profile/notifications'
     | '/profile/roles'
+    | '/reports/buq-rejections'
     | '/requisitions/approve'
     | '/requisitions/convert'
     | '/requisitions/create-orders'
@@ -1287,6 +1299,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/orders/view'
     | '/(protected)/_protected/profile/notifications'
     | '/(protected)/_protected/profile/roles'
+    | '/(protected)/_protected/reports_/buq-rejections'
     | '/(protected)/_protected/requisitions/approve'
     | '/(protected)/_protected/requisitions/convert'
     | '/(protected)/_protected/requisitions/create-orders'
@@ -1701,6 +1714,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/profile/roles'
       preLoaderRoute: typeof protectedProtectedProfileRolesRouteImport
       parentRoute: typeof protectedProtectedProfileRoute
+    }
+    '/(protected)/_protected/reports_/buq-rejections': {
+      id: '/(protected)/_protected/reports_/buq-rejections'
+      path: '/reports/buq-rejections'
+      fullPath: '/reports/buq-rejections'
+      preLoaderRoute: typeof protectedProtectedReportsBuqRejectionsRouteImport
+      parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/requisitions/approve': {
       id: '/(protected)/_protected/requisitions/approve'
@@ -2177,6 +2197,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedOrdersFulfillmentRoute: typeof protectedProtectedOrdersFulfillmentRoute
   protectedProtectedOrdersProofOfDeliveryRoute: typeof protectedProtectedOrdersProofOfDeliveryRoute
   protectedProtectedOrdersViewRoute: typeof protectedProtectedOrdersViewRoute
+  protectedProtectedReportsBuqRejectionsRoute: typeof protectedProtectedReportsBuqRejectionsRoute
   protectedProtectedRequisitionsApproveRoute: typeof protectedProtectedRequisitionsApproveRoute
   protectedProtectedRequisitionsConvertRoute: typeof protectedProtectedRequisitionsConvertRoute
   protectedProtectedRequisitionsCreateOrdersRoute: typeof protectedProtectedRequisitionsCreateOrdersRoute
@@ -2298,6 +2319,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedOrdersProofOfDeliveryRoute:
     protectedProtectedOrdersProofOfDeliveryRoute,
   protectedProtectedOrdersViewRoute: protectedProtectedOrdersViewRoute,
+  protectedProtectedReportsBuqRejectionsRoute:
+    protectedProtectedReportsBuqRejectionsRoute,
   protectedProtectedRequisitionsApproveRoute:
     protectedProtectedRequisitionsApproveRoute,
   protectedProtectedRequisitionsConvertRoute:

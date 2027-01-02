@@ -108,6 +108,7 @@ export const TOUR_ANCHORS = {
   ccePicker: 'cce-picker',
   cceExport: 'cce-export',
   cceAdd: 'cce-add',
+  buqRejectionsExport: 'buq-rejections-export',
   reportsCatalog: 'reports-catalog',
   reportsCategory: 'reports-category',
   reportsLink: 'reports-link',

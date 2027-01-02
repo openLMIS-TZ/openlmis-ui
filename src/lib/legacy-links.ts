@@ -144,6 +144,24 @@ function selection(query: URLSearchParams) {
   } as const;
 }
 
+function rejectionFilters(query: URLSearchParams) {
+  const value = (name: string) => query.get(name) ?? undefined;
+  return {
+    period: value('processingPeriodId'),
+    region: value('regionId'),
+    district: value('districtId'),
+    facility: value('facilityId'),
+    reason: value('rejectionReasonId'),
+    stage: (['AUTHORIZED', 'IN_APPROVAL', 'APPROVED'] as const).find(
+      (stage) => stage === query.get('rejectedFromStatus'),
+    ),
+    action: (['PENDING_CORRECTION', 'RESUBMITTED', 'RESOLVED', 'REJECTED_AGAIN'] as const).find(
+      (action) => action === query.get('correctiveActionStatus'),
+    ),
+    latest: query.get('latestOnly') === 'true' || undefined,
+  };
+}
+
 /** The new page for an old `#!/...` link: the same record, else the closest screen above it. */
 export function legacyLinkTarget(hash: string): LinkProps | undefined {
   const link = hash.replace(/^#/, '');
@@ -161,6 +179,8 @@ export function legacyLinkTarget(hash: string): LinkProps | undefined {
         program: query.get('program') ?? undefined,
       },
     });
+  if (path === '/reports/list/buq-rejection' || path === '/buq/rejection-report')
+    return linkOptions({ to: '/reports/buq-rejections', search: rejectionFilters(query) });
   const ids = query.get('ids') ?? '';
   if (path === '/requisitions/batchApproval' && BATCH.test(ids))
     return linkOptions({ to: '/requisitions/approve/batch', search: { ids } });
