@@ -21,3 +21,8 @@ export async function updateFacility(id: string, body: FacilityBody) {
   const { data } = await client.put<Facility>(`/facilities/${id}`, body);
   return data;
 }
+
+/** Takes effect at once; saving a facility without programs leaves its programs as they were. */
+export async function removeFacilityProgram(id: string, programId: string) {
+  await client.delete(`/tzProcessingPeriods/${programId}/${id}/supportedPrograms`);
+}

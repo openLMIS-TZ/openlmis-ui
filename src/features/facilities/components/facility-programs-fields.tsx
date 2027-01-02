@@ -29,16 +29,25 @@ import {
 } from '@/components/ui/table';
 import { AddProgramDialog } from '@/features/facilities/components/add-facility-program-dialog';
 import type { FacilityForm } from '@/features/facilities/components/facility-editor';
+import { RemoveFacilityProgramDialog } from '@/features/facilities/components/remove-facility-program-dialog';
 import type { FacilityFormValues } from '@/features/facilities/lib/facility-form';
 import { programName } from '@/features/reference-data/lib/programs';
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
-export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boolean }) {
+type ProgramsFieldsProps = {
+  form: FacilityForm;
+  cards: boolean;
+  facility: string;
+  removeProgram?: ((programId: string) => Promise<void>) | undefined;
+};
+
+export function ProgramsFields({ form, cards, facility, removeProgram }: ProgramsFieldsProps) {
   const { t } = useTranslation();
   const rows = useStore(form.store, (state) => state.values.programs);
   const table = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<FacilityFormValues['programs'][number]>();
 
   const removeRow = (index: number) => {
     form.removeFieldValue('programs', index);
@@ -49,6 +58,9 @@ export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boo
       (next ?? addButton.current)?.focus();
     });
   };
+
+  const askOrRemove = (row: FacilityFormValues['programs'][number], index: number) =>
+    row.saved ? setRemoving(row) : removeRow(index);
 
   const rowFields = (row: FacilityFormValues['programs'][number], index: number) => {
     const name = programName(row);
@@ -84,7 +96,7 @@ export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boo
         </form.AppField>
       ),
       remove:
-        !row.saved &&
+        (!row.saved || removeProgram) &&
         (cards ? (
           <CardActions
             label={t('card-actions.actions-for', { name })}
@@ -95,7 +107,7 @@ export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boo
                 label: t('facilities.form.remove-program', { program: name }),
                 destructive: true,
                 data: { 'data-remove-program': true },
-                onSelect: () => removeRow(index),
+                onSelect: () => askOrRemove(row, index),
               },
             ]}
           />
@@ -103,7 +115,7 @@ export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boo
           <Button
             aria-label={t('facilities.form.remove-program', { program: name })}
             data-remove-program
-            onClick={() => removeRow(index)}
+            onClick={() => askOrRemove(row, index)}
             size="icon-sm"
             variant="destructive"
           >
@@ -145,6 +157,19 @@ export function ProgramsFields({ form, cards }: { form: FacilityForm; cards: boo
         open={adding}
         rows={rows}
       />
+      {removeProgram && (
+        <RemoveFacilityProgramDialog
+          afterRemove={addButton}
+          facility={facility}
+          onClose={() => setRemoving(undefined)}
+          onRemoved={(programId) => {
+            const index = form.state.values.programs.findIndex(({ id }) => id === programId);
+            if (index >= 0) form.removeFieldValue('programs', index);
+          }}
+          program={removing}
+          remove={removeProgram}
+        />
+      )}
       <div data-tour={TOUR_ANCHORS.listTable} ref={table}>
         {cards ? (
           <CardList empty={rows.length === 0 && empty}>

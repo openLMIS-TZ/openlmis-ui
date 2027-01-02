@@ -17,7 +17,7 @@ import {
 import { Workspace, WorkspaceContent } from '@/components/workspace/workspace';
 import { requireRouteRights } from '@/features/auth/lib/access';
 import { RIGHTS } from '@/features/auth/lib/rights';
-import { updateFacility } from '@/features/facilities/api/api';
+import { removeFacilityProgram, updateFacility } from '@/features/facilities/api/api';
 import {
   FacilityEditor,
   FacilityEditorSkeleton,
@@ -28,6 +28,7 @@ import {
   facilityEditorSearchSchema,
   toFacilityBody,
   toFacilityFormValues,
+  withoutProgram,
 } from '@/features/facilities/lib/facility-form';
 import { facilityOptions } from '@/features/reference-data/api/queries';
 import { isNotFound } from '@/lib/http';
@@ -90,6 +91,17 @@ function EditFacilityPage() {
           state: (previous) => previous,
         })
       }
+      removeProgram={async (programId) => {
+        await removeFacilityProgram(facility.id, programId);
+        queryClient.setQueryData(
+          facilityOptions(id).queryKey,
+          (current) => current && withoutProgram(current, programId),
+        );
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.facilities.all,
+          refetchType: 'none',
+        });
+      }}
       save={(values) => updateFacility(facility.id, toFacilityBody(values, facility))}
       saved={facility}
       submitLabel={t('facilities.form.save')}

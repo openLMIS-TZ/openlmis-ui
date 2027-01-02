@@ -69,10 +69,12 @@ function Editor({
   initialValues = EMPTY_FACILITY_FORM,
   save,
   saved,
+  removeProgram,
 }: {
   initialValues?: FacilityFormValues;
   save: (values: FacilityFormValues) => Promise<Facility>;
   saved?: Facility;
+  removeProgram?: (programId: string) => Promise<void>;
 }) {
   const [tab, setTab] = useState<FacilityTab>('information');
   return (
@@ -84,6 +86,7 @@ function Editor({
       onCancel={vi.fn()}
       onSaved={vi.fn()}
       onTabChange={setTab}
+      removeProgram={removeProgram}
       save={save}
       submitLabel="Create"
       tab={tab}
@@ -337,9 +340,14 @@ describe('FacilityEditor', () => {
       ],
     };
 
-    const renderEdit = (saved: Facility) =>
+    const renderEdit = (saved: Facility, removeProgram?: (id: string) => Promise<void>) =>
       renderPage(
-        <Editor initialValues={toFacilityFormValues(saved)} save={vi.fn()} saved={saved} />,
+        <Editor
+          initialValues={toFacilityFormValues(saved)}
+          removeProgram={removeProgram}
+          save={vi.fn()}
+          saved={saved}
+        />,
         { queryClient: seededClient() },
       );
 
@@ -380,14 +388,58 @@ describe('FacilityEditor', () => {
       ).toBeNull();
     });
 
-    it('never offers to remove a program the facility already supports', async () => {
+    const openRemoval = async (removeProgram: (id: string) => Promise<void>) => {
       const user = userEvent.setup();
-      renderEdit(facility);
-
+      renderEdit(facility, removeProgram);
       await user.click(await screen.findByRole('tab', { name: /programs/i }));
+      await user.click(screen.getByRole('button', { name: 'facilities.form.remove-program' }));
+      const dialog = await screen.findByRole('alertdialog');
+      return { user, dialog };
+    };
+    const confirm = { name: 'facilities.form.remove-program-confirm' };
 
+    it('asks before it removes a program the facility already supports', async () => {
+      const removeProgram = vi.fn(async () => {});
+      const { user, dialog } = await openRemoval(removeProgram);
+      expect(removeProgram).not.toHaveBeenCalled();
+
+      await user.click(within(dialog).getByRole('button', confirm));
+
+      await waitFor(() => expect(screen.queryByText('Family Planning')).toBeNull());
+      expect(removeProgram).toHaveBeenCalledWith('p1', expect.anything());
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    });
+
+    it('keeps the program when the removal is cancelled', async () => {
+      const removeProgram = vi.fn(async () => {});
+      const { user, dialog } = await openRemoval(removeProgram);
+
+      await user.click(within(dialog).getByRole('button', { name: 'dialog.cancel' }));
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(screen.getByText('Family Planning')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'facilities.form.remove-program' })).toBeNull();
+      expect(removeProgram).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['requisitions', 'facilities.form.remove-program-in-use'],
+      ['BUQ forms', 'facilities.form.remove-program-in-use-buq'],
+    ])('says why a program with %s stays', async (used, reason) => {
+      const { user, dialog } = await openRemoval(async () => {
+        throw new AxiosError('Server Error', '500', undefined, undefined, {
+          status: 500,
+          statusText: 'Internal Server Error',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { message: `This program supported is already used in ${used} : p1` },
+        });
+      });
+
+      await user.click(within(dialog).getByRole('button', confirm));
+
+      expect(await within(dialog).findByText(reason)).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', confirm)).toBeNull();
+      expect(screen.getByText('Family Planning')).toBeInTheDocument();
     });
   });
 });
