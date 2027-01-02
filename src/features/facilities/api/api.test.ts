@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFacility, fetchFacilitiesPage, updateFacility } from '@/features/facilities/api/api';
+import {
+  createFacility,
+  fetchFacilitiesPage,
+  removeFacilityProgram,
+  updateFacility,
+} from '@/features/facilities/api/api';
 import type { FacilityBody } from '@/features/facilities/lib/types';
 import { client } from '@/integrations/axios';
 
 vi.mock('@/integrations/axios', () => ({
-  client: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
+  client: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
 const post = vi.mocked(client.post);
@@ -77,5 +82,12 @@ describe('updateFacility', () => {
 
     await updateFacility('f1', body);
     expect(put).toHaveBeenCalledWith('/facilities/f1', body);
+  });
+});
+
+describe('removeFacilityProgram', () => {
+  it('deletes the link between the program and the facility', async () => {
+    await removeFacilityProgram('f1', 'p1');
+    expect(client.delete).toHaveBeenCalledWith('/tzProcessingPeriods/p1/f1/supportedPrograms');
   });
 });

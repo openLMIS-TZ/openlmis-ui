@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { FacilityBody } from '@/features/facilities/lib/types';
 import { programName } from '@/features/reference-data/lib/programs';
 import type { Facility, Program } from '@/features/reference-data/lib/types';
+import { serverMessage } from '@/lib/api-error';
 import { dateValue } from '@/lib/date-value';
 
 const errorKey = (key: ParseKeys) => key;
@@ -182,6 +183,23 @@ export const FACILITY_FIELD_ERRORS = {
     key: 'facilities.form.code-taken',
   },
 } as const;
+
+/** Why the server keeps a program on a facility; it sends no message key, only text. */
+export function programInUseKey(error: unknown) {
+  const message = serverMessage(error);
+  if (message?.includes('already used in requisitions'))
+    return 'facilities.form.remove-program-in-use';
+  if (message?.includes('already used in BUQ forms'))
+    return 'facilities.form.remove-program-in-use-buq';
+  return undefined;
+}
+
+export function withoutProgram(facility: Facility, programId: string): Facility {
+  return {
+    ...facility,
+    supportedPrograms: (facility.supportedPrograms ?? []).filter(({ id }) => id !== programId),
+  };
+}
 
 export function isManagedExternally(facility: Facility) {
   return String(facility.extraData?.isManagedExternally) === 'true';

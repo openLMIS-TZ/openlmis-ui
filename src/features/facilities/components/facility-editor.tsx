@@ -64,6 +64,7 @@ type FacilityEditorProps = {
   submitLabel: string;
   discardDescription: string;
   save: (values: FacilityFormValues) => Promise<Facility>;
+  removeProgram?: ((programId: string) => Promise<void>) | undefined;
   onSaved: (saved: Facility) => void;
   onCancel: () => void;
 };
@@ -109,6 +110,7 @@ export function FacilityEditor({
   submitLabel,
   discardDescription,
   save,
+  removeProgram,
   onSaved,
   onCancel,
 }: FacilityEditorProps) {
@@ -223,7 +225,12 @@ export function FacilityEditor({
                   </form>
                 </TabsContent>
                 <TabsContent keepMounted value="programs">
-                  <ProgramsFields cards={cards} form={form} />
+                  <ProgramsFields
+                    cards={cards}
+                    facility={saved?.name || saved?.code || ''}
+                    form={form}
+                    removeProgram={removeProgram}
+                  />
                 </TabsContent>
               </Tabs>
             </div>
