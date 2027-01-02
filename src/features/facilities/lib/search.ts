@@ -9,6 +9,7 @@ import {
 } from '@/lib/table-search';
 
 export const FACILITY_HIDEABLE_COLUMNS = [
+  { id: 'hfrCode', labelKey: 'facilities.hfr-code', hideBelow: '5xl' },
   { id: 'geographicZone', labelKey: 'facilities.zone', hideBelow: 'xl' },
   { id: 'type', labelKey: 'facilities.type', hideBelow: '2xl' },
   { id: 'active', labelKey: 'facilities.active', hideBelow: '3xl' },

@@ -55,7 +55,16 @@ function createColumns(t: TFunction, listSearch: FacilitiesSearch) {
         <DataTableColumnHeader column={column} title={t('facilities.code')} />
       ),
       cell: ({ getValue }) => text(getValue(), 'ltr'),
-      meta: { className: 'w-28 @xl/main:w-36', label: t('facilities.code') },
+      meta: { className: 'w-28 @xl/main:w-32', label: t('facilities.code') },
+    }),
+    columnHelper.accessor((facility) => facility.extraData?.hfrCode, {
+      id: 'hfrCode',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('facilities.hfr-code')} />
+      ),
+      cell: ({ getValue }) => text(getValue(), 'ltr'),
+      enableSorting: false,
+      meta: { className: 'w-28', label: t('facilities.hfr-code') },
     }),
     columnHelper.accessor((facility) => facility.geographicZone?.name, {
       id: 'geographicZone',
@@ -64,7 +73,7 @@ function createColumns(t: TFunction, listSearch: FacilitiesSearch) {
       ),
       cell: ({ getValue }) => text(getValue()),
       enableSorting: false,
-      meta: { className: '@4xl/main:w-1/6', label: t('facilities.zone') },
+      meta: { className: '@4xl/main:w-1/7', label: t('facilities.zone') },
     }),
     columnHelper.accessor((facility) => facility.type?.name, {
       id: 'type',
@@ -73,7 +82,7 @@ function createColumns(t: TFunction, listSearch: FacilitiesSearch) {
       ),
       cell: ({ getValue }) => text(getValue()),
       enableSorting: false,
-      meta: { className: '@4xl/main:w-1/6', label: t('facilities.type') },
+      meta: { className: '@4xl/main:w-1/8', label: t('facilities.type') },
     }),
     columnHelper.accessor('active', {
       header: ({ column }) => (

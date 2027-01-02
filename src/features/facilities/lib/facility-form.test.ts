@@ -88,6 +88,7 @@ describe('toFacilityBody', () => {
       type: { id: 't1' },
       geographicZone: { id: 'z1' },
       operator: { id: 'o1' },
+      extraData: {},
       supportedPrograms: [
         {
           id: 'p1',
@@ -105,6 +106,45 @@ describe('toFacilityBody', () => {
     expect(body.goLiveDate).toBeNull();
     expect(body.operator).toBeNull();
     expect(body.supportedPrograms).toEqual([]);
+  });
+});
+
+describe('the HFR code', () => {
+  const saved = {
+    id: 'f1',
+    code: 'HC01',
+    name: 'Comfort Health Clinic',
+    type: { id: 't1' },
+    geographicZone: { id: 'z1' },
+    active: true,
+    enabled: true,
+    extraData: { hfrCode: '111826-4', msdFacilityId: 'C-100' },
+  } as unknown as Facility;
+  const values = toFacilityFormValues(saved);
+
+  it('comes from the extra data, and a change keeps the rest of it', () => {
+    expect(values.hfrCode).toBe('111826-4');
+    expect(toFacilityBody({ ...values, hfrCode: ' 104673-9 ' }, saved).extraData).toEqual({
+      hfrCode: '104673-9',
+      msdFacilityId: 'C-100',
+    });
+  });
+
+  it('is removed when cleared', () => {
+    expect(toFacilityBody({ ...values, hfrCode: ' ' }, saved).extraData).toEqual({
+      msdFacilityId: 'C-100',
+    });
+  });
+
+  it('is saved with a new facility', () => {
+    expect(toFacilityBody({ ...filled, hfrCode: '1-1' }).extraData).toEqual({ hfrCode: '1-1' });
+  });
+
+  it('never changes on a facility another system manages', () => {
+    const managed = { ...saved, extraData: { hfrCode: '1-1', isManagedExternally: 'true' } };
+    expect(toFacilityBody({ ...values, hfrCode: '2-2' }, managed).extraData).toEqual(
+      managed.extraData,
+    );
   });
 });
 
@@ -187,6 +227,7 @@ describe('toFacilityFormValues', () => {
     expect(toFacilityFormValues(saved)).toEqual({
       name: '',
       code: 'HC01',
+      hfrCode: '',
       typeId: 't0',
       zoneId: 'z1',
       goLiveDate: '2017-01-01',

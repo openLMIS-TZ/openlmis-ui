@@ -55,6 +55,7 @@ export function facilityFormSchema(
           (code) => !refused.has(comparableCode(code)),
           errorKey('facilities.form.code-taken'),
         ),
+    hfrCode: z.string(),
     typeId: requiredChoice('facilities.form.type-required'),
     zoneId: requiredChoice('facilities.form.zone-required'),
     goLiveDate: dateValue({
@@ -81,6 +82,7 @@ type ProgramRow = z.input<typeof programRowSchema>;
 export const EMPTY_FACILITY_FORM: FacilityFormValues = {
   name: '',
   code: '',
+  hfrCode: '',
   typeId: null,
   zoneId: null,
   goLiveDate: '',
@@ -95,6 +97,7 @@ export function toFacilityFormValues(saved: Facility): FacilityFormValues {
   return {
     name: saved.name ?? '',
     code: saved.code,
+    hfrCode: saved.extraData?.hfrCode ?? '',
     typeId: saved.type.id,
     zoneId: saved.geographicZone.id,
     goLiveDate: saved.goLiveDate ?? '',
@@ -114,6 +117,12 @@ export function toFacilityFormValues(saved: Facility): FacilityFormValues {
   };
 }
 
+/** The other extra data stays: the server replaces all of it with what is sent. */
+function withHfrCode(extraData: Facility['extraData'], hfrCode: string) {
+  const { hfrCode: _saved, ...others } = extraData ?? {};
+  return hfrCode ? { ...others, hfrCode } : others;
+}
+
 export function toFacilityBody(values: FacilityFormValues, saved?: Facility): FacilityBody {
   const body: FacilityBody = {
     ...saved,
@@ -126,6 +135,7 @@ export function toFacilityBody(values: FacilityFormValues, saved?: Facility): Fa
     type: { id: values.typeId ?? '' },
     geographicZone: { id: values.zoneId ?? '' },
     operator: values.operatorId ? { id: values.operatorId } : null,
+    extraData: withHfrCode(saved?.extraData, values.hfrCode.trim()),
     supportedPrograms: values.programs.map((row) => ({
       id: row.id,
       code: row.code,
@@ -142,6 +152,7 @@ export function toFacilityBody(values: FacilityFormValues, saved?: Facility): Fa
     name: saved.name,
     description: saved.description ?? null,
     active: saved.active,
+    extraData: saved.extraData ?? null,
     geographicZone: { id: saved.geographicZone.id },
   };
 }
