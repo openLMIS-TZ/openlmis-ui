@@ -124,6 +124,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Settings2Icon,
         items: [
           { titleKey: 'nav.administration.manage-buq', to: '/administration/manage-buq' },
+          { titleKey: 'nav.administration.buq-categories', to: '/administration/buq-categories' },
           { titleKey: 'nav.administration.data-export', to: '/administration/data-export' },
           { titleKey: 'nav.administration.data-import', to: '/administration/data-import' },
           { titleKey: 'nav.administration.reports', to: '/administration/reports' },

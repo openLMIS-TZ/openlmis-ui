@@ -126,6 +126,7 @@ export const TOUR_ANCHORS = {
   listView: 'list-view',
   listSort: 'list-sort',
   listTable: 'list-table',
+  buqCategories: 'buq-categories',
   listSelect: 'list-select',
   listCreate: 'list-create',
   listFlag: 'list-flag',

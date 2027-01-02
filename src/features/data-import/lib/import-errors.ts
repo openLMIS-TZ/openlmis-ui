@@ -14,6 +14,9 @@ const REFUSAL_EXPLANATIONS = {
   'referenceData.error.upload.file.extension.invalid': 'data-import.refused-extension',
   'referenceData.error.upload.file.too.large': 'data-import.refused-too-large',
   'referenceData.error.upload.file.name.invalid': 'data-import.refused-file-name',
+  'common.error.upload.file.extension.invalid': 'data-import.refused-extension',
+  'common.error.upload.file.too.large': 'data-import.refused-too-large',
+  'common.error.upload.file.name.invalid': 'data-import.refused-file-name',
 } as const;
 
 const isRefusalKey = (key: string): key is keyof typeof REFUSAL_EXPLANATIONS =>

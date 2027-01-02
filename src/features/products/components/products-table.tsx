@@ -62,6 +62,24 @@ function createColumns(t: TFunction, listSearch: ProductsSearch) {
         getValue() ? <CellText overflow="clamp">{getValue()}</CellText> : null,
       meta: { label: t('products.description') },
     }),
+    columnHelper.accessor((product) => product.extraData?.BUQ_CATEGORY_NAME, {
+      id: 'buqCategory',
+      header: () => <DataTableHeaderLabel>{t('products.buq-category')}</DataTableHeaderLabel>,
+      cell: ({ getValue }) => {
+        const category = getValue();
+        return category ? <CellText overflow="wrap">{category}</CellText> : null;
+      },
+      meta: { className: 'w-40', label: t('products.buq-category') },
+    }),
+    columnHelper.accessor((product) => product.extraData?.BUQ_ORDERABLE_CLASS, {
+      id: 'buqClass',
+      header: () => <DataTableHeaderLabel>{t('products.buq-class')}</DataTableHeaderLabel>,
+      cell: ({ getValue }) => {
+        const buqClass = getValue();
+        return buqClass ? <CellText overflow="wrap">{buqClass}</CellText> : null;
+      },
+      meta: { className: 'w-28', label: t('products.buq-class') },
+    }),
     columnHelper.display({
       id: 'actions',
       header: () => <DataTableHeaderLabel>{t('products.actions')}</DataTableHeaderLabel>,

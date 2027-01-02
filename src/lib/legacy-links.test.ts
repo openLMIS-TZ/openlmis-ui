@@ -23,6 +23,7 @@ it.each([
   ['resetPassword/abc-123', '/v2/reset-password/abc-123'],
   [`requisition/${ID}/fullSupply`, `/v2/requisitions/view/${ID}?tab=fullSupply`],
   [`requisition/${ID}`, `/v2/requisitions/view/${ID}`],
+  ['administration/buqCategories', '/v2/administration/buq-categories'],
   ['requisitions/convertToOrder', '/v2/requisitions/convert'],
   ['requisitions/approvalList', '/v2/requisitions/approve'],
   [`stockmanagement/stockCardSummaries/${ID}`, `/v2/stock-management/stock-on-hand/${ID}`],

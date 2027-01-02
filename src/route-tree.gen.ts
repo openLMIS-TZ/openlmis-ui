@@ -19,6 +19,7 @@ import { Route as protectedProtectedOfflineEventsRouteImport } from './routes/(p
 import { Route as protectedProtectedProfileRouteImport } from './routes/(protected)/_protected.profile'
 import { Route as protectedProtectedReportsRouteImport } from './routes/(protected)/_protected.reports'
 import { Route as protectedProtectedSettingsRouteImport } from './routes/(protected)/_protected.settings'
+import { Route as protectedProtectedAdministrationBuqCategoriesRouteImport } from './routes/(protected)/_protected.administration.buq-categories'
 import { Route as protectedProtectedAdministrationDataExportRouteImport } from './routes/(protected)/_protected.administration.data-export'
 import { Route as protectedProtectedAdministrationDataImportRouteImport } from './routes/(protected)/_protected.administration.data-import'
 import { Route as protectedProtectedAdministrationEquipmentCatalogRouteImport } from './routes/(protected)/_protected.administration.equipment-catalog'
@@ -163,6 +164,12 @@ const protectedProtectedSettingsRoute =
   protectedProtectedSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => protectedProtectedRoute,
+  } as any)
+const protectedProtectedAdministrationBuqCategoriesRoute =
+  protectedProtectedAdministrationBuqCategoriesRouteImport.update({
+    id: '/administration/buq-categories',
+    path: '/administration/buq-categories',
     getParentRoute: () => protectedProtectedRoute,
   } as any)
 const protectedProtectedAdministrationDataExportRoute =
@@ -734,6 +741,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof protectedProtectedProfileRouteWithChildren
   '/reports': typeof protectedProtectedReportsRoute
   '/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/administration/buq-categories': typeof protectedProtectedAdministrationBuqCategoriesRoute
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -835,6 +843,7 @@ export interface FileRoutesByTo {
   '/home': typeof protectedProtectedHomeRoute
   '/offline-events': typeof protectedProtectedOfflineEventsRoute
   '/reports': typeof protectedProtectedReportsRoute
+  '/administration/buq-categories': typeof protectedProtectedAdministrationBuqCategoriesRoute
   '/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -939,6 +948,7 @@ export interface FileRoutesById {
   '/(protected)/_protected/profile': typeof protectedProtectedProfileRouteWithChildren
   '/(protected)/_protected/reports': typeof protectedProtectedReportsRoute
   '/(protected)/_protected/settings': typeof protectedProtectedSettingsRouteWithChildren
+  '/(protected)/_protected/administration/buq-categories': typeof protectedProtectedAdministrationBuqCategoriesRoute
   '/(protected)/_protected/administration/data-export': typeof protectedProtectedAdministrationDataExportRoute
   '/(protected)/_protected/administration/data-import': typeof protectedProtectedAdministrationDataImportRoute
   '/(protected)/_protected/administration/equipment-catalog': typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -1044,6 +1054,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reports'
     | '/settings'
+    | '/administration/buq-categories'
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
@@ -1145,6 +1156,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/offline-events'
     | '/reports'
+    | '/administration/buq-categories'
     | '/administration/data-export'
     | '/administration/data-import'
     | '/administration/equipment-catalog'
@@ -1248,6 +1260,7 @@ export interface FileRouteTypes {
     | '/(protected)/_protected/profile'
     | '/(protected)/_protected/reports'
     | '/(protected)/_protected/settings'
+    | '/(protected)/_protected/administration/buq-categories'
     | '/(protected)/_protected/administration/data-export'
     | '/(protected)/_protected/administration/data-import'
     | '/(protected)/_protected/administration/equipment-catalog'
@@ -1420,6 +1433,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof protectedProtectedSettingsRouteImport
+      parentRoute: typeof protectedProtectedRoute
+    }
+    '/(protected)/_protected/administration/buq-categories': {
+      id: '/(protected)/_protected/administration/buq-categories'
+      path: '/administration/buq-categories'
+      fullPath: '/administration/buq-categories'
+      preLoaderRoute: typeof protectedProtectedAdministrationBuqCategoriesRouteImport
       parentRoute: typeof protectedProtectedRoute
     }
     '/(protected)/_protected/administration/data-export': {
@@ -2140,6 +2160,7 @@ interface protectedProtectedRouteChildren {
   protectedProtectedProfileRoute: typeof protectedProtectedProfileRouteWithChildren
   protectedProtectedReportsRoute: typeof protectedProtectedReportsRoute
   protectedProtectedSettingsRoute: typeof protectedProtectedSettingsRouteWithChildren
+  protectedProtectedAdministrationBuqCategoriesRoute: typeof protectedProtectedAdministrationBuqCategoriesRoute
   protectedProtectedAdministrationDataExportRoute: typeof protectedProtectedAdministrationDataExportRoute
   protectedProtectedAdministrationDataImportRoute: typeof protectedProtectedAdministrationDataImportRoute
   protectedProtectedAdministrationEquipmentCatalogRoute: typeof protectedProtectedAdministrationEquipmentCatalogRoute
@@ -2229,6 +2250,8 @@ const protectedProtectedRouteChildren: protectedProtectedRouteChildren = {
   protectedProtectedProfileRoute: protectedProtectedProfileRouteWithChildren,
   protectedProtectedReportsRoute: protectedProtectedReportsRoute,
   protectedProtectedSettingsRoute: protectedProtectedSettingsRouteWithChildren,
+  protectedProtectedAdministrationBuqCategoriesRoute:
+    protectedProtectedAdministrationBuqCategoriesRoute,
   protectedProtectedAdministrationDataExportRoute:
     protectedProtectedAdministrationDataExportRoute,
   protectedProtectedAdministrationDataImportRoute:

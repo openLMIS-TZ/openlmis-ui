@@ -28,6 +28,8 @@ import { ImportResult } from '@/features/data-import/components/import-result';
 import { describeImportError, isErrorKey } from '@/features/data-import/lib/import-errors';
 import { importOutcome } from '@/features/data-import/lib/import-outcome';
 import {
+  BUQ_FILE_COLUMNS,
+  BUQ_PRODUCT_TYPE,
   type FileResult,
   filesOf,
   IMPORT_TYPES,
@@ -57,6 +59,7 @@ const IMPORTED_DATA = [
   queryKeys.facilityTypeApprovedProducts.all,
   queryKeys.requisitionGroups.all,
   [...queryKeys.supervisoryNodes.all, 'facilities'],
+  [...queryKeys.buq.all, 'categories'],
 ];
 
 export function DataImportHeader() {
@@ -94,14 +97,27 @@ function TypeInstructions({ type }: { type: string }) {
       <AlertTitle>{t('data-import.instructions.contains', { files })}</AlertTitle>
       <AlertDescription>
         <ul className="list-disc ps-4">
-          <li>{t('data-import.instructions.other-files')}</li>
+          {type === BUQ_PRODUCT_TYPE ? (
+            Object.entries(BUQ_FILE_COLUMNS).map(([file, columns]) => (
+              <li key={file}>
+                {t('data-import.instructions.columns', {
+                  file,
+                  columns: formatIsolatedList(columns, i18n.language),
+                })}
+              </li>
+            ))
+          ) : (
+            <>
+              <li>{t('data-import.instructions.other-files')}</li>
+              <li>
+                {t('data-import.instructions.clean-export', {
+                  mapping: '_mapping.csv',
+                  identifier: 'orderableIdentifier.csv',
+                })}
+              </li>
+            </>
+          )}
           <li>{t('data-import.instructions.no-folders')}</li>
-          <li>
-            {t('data-import.instructions.clean-export', {
-              mapping: '_mapping.csv',
-              identifier: 'orderableIdentifier.csv',
-            })}
-          </li>
         </ul>
       </AlertDescription>
     </Alert>
@@ -167,7 +183,7 @@ export function DataImportForm() {
     onSubmit: ({ value }) => {
       if (!value.file || importing.isPending) return;
       setResult(null);
-      return importing.mutateAsync(value.file).catch(() => undefined);
+      return importing.mutateAsync({ file: value.file, type: value.type }).catch(() => undefined);
     },
   });
   const type = useStore(form.store, (state) => state.values.type);
