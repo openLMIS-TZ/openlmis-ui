@@ -3,6 +3,7 @@ import { type LinkProps, linkOptions } from '@tanstack/react-router';
 const SCREENS: Record<string, LinkProps['to']> = {
   '/administration/adminReportCategories': '/administration/report-categories',
   '/administration/apiKeys': '/administration/service-accounts',
+  '/administration/buqSpecializationsAdd': '/administration/buq-specializations/new',
   '/administration/catalogItems/upload': '/administration/equipment-catalog',
   '/administration/dataExport': '/administration/data-export',
   '/administration/dataImport': '/administration/data-import',
@@ -22,6 +23,7 @@ const SCREENS: Record<string, LinkProps['to']> = {
   '/administration/reports': '/administration/reports',
   '/administration/requisitionGroups': '/administration/requisition-groups',
   '/administration/roles': '/administration/roles',
+  '/administration/specializations': '/administration/buq-specializations',
   '/administration/supervisoryNodes': '/administration/supervisory-nodes',
   '/administration/supplyLines': '/administration/supply-lines',
   '/administration/supplyPartners': '/administration/supply-partners',
@@ -85,6 +87,19 @@ const RECORDS: [RegExp, (id: string, rest: string) => LinkProps][] = [
   [
     /^\/resetPassword\/([^/]+)$/,
     (token) => linkOptions({ to: '/reset-password/$token', params: { token } }),
+  ],
+  [
+    record('/administration/(?:specializations|specializationOrderables)/:id'),
+    (id) => linkOptions({ to: '/administration/buq-specializations/$id', params: { id } }),
+  ],
+  [
+    record('/administration/:id/facilities'),
+    (id) =>
+      linkOptions({
+        to: '/administration/buq-specializations/$id',
+        params: { id },
+        search: { tab: 'facilities' },
+      }),
   ],
   [
     record('/requisition/:id(?:/(.*))?'),

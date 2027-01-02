@@ -17,6 +17,8 @@ const guidedPages = [
   '/requisitions/create-orders_/$orderIds',
   '/orders/fulfillment_/$orderId',
   '/orders/proof-of-delivery_/$podId',
+  '/administration/buq-specializations_/new',
+  '/administration/buq-specializations_/$id',
   '/administration/facilities_/new',
   '/administration/facilities_/$id',
   '/administration/products_/$id/general',

@@ -12,6 +12,7 @@ import { adminViewStep, searchStep, sortStep } from '@/features/onboarding/tours
 import { TOUR_ANCHORS } from '@/lib/tour-anchors';
 
 const ADMIN_LISTS = [
+  'buq-specializations',
   'facilities',
   'facility-types',
   'geographic-zones',
