@@ -11,7 +11,7 @@ const SETTINGS = {
   decimalSeparator: ',',
 } satisfies Parameters<typeof formatMoney>[1];
 
-it('formats money with the deployment grouping, decimal mark and symbol side', () => {
-  expect(formatMoney(7388.46, SETTINGS)).toBe('7 388,46 $');
-  expect(formatMoney(-1767.5, { ...SETTINGS, currencySymbolSide: 'left' })).toBe('-$1 767,50');
+it('formats money with the deployment grouping and decimal mark, then the currency code', () => {
+  expect(formatMoney(7388.46, SETTINGS)).toBe('7 388,46\u00a0USD');
+  expect(formatMoney(-1767.5, SETTINGS)).toBe('-1 767,50\u00a0USD');
 });

@@ -88,10 +88,16 @@ export function FundingDialog({
   const funding = useStore(form.store, (state) => state.values.funding);
   const data = useMemo(() => funding.map((row, index) => ({ ...row, index })), [funding]);
   const columns = useMemo(() => {
-    const amount = (part: 'used' | 'projected', label: (source: string) => string) =>
-      helper.display({
+    const amount = (part: 'used' | 'projected', label: (source: string) => string) => {
+      const header = t(`buq.forecast.funding-${part}-column`, { currency: currency.currencyCode });
+      return helper.display({
         id: part,
-        header: t(`buq.forecast.funding-${part}-column`),
+        // Wraps rather than truncates, so the currency at its end always shows.
+        header: () => (
+          <span className="block whitespace-normal font-medium text-2xs text-muted-foreground uppercase tracking-table-label">
+            {header}
+          </span>
+        ),
         cell: ({ row }) => (
           <form.AppField name={`funding[${row.original.index}].${part}`}>
             {(field) => (
@@ -103,8 +109,9 @@ export function FundingDialog({
             )}
           </form.AppField>
         ),
-        meta: { label: t(`buq.forecast.funding-${part}-column`), skeleton: 'control' },
+        meta: { label: header, skeleton: 'control' },
       });
+    };
     return helper.columns([
       helper.display({
         id: 'source',
@@ -119,7 +126,7 @@ export function FundingDialog({
       amount('used', (source) => t('buq.forecast.funding-used', { source })),
       amount('projected', (source) => t('buq.forecast.funding-projected', { source })),
     ]);
-  }, [t, form, editable]);
+  }, [t, form, editable, currency.currencyCode]);
   const table = useTable({ features: dataTableFeatures, data, columns });
   const totalProjectedFund = projectedTotal(funding);
   const money = (value: number) => formatMoney(value, currency);

@@ -1,5 +1,6 @@
 import type { CurrencySettings } from '@/features/reference-data/lib/types';
 
+/** Forecast amounts carry the currency code, such as 1,000.00 TZS, whatever the deployment's symbol. */
 export function formatMoney(value: number, settings: CurrencySettings) {
   const sign = value < 0 ? '-' : '';
   const [integer = '', fraction] = Math.abs(value)
@@ -13,7 +14,5 @@ export function formatMoney(value: number, settings: CurrencySettings) {
         )
       : integer;
   const amount = fraction == null ? grouped : `${grouped}${settings.decimalSeparator}${fraction}`;
-  return settings.currencySymbolSide === 'right'
-    ? `${sign}${amount} ${settings.currencySymbol}`
-    : `${sign}${settings.currencySymbol}${amount}`;
+  return `${sign}${amount}\u00a0${settings.currencyCode}`;
 }
